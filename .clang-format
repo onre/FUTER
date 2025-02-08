@@ -1,0 +1,19 @@
+---
+Language:	Cpp
+IndentWidth:	4
+ColumnLimit:	72
+SortIncludes:	Never
+MaxEmptyLinesToKeep: 10
+ReflowComments: False
+AlignConsecutiveAssignments: AcrossEmptyLinesAndComments
+AlignConsecutiveMacros: AcrossEmptyLinesAndComments
+SpaceAfterCStyleCast: true
+IndentCaseBlocks: true
+IndentPPDirectives: None
+BreakAfterAttributes: Always
+
+AlignTrailingComments:
+  Kind: Always
+  OverEmptyLines: 2
+BreakBeforeBinaryOperators: NonAssignment
+BreakBeforeTernaryOperators: true

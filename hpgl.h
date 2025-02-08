@@ -3,8 +3,6 @@
 #include <stdint.h>
 #include <ctype.h>
 
-#define eprintf(...) fprintf(stderr, __VA_ARGS__)
-
 #define INITIAL_PATH 256
 
 #define HPGL_ETX '\003' /* end of text */
@@ -63,6 +61,7 @@ typedef struct path {
 void hpgl_init(void);
 
 int hpgl_read_file(char *);
+void hpgl_parse(char *, int);
 
 void not_implemented(command *);
 

@@ -1,15 +1,45 @@
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
+#include "flucky-luke.h"
 #include "hpgl.h"
 #include "x11.h"
+#include "serial.h"
+#include "ui.h"
 
 int main(void) {
-    hpgl_read_file("test.hpgl");
+    ser_init();
 
-    init_window(1024, 576);
+    #if 0
+    if (scope_init()) {
+	exit (-1);
+    }
+    #endif
 
-    draw_paths();
+    ui_init();
+    ui_loop();
 
-    pause();
+#if 0    
+
+    if (!send_cmd(CPL_CMD_QUERY_PRINT))
+        read_to_print_buffer();
+
+    save_print_buffer("print.hpgl");
+    
+    hpgl_init();
+
+    hpgl_read_file("print.hpgl");
+    
+    // hpgl_parse(printbuf, printbuflen);
+
+    x11_init_window(640, 544);
+    x11_draw();
+
+    x11_deinit();
+
+    if (!send_cmd(CPL_CMD_STATUS))
+        print_response();
+#endif
 }

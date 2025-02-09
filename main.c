@@ -8,15 +8,18 @@
 #include "x11.h"
 #include "serial.h"
 #include "ui.h"
+#include "ubject.h"
 
 int main(void) {
+#if 0
     ser_init();
 
-    #if 0
     if (scope_init()) {
 	exit (-1);
     }
-    #endif
+#endif
+
+    ubjinit();
 
     ui_init();
     ui_loop();

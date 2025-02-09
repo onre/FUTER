@@ -10,40 +10,36 @@
 #include "x11.h"
 #include "serial.h"
 #include "ui.h"
+#include "ubject.h"
+#include "ustat.h"
 
 utterance utterances[] = {
-    {.verb    = "quit",
-     .desc    = "choose life",
-     .nargs   = 0,
-     .handler = ui_quit},
-    {.verb    = "help",
-     .desc    = "show this help",
-     .nargs   = 0,
-     .handler = ui_help},
-    {.verb = "+", .desc = "add", .nargs = 2, .handler = ui_plus},
-    {.verb = "-", .desc = "subtract", .nargs = 2, .handler = ui_minus},
-    {.verb    = "*",
-     .desc    = "multiply",
-     .nargs   = 2,
-     .handler = ui_multiply},
-    {.verb = "/", .desc = "divide", .nargs = 2, .handler = ui_divide},
-    {.verb    = "%",
-     .desc    = "calculate the modulo",
-     .nargs   = 2,
-     .handler = ui_modulo},
-    {.verb    = ".",
-     .desc    = "pop off the top stack item",
-     .nargs   = 1,
-     .handler = ui_pop},
+    {.verb  = "quit",
+     .desc  = "choose life",
+     .nargs = 0,
+     .doit  = ui_quit},
+    {.verb  = "help",
+     .desc  = "show this help",
+     .nargs = 0,
+     .doit  = ui_help},
+    {.verb  = "ps",
+     .desc  = "print the stack contents",
+     .nargs = 0,
+     .doit  = ui_printstak},
+    {.verb = "b", .desc = "go back", .nargs = 1, .doit = ui_back},
+    {.verb = "+", .desc = "add", .nargs = 2, .doit = ui_plus},
+    {.verb = "-", .desc = "subtract", .nargs = 2, .doit = ui_minus},
+    {.verb = "*", .desc = "multiply", .nargs = 2, .doit = ui_multiply},
+    {.verb = "/", .desc = "divide", .nargs = 2, .doit = ui_divide},
+    {.verb = "%", .desc = "modulo", .nargs = 2, .doit = ui_modulo},
+    {.verb  = ".",
+     .desc  = "pop off the top stack item",
+     .nargs = 1,
+     .doit  = ui_pop},
     {.verb = "x",
      .desc = "cross your hands and see what the transcendent gives you",
-     .nargs   = 1,
-     .handler = ui_pray},
-    {.verb    = "ps",
-     .desc    = "print the stack contents",
-     .nargs   = 0,
-     .handler = ui_printstak},
-    {.verb = "b", .desc = "go back", .nargs = 1, .handler = ui_back},
+     .nargs = 1,
+     .doit  = ui_pray},
     {0},
 };
 
@@ -53,28 +49,17 @@ static char *line = (char *) NULL;
 
 static utterance *curcmd;
 
-uitem udone, uwin, ufail, ustackover, ustackunder, udivby0, uoutof;
+ubject **stak, **stakp;
 
-uitem **stak, **stakp;
-
-uitem **uarg;
+ubject **uarg;
 
 ustat ustats;
-
-uitemt uitemts[] = {
-    {.name = "state", .tostr = 0, .toint = 0},
-    {.name = "integer", .tostr = 0, .toint = 0},
-    {.name = "string", .tostr = 0, .toint = 0},
-    {.name = "hpgl", .tostr = 0, .toint = 0},
-    {.name = "trace", .tostr = 0, .toint = 0},
-    {.name = "setupnode", .tostr = 0, .toint = 0},
-    {0},
-};
 
 static uframe **uframes;
 static int nuframes;
 static uframe **now;
 
+#if 0
 static uitem *ucopy(uitem *srcp) {
     uitem *dstp;
 
@@ -95,43 +80,6 @@ static uitem *ucopy(uitem *srcp) {
     return dstp;
 }
 
-static uitem *uinit(uitemt *type, void *data, char *name) {
-    uitem *up;
-
-    ustats.uinits++;
-
-    up = malloc(sizeof(uitem));
-
-    memset(up, 0, sizeof(uitem));
-
-    up->type = type;
-
-    if (name)
-        up->name = strdup(name);
-
-    if (data) {
-        if (type == &uitemts[UITEM_INT])
-            up->val = (long) data;
-        else if (type == &uitemts[UITEM_STR])
-            up->strp = strdup((char *) data);
-    }
-
-    return up;
-}
-
-static uitem *uinitfree(uitemt *type, void *data, char *name) {
-    uitem *up;
-
-    up = uinit(type, data, name);
-
-    if (data)
-        free(data);
-    if (name)
-        free(name);
-
-    return up;
-}
-
 static void stroy(uitem *u) {
     if (UITEM_ISSTATE(u)) {
         return;
@@ -149,9 +97,10 @@ static void stroy(uitem *u) {
 
     free(u);
 }
+#endif
 
-static uitem *stakpop(void) {
-    uitem *ret;
+static ubject *stakpop(void) {
+    ubject *ret;
 
     if (!nstak()) {
         return &ustackunder;
@@ -162,49 +111,35 @@ static uitem *stakpop(void) {
     return ret;
 }
 
-static uitem *stakpush(uitem *u) {
-    uitem *up;
+static ubject *stakpush(ubject *up) {
+    /* uitem *up; */
 
-    if (!u)
+    if (!up)
         return NULL;
 
     if (nstak() > STAKMAX) {
         return &ustackover;
     }
 
-    *stakp = u;
+    *stakp = up;
     stakp++;
-    up = u;
     return up;
 }
 
 static inline int nstak(void) { return stakp - stak; }
 
-static void uidentify(uitem *u) {
-    if (UITEM_ISSTATE(u)) {
-        eprintf("=> %s", u->name);
-    } else if (UITEM_ISINT(u)) {
-        eprintf("%ld", u->val);
-    } else if (UITEM_ISSTR(u)) {
-        if (strlen(u->strp))
-            eprintf("\"%s\"", u->strp);
-        else
-            eprintf("\"\"");
-    } else if (UITEM_ISOBJ(u)) {
-        eprintf("<OBJ>");
-    }
-}
+static void uidentify(ubject *up) { eprintf("%s", up->str(up)); }
 
 void ui_init(void) {
     uframes = malloc(sizeof(uframe *) * UFRAMES);
     memset(&ustats, 0, sizeof ustats);
 
-    uarg  = malloc(sizeof(uitem *) * UARGS);
-    stak  = malloc(sizeof(uitem *) * STAKMAX);
+    uarg  = malloc(sizeof(ubject *) * UARGS);
+    stak  = malloc(sizeof(ubject *) * STAKMAX);
     stakp = stak;
 
-    memset(uarg, 0, sizeof(uitem *) * UARGS);
-    memset(stak, 0, sizeof(uitem *) * STAKMAX);
+    memset(uarg, 0, sizeof(ubject *) * UARGS);
+    memset(stak, 0, sizeof(ubject *) * STAKMAX);
 
     prompt    = malloc(UI_MAX_PROMPT_LEN);
     promptfmt = malloc(UI_MAX_PROMPT_LEN);
@@ -214,6 +149,7 @@ void ui_init(void) {
 
     strcpy(promptfmt, "%d:> ");
 
+#if 0
     memset(&udone, 0, sizeof(uitem));
     memset(&ufail, 0, sizeof(uitem));
     memset(&uwin, 0, sizeof(uitem));
@@ -237,6 +173,7 @@ void ui_init(void) {
     ustackunder.name = "stack underflow";
     udivby0.name     = "division by zero";
     uoutof.name      = "out of data";
+#endif
 }
 
 char *read_line(void) {
@@ -260,12 +197,13 @@ void nuframe(uframe **uf) {
 
     (*uf)       = malloc(sizeof(uframe));
 
-    (*uf)->uarg = malloc(sizeof(uitem *) * UARGS);
-    memcpy((*uf)->uarg, uarg, sizeof(uitem *) * UARGS);
-    (*uf)->stak = malloc(sizeof(uitem *) * STAKMAX);
-    memset((*uf)->stak, 0, sizeof(uitem *) * STAKMAX);
+    (*uf)->uarg = malloc(sizeof(ubject *) * UARGS);
+    memcpy((*uf)->uarg, uarg, sizeof(ubject *) * UARGS);
+    (*uf)->stak = malloc(sizeof(ubject *) * STAKMAX);
+    memset((*uf)->stak, 0, sizeof(ubject *) * STAKMAX);
     (*uf)->stakp = (*uf)->stak + (stakp - stak);
 
+#if 0
     for (int i = 0; i < (stakp - stak); i++)
         if (stak[i])
             (*uf)->stak[i] = ucopy(stak[i]);
@@ -273,6 +211,7 @@ void nuframe(uframe **uf) {
             (*uf)->stak[i] = malloc(sizeof(uitem));
             memset((*uf)->stak[i], 0, sizeof(uitem));
         }
+#endif
 
     (*uf)->curcmd = curcmd;
 }
@@ -285,7 +224,7 @@ void olframe(uframe *uf) {
 }
 
 void process_line(void) {
-    uitem *up;
+    ubject *up;
     utterance *uttp;
     char *saveptr, *verb;
 
@@ -303,22 +242,12 @@ void process_line(void) {
         curcmd = 0;
         uttp   = utterances;
 
-        if (strlen(verb) == 1) {
-            while (uttp->verb) {
-                if (verb[0] == uttp->shorthand) {
-                    curcmd = uttp;
-                    break;
-                }
-                uttp++;
+        while (uttp->verb) {
+            if (!strcmp(verb, uttp->verb)) {
+                curcmd = uttp;
+                break;
             }
-        } else {
-            while (uttp->verb) {
-                if (!strcmp(verb, uttp->verb)) {
-                    curcmd = uttp;
-                    break;
-                }
-                uttp++;
-            }
+            uttp++;
         }
 
         nuframe(&uframes[nuframes]);
@@ -326,9 +255,8 @@ void process_line(void) {
         if (nuframes == UFRAMES)
             nuframes = 0;
 
-
         if (!curcmd) {
-            long l;
+            unteger l;
             char *strp;
             char *endp = 0;
 
@@ -337,14 +265,21 @@ void process_line(void) {
             l          = strtol(strp, &endp, 0);
 
             if (!*endp) {
-                up = stakpush(uinit(U_INT, (void *) l, NULL));
+                /* up = stakpush(uinit(U_INT, (void *) l, NULL)); */
+                up = ubstantiate(INTEGER);
+                up->assign(up, &l);
             } else {
-                up = stakpush(uinit(U_STR, verb, NULL));
+                /* up = stakpush(uinit(U_STR, verb, NULL)); */
+                up = ubstantiate(STRING);
+                l  = strlen(verb) + 1;
+                up->setlen(up, l);
+                up->assign(up, verb);
             }
+            stakpush(up);
             free(strp);
 
         } else {
-            memset(uarg, 0, UARGS * sizeof(uitem *));
+            memset(uarg, 0, UARGS * sizeof(ubject *));
 
             if (nstak() < curcmd->nargs) {
                 up = stakpush(&ustackunder);
@@ -353,11 +288,11 @@ void process_line(void) {
                 for (int i = 0; i < curcmd->nargs; i++)
                     uarg[i] = stakpop();
 
-                up = stakpush(curcmd->handler());
+                up = stakpush(curcmd->doit());
 
                 for (int i = 0; i < UARGS; i++)
                     if (uarg[i])
-                        stroy(uarg[i]);
+                        uarg[i]->stroy(uarg[i]);
                     else
                         break;
             }
@@ -378,26 +313,26 @@ void ui_loop(void) {
     }
 }
 
-uitem *ui_quit(void) {
+ubject *ui_quit(void) {
     eprintf("See you!\n");
     eprintf(" %d uinits %d stroys %d nuframes\n", ustats.uinits,
             ustats.stroys, ustats.nuframes);
     exit(0);
 }
 
-uitem *ui_help(void) {
+ubject *ui_help(void) {
     utterance *uttp;
 
     uttp = utterances;
 
     eprintf("internal utterances:\n\n");
     while (uttp->verb) {
-        eprintf(" %-13s", uttp->verb);
+        eprintf(" %6s", uttp->verb);
 
         if (uttp->nargs)
-            eprintf("  %1d    %s\n", uttp->nargs, uttp->desc);
+            eprintf(" (%1d) %s\n", uttp->nargs, uttp->desc);
         else
-            eprintf("       %s\n", uttp->desc);
+            eprintf("     %s\n", uttp->desc);
 
         uttp++;
     }
@@ -405,12 +340,12 @@ uitem *ui_help(void) {
     return NULL;
 }
 
-uitem *ui_identify(void) {
+ubject *ui_identify(void) {
     scope_print_identification();
     return &udone;
 }
 
-uitem *ui_screenshot(void) {
+ubject *ui_screenshot(void) {
     if (!send_cmd(CPL_CMD_QUERY_PRINT)) {
         read_to_print_buffer();
         return &uwin;
@@ -419,8 +354,8 @@ uitem *ui_screenshot(void) {
     }
 }
 
-uitem *ui_printstak(void) {
-    uitem **up;
+ubject *ui_printstak(void) {
+    ubject **up;
     static int frame;
 
     frame = 0;
@@ -443,108 +378,90 @@ uitem *ui_printstak(void) {
     return NULL;
 }
 
-uitem *ui_plus(void) {
-    long ret;
+ubject *ui_plus(void) {
+    ubject *up;
+    long l;
 
-    if (!UISINT(uarg[0]) || !UISINT(uarg[1]))
-        return &ufail;
+    up = ubstantiate(INTEGER);
+    l  = uarg[0]->val(uarg[0]) + uarg[1]->val(uarg[1]);
+    up->assign(up, &l);
 
-    ret = uarg[0]->val + uarg[1]->val;
-
-    return uinit(U_INT, (void *) ret, NULL);
+    return up;
 }
 
-uitem *ui_minus(void) {
-    long ret;
+ubject *ui_minus(void) {
+    ubject *up;
+    long l;
 
-    if (!UISINT(uarg[0]) || !UISINT(uarg[1]))
-        return &ufail;
+    up = ubstantiate(INTEGER);
+    l  = uarg[0]->val(uarg[0]) - uarg[1]->val(uarg[1]);
+    up->assign(up, &l);
 
-    ret = uarg[0]->val - uarg[1]->val;
-
-    return uinit(U_INT, (void *) ret, NULL);
+    return up;
 }
 
-uitem *ui_multiply(void) {
-    long ret;
+ubject *ui_multiply(void) {
+    ubject *up;
+    long l;
 
-    if (!UISINT(uarg[0]) || !UISINT(uarg[1]))
-        return &ufail;
+    up = ubstantiate(INTEGER);
+    l  = uarg[0]->val(uarg[0]) * uarg[1]->val(uarg[1]);
+    up->assign(up, &l);
 
-    ret = uarg[0]->val * uarg[1]->val;
-
-    return uinit(U_INT, (void *) ret, NULL);
+    return up;
 }
 
-uitem *ui_divide(void) {
-    long ret;
+ubject *ui_divide(void) {
+    ubject *up;
+    long l;
 
-    if (!UISINT(uarg[0]) || !UISINT(uarg[1]))
-        return &ufail;
-
-    if (!uarg[1]->val)
+    if (!uarg[1]->val(uarg[1]))
         return &udivby0;
 
-    ret = uarg[0]->val / uarg[1]->val;
+    up = ubstantiate(INTEGER);
+    l  = uarg[0]->val(uarg[0]) * uarg[1]->val(uarg[1]);
+    up->assign(up, &l);
 
-    return uinit(U_INT, (void *) ret, NULL);
+    return up;
 }
 
-uitem *ui_modulo(void) {
-    long ret;
+ubject *ui_modulo(void) {
+    ubject *up;
+    long l;
 
-    if (!UISINT(uarg[0]) || !(UISINT(uarg[1])))
-        return &ufail;
-
-    if (!uarg[0]->val || !uarg[1]->val)
-        ret = 0;
+    if (!uarg[0]->val(uarg[0]) || !uarg[1]->val(uarg[1]))
+        l = 0;
     else
-        ret = uarg[0]->val % uarg[1]->val;
+        l = uarg[0]->val(uarg[0]) % uarg[1]->val(uarg[1]);
 
-    return uinit(U_INT, (void *) ret, NULL);
+    up = ubstantiate(INTEGER);
+    l  = uarg[0]->val(uarg[0]) * uarg[1]->val(uarg[1]);
+    up->assign(up, &l);
+
+    return up;
 }
 
-uitem *ui_pop(void) { return NULL; }
+ubject *ui_pop(void) { return NULL; }
 
-uitem *ui_integer(void) {
-    long ret;
+ubject *ui_integer(void) {
+    ubject *up;
+    long l;
 
-    ret = uarg[0]->strp[0];
+    up = ubstantiate(INTEGER);
+    l  = uarg[0]->val(uarg[0]);
+    up->assign(up, &l);
 
-    return uinit(U_INT, (void *) ret, NULL);
+    return up;
 }
 
-uitem *ui_chop(void) {
-    int len;
-    char c[2], *p;
-
-    memset(c, 0, 2);
-
-    if (!UISSTR(uarg[0]))
-        return &ufail;
-
-    len = strlen(uarg[0]->strp);
-
-    if (!len)
-        return &uoutof;
-
-    p    = strndup(uarg[0]->strp, len - 1);
-
-    c[0] = uarg[0]->strp[len - 1];
-
-    stakpush(uinit(U_STR, (void *) c, NULL));
-
-    return uinitfree(U_STR, (void *) p, NULL);
-}
-
-uitem *ui_back(void) {
+ubject *ui_back(void) {
     int n;
 
-    n = uarg[0]->val;
+    n = uarg[0]->val(uarg[0]);
 
     olframe(uframes[n]);
 
     return NULL;
 }
 
-uitem *ui_pray(void) { return NULL; }
+ubject *ui_pray(void) { return NULL; }

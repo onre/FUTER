@@ -1,5 +1,7 @@
 #pragma "once"
 
+#include "ubject.h"
+
 #define UI_MAX_PROMPT_LEN 16
 #define UI_DELIM          " \t"
 
@@ -29,6 +31,7 @@
 
 #define STAKMAX           1024
 
+#if 0
 typedef struct uitemt {
     char *name;
     char *(*tostr)(void *);
@@ -45,6 +48,7 @@ typedef struct uitem {
         void *objp;
     };
 } uitem;
+#endif
 
 void ui_init(void);
 void ui_loop(void);
@@ -53,44 +57,32 @@ typedef struct utterance {
     char *verb;
     char *desc;
     int nargs;
-    uitem *(*handler)(void);
+    ubject *(*doit)(void);
 } utterance;
 
-uitem *ui_quit(void);
-uitem *ui_help(void);
-uitem *ui_identify(void);
-uitem *ui_printstak(void);
-uitem *ui_plus(void);
-uitem *ui_minus(void);
-uitem *ui_multiply(void);
-uitem *ui_divide(void);
-uitem *ui_modulo(void);
-uitem *ui_pop(void);
-uitem *ui_integer(void);
-uitem *ui_chop(void);
-uitem *ui_back(void);
+ubject *ui_quit(void);
+ubject *ui_help(void);
+ubject *ui_identify(void);
+ubject *ui_printstak(void);
+ubject *ui_plus(void);
+ubject *ui_minus(void);
+ubject *ui_multiply(void);
+ubject *ui_divide(void);
+ubject *ui_modulo(void);
+ubject *ui_pop(void);
+ubject *ui_back(void);
+ubject *ui_pray(void);
 
-static void stroy(uitem *u);
-static uitem *stakpop(void);
-static uitem *stakpush(uitem *u);
+static ubject *stakpop(void);
+static ubject *stakpush(ubject *u);
 static int nstak(void);
-static void uidentify(uitem *u);
-static uitem *uinit(uitemt *, void *, char *);
-static uitem *uinitfree(uitemt *, void *, char *);
-
-static uitem *ucopy(uitem *);
+static void uidentify(ubject *u);
 
 typedef struct uframe {
-    uitem **uarg;
-    uicmd *curcmd;
-    uitem **stak, **stakp;
+    ubject **uarg;
+    utterance *curcmd;
+    ubject **stak, **stakp;
 } uframe;
 
 static void nuframe(uframe **);
 static void olframe(uframe *);
-
-typedef struct ustat {
-    unsigned int uinits;
-    unsigned int stroys;
-    unsigned int nuframes;
-} ustat;

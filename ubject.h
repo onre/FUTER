@@ -1,13 +1,45 @@
 #pragma once
 
-#include <string.h>
+#include "flucky-luke.h"
+#include "utype.h"
+#include "uhast.h"
 
-typedef long unteger;
+#define SYMS                 1024
+
+#define UBJTYPES             1024
+
+#define UBJECT_IMMUTABLE     1
+
+#define USTATE_INIT          1
+#define USTATE_UBSTANTIATING (1 << 1)
+#define USTATE_UBJTYPING     (1 << 2)
+#define USTATE_NO_URURBJECT  (1 << 3)
+
+/**
+ * ubject defaults:
+ *
+ * assign		urassign
+ * str			urstr
+ * len			0
+ * avoid		NULL
+ * setlen		ursetlen
+ * getlen		urgetlen
+ * stroy		urstroy
+ * copy			urcopy
+ *
+ */
+typedef struct ubject *(*numethp)(struct ubject *me);
 
 typedef struct ubject {
-    struct ubjectt *type;
-    struct ubjectm **meths;
-    void *avoid; /* instance storage */
+    struct ubjtype *type;
+    union {
+        long integer;
+        char *strp;
+        struct uframe *ufp;
+        void *avoid;
+    };
+    struct ubject *(*meths[26])(struct ubject *me);
+    uhast *numeths;
     unteger len;
     int (*assign)(struct ubject *me, void *val);
     char *(*str)(struct ubject *me);
@@ -19,7 +51,27 @@ typedef struct ubject {
     void (*setlen)(struct ubject *me, long len);
     void (*stroy)(struct ubject *me);
     struct ubject *(*copy)(struct ubject *me);
+    struct ubject *(*call)(struct ubject *me, char name);
+    unteger n;
+    unteger refs;
+    struct ubject *(*addmeth)(struct ubject *me, char *name,
+                              numethp meth);
+    struct ubject *(*callmeth)(struct ubject *me, char *name);
 } ubject;
+
+typedef struct utterance {
+    char *verb;
+    char *desc;
+    int nargs;
+    ubject *(*doit)(void);
+} utterance;
+
+typedef struct uframe {
+    ubject **uarg;
+    utterance *curcmd;
+    ubject **stak, **stakp;
+    unteger n;
+} uframe;
 
 typedef struct uknown {
     ubject *ubj;
@@ -30,51 +82,62 @@ typedef struct uknown {
 typedef struct ubjectm {
     char *name;
     char *desc;
-    ubject *(*handler)(ubject *);
+
+    ubject *(*doit)(ubject *);
 } ubjectm;
 
-typedef struct ubjectt {
+typedef struct ubjtype {
     char *name;
     char *desc;
     char *fmt;
     ubjectm **meths;
     ubject *urbject;
-} ubjectt;
+    unteger n;
+} ubjtype;
 
 /**
  * raise the tent, put makeup on clowns, tell the lion to look angry
  * and roar ...
  */
 void ubjinit(void);
+void ubjstats(void);
 
 /**
  * register an ubject type, add it to urbjects and return a pointer to
  * the ur-bject.
  */
-ubject *ubjectreg(ubjectt *);
+ubject *ubjectreg(ubjtype *);
 
 /**
- * return an ubject of the type.
+ * return an ubject of the type. optionally assign a value.
  */
-ubject *ubstantiate(ubjectt *);
+ubject *ubstantiate(ubjtype *, void *, long);
 
-extern ubjectt *STRING;
-extern ubjectt *INTEGER;
+ubjtype *nubjtype(void);
+ubject *nubject(void);
 
-extern ubject udone, uwin, ufail, ustackover, ustackunder, udivby0, uoutof;
+extern ubjtype *STRING;
+extern ubjtype *INTEGER;
+extern ubjtype *STATE;
+extern ubjtype *UFRAME;
+extern ubjtype *UTTERANCE;
+
+#define NUSTATE(__sym, __wut)                                          \
+    do {                                                               \
+        __sym = *ubstantiate(STATE, __wut, strlen(__wut) + 1);         \
+    } while (0)
+
+#define USTATES                                                        \
+    udone, uwin, ufail, ustackover, ustackunder, udivby0, uoutof,      \
+        unotfound, usymtabfull, ucant, uis, uisnt
+
+extern ubject USTATES;
 
 /**
  * .i   integer value
  * .s   string representation
- * .ur  urbject so ubject.ur.name gives us the type
- */
-
-typedef struct string_avoid {
-    size_t len;
-    char *str;
-} string_avoid;
-
-/**
+ * .u   urbject so ubject.u.s gives us the type
+ *
  * io obj
  *
  * .r       1 read n
@@ -114,3 +177,28 @@ typedef struct string_avoid {
  *
  * 
  */
+
+ubject *methi(ubject *me);
+ubject *meths(ubject *me);
+
+/**
+ * TODO: use this.
+ */
+typedef struct usymtab {
+    struct symtabent **ents;   /* just keep on adding to end */
+    struct symtabent **alphab; /* lowercase alphabetically sorted */
+    struct symtabent *lastent; /* for quick addition */
+    long nents;                /* how many do we have? */
+} usymtab;
+
+typedef struct symtabent {
+    char *name;
+    ubject *up;
+} symtabent;
+
+ubject *symget(char *sym);
+ubject *symset(char *sym, ubject *up);
+ubject *symadd(symtabent *here, char *sym, ubject *up);
+
+extern ubjtype **ubjtypes;
+extern int nubjtypes;

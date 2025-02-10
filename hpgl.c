@@ -1,15 +1,6 @@
-#include <ctype.h>
-#include <fcntl.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
-#include <sys/mman.h>
-#include <sys/stat.h>
-
 #include "flucky-luke.h"
 #include "hpgl.h"
+#include "mem.h"
 
 #ifndef DEBUG
 #ifdef eprintf

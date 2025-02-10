@@ -1,13 +1,8 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
-
 #include "flucky-luke.h"
 #include "hpgl.h"
 #include "x11.h"
 #include "serial.h"
-#include "ui.h"
+#include "u.h"
 #include "ubject.h"
 
 int main(void) {
@@ -21,8 +16,9 @@ int main(void) {
 
     ubjinit();
 
-    ui_init();
-    ui_loop();
+    u_init();
+
+    u_repl();
 
 #if 0    
 

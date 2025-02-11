@@ -33,7 +33,7 @@ typedef struct ubject *(*numethp)(struct ubject *me);
 typedef struct ubject {
     struct ubjtype *type;
     union {
-        long integer;
+        unteger integer;
         char *strp;
         struct uframe *ufp;
         void *avoid;
@@ -43,12 +43,15 @@ typedef struct ubject {
     unteger len;
     int (*assign)(struct ubject *me, void *val);
     char *(*str)(struct ubject *me);
+    char *_str;
+    char *(*pretty)(struct ubject *me);
+    char *_pretty;
     unteger (*val)(struct ubject *me);
     /**
      * setlen() must be called before assign
      */
     unteger (*getlen)(struct ubject *me);
-    void (*setlen)(struct ubject *me, long len);
+    void (*setlen)(struct ubject *me, unteger len);
     void (*stroy)(struct ubject *me);
     struct ubject *(*copy)(struct ubject *me);
     struct ubject *(*call)(struct ubject *me, char name);
@@ -111,7 +114,7 @@ ubject *ubjectreg(ubjtype *);
 /**
  * return an ubject of the type. optionally assign a value.
  */
-ubject *ubstantiate(ubjtype *, void *, long);
+ubject *ubstantiate(ubjtype *, void *, unteger);
 
 ubjtype *nubjtype(void);
 ubject *nubject(void);
@@ -129,7 +132,7 @@ extern ubjtype *UTTERANCE;
 
 #define USTATES                                                        \
     udone, uwin, ufail, ustackover, ustackunder, udivby0, uoutof,      \
-        unotfound, usymtabfull, ucant, uis, uisnt
+        unotfound, usymtabfull, ucant, uis, uisnt, ufmt
 
 extern ubject USTATES;
 
@@ -188,7 +191,7 @@ typedef struct usymtab {
     struct symtabent **ents;   /* just keep on adding to end */
     struct symtabent **alphab; /* lowercase alphabetically sorted */
     struct symtabent *lastent; /* for quick addition */
-    long nents;                /* how many do we have? */
+    unteger nents;             /* how many do we have? */
 } usymtab;
 
 typedef struct symtabent {

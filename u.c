@@ -66,6 +66,10 @@ utterance utterances[] = {
      .desc  = "apostatize the primitive, stripping it of its name",
      .nargs = 1,
      .doit  = u_apostatize},
+    {.verb  = "fmt",
+     .desc  = "format a string, replacing # with representations",
+     .nargs = 1,
+     .doit  = u_fmt},
     {.verb  = "xx",
      .desc  = "menu del dia de la menu especial se llama \"testing\"",
      .nargs = 0,
@@ -450,10 +454,10 @@ ubject *u_modulo(void) {
     if (uarg[0]->type != INTEGER || uarg[1]->type != INTEGER)
         return &ucant;
 
-    if (!uarg[0]->val(uarg[0]) || !uarg[1]->val(uarg[1]))
+    if (!uarg[1]->val(uarg[1]) || !uarg[0]->val(uarg[0]))
         l = 0;
     else
-        l = uarg[0]->val(uarg[0]) % uarg[1]->val(uarg[1]);
+        l = uarg[1]->val(uarg[1]) % uarg[0]->val(uarg[0]);
 
     up = ubstantiate(INTEGER, &l, 0);
 
@@ -623,16 +627,79 @@ ubject *u_duplicate(void) {
 }
 
 ubject *u_lt(void) {
-    return (uarg[0]->val(uarg[0]) < uarg[1]->val(uarg[1])) ? &uis
+    return (uarg[1]->val(uarg[1]) < uarg[0]->val(uarg[0])) ? &uis
                                                            : &uisnt;
 }
 
 ubject *u_gt(void) {
-    return (uarg[0]->val(uarg[0]) > uarg[1]->val(uarg[1])) ? &uis
+    return (uarg[1]->val(uarg[1]) > uarg[0]->val(uarg[0])) ? &uis
                                                            : &uisnt;
 }
 
 ubject *u_eq(void) {
-    return (uarg[0]->val(uarg[0]) == uarg[1]->val(uarg[1])) ? &uis
+    return (uarg[1]->val(uarg[1]) == uarg[0]->val(uarg[0])) ? &uis
                                                             : &uisnt;
+}
+
+ubject *u_fmt(void) {
+    ubject **ups, **upsp, *upspp;
+    ubject *up;
+    char *strp, *ubjstrbuf, *origfmtstr, *outbuf, *outbufp;
+    size_t alloc;
+
+    if (uarg[0]->type != STRING)
+        return &ufmt;
+
+    stakpop();
+
+    ups        = calloc(16, sizeof(ubject *));
+    upsp       = ups;
+
+    strp       = uarg[0]->str(uarg[0]);
+    origfmtstr = strp;
+    alloc      = 0;
+
+    do {
+        if (*strp == '#') {
+            size_t n;
+            *upsp = stakpop();
+            if (!*upsp) {
+                free(ups);
+                return &ustackunder;
+            }
+
+            ubjstrbuf = (*upsp)->str(*upsp);
+            for (n = 0; n < 1024; n++)
+                if (*ubjstrbuf + n)
+                    alloc++;
+            upsp++;
+        } else {
+            alloc++;
+        }
+        strp++;
+    } while (*strp != 0);
+
+    outbuf  = calloc(1, alloc);
+    outbufp = outbuf;
+    upsp    = ups;
+
+    while (*origfmtstr) {
+        if (*origfmtstr == '#') {
+            ubjstrbuf = (*upsp)->str(*upsp);
+            while (*ubjstrbuf)
+                *outbufp++ = *ubjstrbuf++;
+            origfmtstr++;
+            upsp++;
+        } else {
+            *outbufp++ = *origfmtstr++;
+        }
+    }
+
+    free(ups);
+
+    up = ubstantiate(STRING, outbuf, alloc);
+
+    free(outbuf);
+
+    return up;
 }

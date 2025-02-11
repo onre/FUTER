@@ -40,6 +40,7 @@ ubject *u_duplicate(void);
 ubject *u_lt(void);
 ubject *u_gt(void);
 ubject *u_eq(void);
+ubject *u_fmt(void);
 
 static ubject *stakpop(void);
 static ubject *stakpush(ubject *u);

@@ -23,10 +23,20 @@ uhast *uhast_init(void) {
 uhastkey uhast_hash(char *keyp) {
     uhastkey hash = 5381;
     int c;
-    
-    while ((c = *keyp++))
-	hash = ((hash << 5) + hash) + c; /* hash * 33 + c */
-    
+
+#ifdef HASHBUG
+    eprintf("uhast_hash(): ");
+#endif
+    while ((c = *keyp++)) {
+#ifdef HASHBUG
+	eprintf("%02x ", c);
+#endif
+        hash = ((hash << 5) + hash) + c; /* hash * 33 + c */
+    }
+#ifdef HASHBUG
+    eprintf("\n");
+#endif
+
     return hash;
 }
 

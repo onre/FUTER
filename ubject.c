@@ -26,8 +26,8 @@ static int nurbjects;
 ubjtype **ubjtypes;
 int nubjtypes;
 
-static long urzero = 0;
-static long urone  = 1;
+static unteger urzero = 0;
+static unteger urone  = 1;
 
 static int ustate;
 
@@ -43,7 +43,7 @@ void ubjstats(void) {
         eprintf(":> %8ld %ss\n", ubjtypes[i]->n, ubjtypes[i]->name);
 }
 
-ubject *ubstantiate(ubjtype *type, void *val, long len) {
+ubject *ubstantiate(ubjtype *type, void *val, unteger len) {
     ubject *ubp;
 
     ustats.ubstantiations++;
@@ -113,33 +113,34 @@ struct ubject *urcallmeth(struct ubject *me, char *name) {
     return &ufail;
 }
 
-long urgetlen(ubject *me) { return me->len; }
-void ursetlen(ubject *me, long len) { me->len = len; }
+unteger urgetlen(ubject *me) { return me->len; }
+void ursetlen(ubject *me, unteger len) { me->len = len; }
 
-char *urstr(ubject *me) {
-    char **strp;
-    int n;
-
-    strp = calloc(1, sizeof(char **));
-
-    if (asprintf(strp, me->type->fmt, me->val(me)) != -1)
-        return *strp;
-
-    free(strp);
-    return NULL;
+char *urstr_v(ubject *me) {
+    if (!me->_str)
+        if (asprintf(&me->_str, "%ld", me->val(me)) == -1)
+            NOPE("urstr_v: asprintf() fail");
+    return me->_str;
 }
 
-char *urstrstr(ubject *me) {
-    char **retp;
-    int n;
+char *urstr_s(ubject *me) {
+    if (!me->_str)
+        me->_str = me->strp;
+    return me->_str;
+}
 
-    retp = calloc(1, sizeof(char **));
+char *urpretty_v(ubject *me) {
+    if (!me->_pretty)
+        if (asprintf(&me->_pretty, me->type->fmt, me->val(me)) == -1)
+            NOPE("urpretty_v: asprintf() fail");
+    return me->_pretty;
+}
 
-    if (asprintf(retp, me->type->fmt, me->strp) != -1)
-        return *retp;
-
-    free(retp);
-    return NULL;
+char *urpretty_s(ubject *me) {
+    if (!me->_pretty)
+        if (asprintf(&me->_pretty, me->type->fmt, me->strp) == -1)
+            NOPE("urpretty_v: asprintf() fail");
+    return me->_pretty;
 }
 
 ubject *urcopy(ubject *me) {
@@ -163,7 +164,7 @@ ubject *urcall(ubject *me, char name) {
 }
 
 ubject *methi(ubject *me) {
-    long l;
+    unteger l;
     C();
     l = me->val(me);
     return ubstantiate(INTEGER, &l, 0);
@@ -194,7 +195,6 @@ ubject *urdebug(ubject *me) {
     return me;
 }
 
-
 int urassign(ubject *me, void *val) {
     me->avoid = calloc(1, me->len);
     memcpy(me->avoid, val, me->len);
@@ -216,7 +216,7 @@ void urstroy(ubject *me) {
 
 void urimmstroy(ubject *me) { return; }
 
-void noopsetlen(ubject *me, long len) { return; }
+void noopsetlen(ubject *me, unteger len) { return; }
 void noopstroy(ubject *me) { return; }
 
 /**
@@ -224,11 +224,11 @@ void noopstroy(ubject *me) { return; }
  */
 
 int integer_assign(ubject *me, void *val) {
-    me->integer = *((long *) val);
+    me->integer = *((unteger *) val);
     return 0;
 }
 
-long integer_val(ubject *me) { return me->integer; }
+unteger integer_val(ubject *me) { return me->integer; }
 
 void integer_init(void) {
     ubjtype *integer;
@@ -241,8 +241,10 @@ void integer_init(void) {
 
     ur            = ubjectreg(integer);
 
+    ur->str       = urstr_v;
+    ur->pretty    = urpretty_v;
     ur->val       = integer_val;
-    ur->len       = sizeof(long);
+    ur->len       = sizeof(unteger);
     ur->setlen    = noopsetlen;
     ur->assign    = integer_assign;
 
@@ -255,7 +257,7 @@ void integer_init(void) {
  * string type.
  */
 
-long string_val(struct ubject *me) { return 3; }
+unteger string_val(struct ubject *me) { return uhast_hash(me->strp); }
 
 void string_init(void) {
     ubjtype *string;
@@ -263,12 +265,11 @@ void string_init(void) {
 
     string       = calloc(1, sizeof(ubjtype));
     string->name = "string";
-    string->desc = "a finite sequence of octets";
+    string->desc = "a finite octet sequence";
     string->fmt  = "\"%s\"";
 
     ur           = ubjectreg(string);
 
-    ur->str      = urstrstr;
     ur->val      = string_val;
 
     ur->setlen(ur, 1);
@@ -299,7 +300,8 @@ void uframe_init(void) {
 
     ur           = ubjectreg(uframe);
 
-    ur->str      = urstr;
+    ur->str      = urstr_v;
+    ur->pretty   = urpretty_v;
     ur->val      = uframe_val;
 
     ur->setlen(ur, 1);
@@ -328,7 +330,6 @@ void state_init(void) {
     ur->len     = 9;
     ur->avoid   = "ur-state";
     ur->assign  = urimmassign;
-    ur->str     = urstrstr;
     ur->val     = state_val;
     ur->stroy   = urimmstroy;
 
@@ -347,6 +348,7 @@ void state_init(void) {
     NUSTATE(ucant, "can't");
     NUSTATE(uis, "is");
     NUSTATE(uisnt, "isn't");
+    NUSTATE(ufmt, "bad format");
 }
 
 /**
@@ -424,14 +426,18 @@ void ubjinit(void) {
      * THESE ARE THE DEFAULTS FOR ALL NEW UBJECTS OF ANY UBJTYPE.
      */
 
-    ururbject->assign = urassign;
-    ururbject->str    = urstr;
-    ururbject->len    = 0;
-    ururbject->setlen = ursetlen;
-    ururbject->getlen = urgetlen;
-    ururbject->stroy  = urstroy;
-    ururbject->copy   = urcopy;
-    ururbject->call   = urcall;
+    ururbject->_pretty = NULL;
+    ururbject->_str    = NULL;
+
+    ururbject->assign  = urassign;
+    ururbject->str     = urstr_s;
+    ururbject->pretty  = urpretty_s;
+    ururbject->len     = 0;
+    ururbject->setlen  = ursetlen;
+    ururbject->getlen  = urgetlen;
+    ururbject->stroy   = urstroy;
+    ururbject->copy    = urcopy;
+    ururbject->call    = urcall;
 
     for (int i = 0; i < 26; i++)
         if (urmeths[i])

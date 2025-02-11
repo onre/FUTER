@@ -31,3 +31,4 @@ unteger uhast_set(uhast *uhastp, char *keyp, void *data, size_t len);
 void uhast_stroy(uhast *uhastp);
 void uhast_clear_entry(uhastent *uhastentp);
 uhastent **uhast_dump(uhast *uhastp);
+uhastkey uhast_hash(char *keyp);

@@ -29,21 +29,26 @@ int nubjtypes;
 static unteger urzero = 0;
 static unteger urone  = 1;
 
-static int ustate;
-
 static symtabent **symtab;
+
+uhast *lessergod;
 
 static ubject *(*urmeths[26])(ubject *me) = {
     0, 0, 0, 0, 0, 0,     0, 0, methi, 0, 0, 0, 0,
     0, 0, 0, 0, 0, meths, 0, 0, 0,     0, 0, 0, 0};
 
 void ubjstats(void) {
-    eprintf(":> UBJECTS\n");
+    eprintf("\n " U_ATTR_I "ubjects" U_ATTR_NO_I "\n\n");
     for (int i = 0; i < nubjtypes; i++)
-        eprintf(":> %8ld %ss\n", ubjtypes[i]->n, ubjtypes[i]->name);
+        eprintf(" %8ld %ss%s", ubjtypes[i]->n, ubjtypes[i]->name,
+                (i && !(i % 3)) ? "\n" : "");
+    eprintf("\n");
 }
 
-ubject *ubstantiate(ubjtype *type, void *val, unteger len) {
+/**
+ * return an ubject of the type. optionally assign a value.
+ */
+ubject *ubstantiate(ubjtype *type, void *val) {
     ubject *ubp;
 
     ustats.ubstantiations++;
@@ -56,17 +61,25 @@ ubject *ubstantiate(ubjtype *type, void *val, unteger len) {
 
     type->n++;
 
-    if (val) {
-        if (len)
-            ubp->setlen(ubp, len);
-        ubp->assign(ubp, val);
-    }
+    type->children[type->n] = ubp;
+
+    ubp->avoid              = calloc(1, type->urbject->len);
+
+    if (val)
+        memcpy(ubp->avoid, val, type->urbject->len);
+
+    if (ubp->nu)
+        ubp->nu(ubp, val);
 
     ustate &= ~USTATE_UBSTANTIATING;
 
     return ubp;
 }
 
+/**
+ * register an ubject type, add it to urbjects and return a pointer to
+ * the ur-bject.
+ */
 ubject *ubjectreg(ubjtype *ubjspec) {
     ustate |= USTATE_UBJTYPING;
     ubjtypes[nubjtypes++] = ubjspec;
@@ -79,6 +92,11 @@ ubject *ubjectreg(ubjtype *ubjspec) {
         ubjspec->urbject = ururbject->copy(ururbject);
 
     ubjspec->urbject->type = ubjspec;
+
+    if (!ubjspec->children)
+        ubjspec->children = calloc(1024, sizeof(ubject *));
+
+    ubjspec->children[0] = ubjspec->urbject;
 
     ustate &= ~USTATE_UBJTYPING;
     return ubjspec->urbject;
@@ -167,7 +185,7 @@ ubject *methi(ubject *me) {
     unteger l;
     C();
     l = me->val(me);
-    return ubstantiate(INTEGER, &l, 0);
+    return ubstantiate(INTEGER, &l);
 }
 
 ubject *meths(ubject *me) {
@@ -180,7 +198,7 @@ ubject *meths(ubject *me) {
 
     l    = asprintf(strp, me->type->fmt, me->val(me));
     if (l != -1)
-        return ubstantiate(STRING, *strp, ++l);
+        return ubstantiate(STRING, *strp); /* len was ++l */
     else
         NOPE("meths fail: %s\n", *strp);
 }
@@ -193,18 +211,6 @@ ubject *urlazy(ubject *me) { return me; }
 ubject *urdebug(ubject *me) {
     eprintf("%s:%ld called\n");
     return me;
-}
-
-int urassign(ubject *me, void *val) {
-    me->avoid = calloc(1, me->len);
-    memcpy(me->avoid, val, me->len);
-    return 0;
-}
-
-int urimmassign(struct ubject *me, void *val) {
-    if (!(ustate & USTATE_UBSTANTIATING))
-        return UBJECT_IMMUTABLE;
-    return urassign(me, val);
 }
 
 void urstroy(ubject *me) {
@@ -223,9 +229,8 @@ void noopstroy(ubject *me) { return; }
  * integer type.
  */
 
-int integer_assign(ubject *me, void *val) {
+void integer_nu(ubject *me, void *val) {
     me->integer = *((unteger *) val);
-    return 0;
 }
 
 unteger integer_val(ubject *me) { return me->integer; }
@@ -234,28 +239,40 @@ void integer_init(void) {
     ubjtype *integer;
     ubject *ur;
 
-    integer       = calloc(1, sizeof(ubjtype));
-    integer->name = "integer";
-    integer->desc = "64 bit signed integer";
-    integer->fmt  = "%ld";
+    integer          = calloc(1, sizeof(ubjtype));
+    integer->name    = "integer";
+    integer->desc    = "64 bit signed integer";
+    integer->_hexfmt = "%lx";
+    integer->_decfmt = "%ld";
+    integer->fmt     = integer->_decfmt;
 
-    ur            = ubjectreg(integer);
+    ur               = ubjectreg(integer);
 
-    ur->str       = urstr_v;
-    ur->pretty    = urpretty_v;
-    ur->val       = integer_val;
-    ur->len       = sizeof(unteger);
-    ur->setlen    = noopsetlen;
-    ur->assign    = integer_assign;
+    ur->str          = urstr_v;
+    ur->pretty       = urpretty_v;
+    ur->val          = integer_val;
+    ur->len          = sizeof(unteger);
+    ur->setlen       = noopsetlen;
+    ur->integer      = 0;
+    ur->nu           = integer_nu;
 
-    ur->assign(integer->urbject, &urzero);
-
-    INTEGER = integer;
+    INTEGER          = integer;
 }
 
 /**
  * string type.
  */
+
+void string_nu(struct ubject *me, void *avoid) {
+    ubjstring *stringp;
+
+    stringp            = avoid;
+
+    me->stringp->bytes = calloc(1, stringp->len);
+    memcpy(me->stringp->bytes, stringp->bytes, stringp->len);
+
+    me->strp = me->stringp->bytes;
+}
 
 unteger string_val(struct ubject *me) { return uhast_hash(me->strp); }
 
@@ -271,11 +288,11 @@ void string_init(void) {
     ur           = ubjectreg(string);
 
     ur->val      = string_val;
+    ur->stringp  = NULL;
+    ur->len      = sizeof(ubjstring *);
+    ur->nu       = string_nu;
 
-    ur->setlen(ur, 1);
-    ur->assign(ur, "");
-
-    STRING = string;
+    STRING       = string;
 }
 
 /**
@@ -283,9 +300,15 @@ void string_init(void) {
  */
 
 unteger uframe_val(ubject *me) {
-    if (!me->ufp)
+    if (!me->uframep)
         return -1;
-    return me->ufp->n;
+    return me->uframep->n;
+}
+
+void uframe_nu(ubject *me, void *val) {
+    me->uframep = calloc(1, sizeof(struct uframe));
+    memcpy(me->uframep, val, sizeof(struct uframe));
+    free(val);
 }
 
 void uframe_init(void) {
@@ -296,18 +319,19 @@ void uframe_init(void) {
     uframe->name = "uframe";
     uframe->desc = "a u-frame, representing a bygone moment, ready for "
                    "you to enter";
-    uframe->fmt  = "**%ld";
+    uframe->fmt  = "<>%ld";
 
-    ur           = ubjectreg(uframe);
+    uframe->children = calloc(1024, sizeof(ubject *));
 
-    ur->str      = urstr_v;
-    ur->pretty   = urpretty_v;
-    ur->val      = uframe_val;
+    ur               = ubjectreg(uframe);
 
-    ur->setlen(ur, 1);
-    ur->assign(ur, "");
+    ur->str          = urstr_v;
+    ur->pretty       = urpretty_v;
+    ur->val          = uframe_val;
+    ur->len          = sizeof(struct uframe *);
+    ur->nu           = uframe_nu;
 
-    UFRAME = uframe;
+    UFRAME           = uframe;
 }
 
 /**
@@ -315,40 +339,65 @@ void uframe_init(void) {
  */
 
 unteger state_val(struct ubject *me) { return me->n; }
+char *state_pretty(ubject *me) {
+    if (!me->_pretty)
+        if (asprintf(&me->_pretty, "~%s (%s)", me->statep->name,
+                     me->statep->desc)
+            == -1)
+            NOPE("urpretty_v: asprintf() fail");
+    return me->_pretty;
+}
+
+
+void state_nu(struct ubject *me, void *avoid) {
+    ubjstate *argp, *sp;
+
+    argp       = avoid;
+
+    sp         = calloc(1, sizeof(ubjstate));
+    sp->name   = argp->name;
+    sp->desc   = argp->desc;
+
+    me->statep = sp;
+    me->strp   = me->statep->desc;
+}
 
 void state_init(void) {
     ubjtype *state;
     ubject *ur;
 
-    state       = calloc(1, sizeof(ubjtype));
-    state->name = "state";
-    state->desc = "truth, falsehood, completion ... ";
-    state->fmt  = "~%s~";
+    state            = calloc(1, sizeof(ubjtype));
+    state->name      = "state";
+    state->desc      = "truth, falsehood, completion, failure etc.";
+    state->fmt       = "~%s~";
+    state->children  = calloc(32, sizeof(ubject *));
 
-    ur          = ubjectreg(state);
+    ur               = ubjectreg(state);
 
-    ur->len     = 9;
-    ur->avoid   = "ur-state";
-    ur->assign  = urimmassign;
-    ur->val     = state_val;
-    ur->stroy   = urimmstroy;
+    ur->len          = sizeof(ubjstate *);
+    ur->statep       = calloc(1, ur->len);
+    ur->statep->name = "urstate";
+    ur->statep->desc = "the ur-state";
+    ur->nu           = state_nu;
+    ur->val          = state_val;
+    ur->stroy        = urimmstroy;
+    ur->pretty       = state_pretty;
 
-    /* udone, uwin, ufail, ustackover, ustackunder, udivby0, uoutof */
-    STATE       = state;
+    STATE            = state;
 
-    NUSTATE(udone, "finished");
-    NUSTATE(uwin, "success");
-    NUSTATE(ufail, "failure");
-    NUSTATE(ustackover, "stack overflow");
-    NUSTATE(ustackunder, "stack underflow");
-    NUSTATE(udivby0, "division by zero");
-    NUSTATE(uoutof, "out of data");
-    NUSTATE(unotfound, "no such thing");
-    NUSTATE(usymtabfull, "god's memory is full");
-    NUSTATE(ucant, "can't");
-    NUSTATE(uis, "is");
-    NUSTATE(uisnt, "isn't");
-    NUSTATE(ufmt, "bad format");
+    NUSTATE(udone, "done", "finished");
+    NUSTATE(uwin, "win", "success");
+    NUSTATE(ufail, "fail", "failure");
+    NUSTATE(ustackover, "stackover", "stack overflow");
+    NUSTATE(ustackunder, "stackunder", "stack underflow");
+    NUSTATE(udivby0, "divby0", "division by zero");
+    NUSTATE(uoutof, "outof", "out of data");
+    NUSTATE(unotfound, "notfound", "no such thing");
+    NUSTATE(uohgodno, "ohgodno", "god's memory is full");
+    NUSTATE(ucant, "cant", "can't");
+    NUSTATE(uis, "is", "is");
+    NUSTATE(uisnt, "isnt", "isn't");
+    NUSTATE(ubadfmt, "badfmt", "bad format");
 }
 
 /**
@@ -372,7 +421,7 @@ ubject *symset(char *sym, ubject *up) {
     for (; here < SYMS; here++)
         if (!symtab[here])
             return symadd(symtab[here], sym, up);
-    return &usymtabfull;
+    return &uohgodno;
 }
 
 ubject *symadd(symtabent *here, char *sym, ubject *up) {
@@ -382,27 +431,28 @@ ubject *symadd(symtabent *here, char *sym, ubject *up) {
     return up;
 }
 
-/**
- * start the show.
- */
-
 ubject *test(ubject *me) {
     ubject *up;
 
     eprintf("YEAAAAH\n");
 
-    up = ubstantiate(STRING, "kissa", 6);
+    up = ubstantiate(STRING, "kissa");
 
     return up;
 }
 
+/**
+ * light up the tent, put some makeup on the clowns, tell the lion to
+ * look angry and roar, make sure the tightrope is taut, put on the
+ * top hat etc.
+ */
 void ubjinit(void) {
     ubjtype *state;
     ubjtype *uframe;
 
-    ustate = USTATE_INIT | USTATE_NO_URURBJECT;
+    ustate       = USTATE_INIT | USTATE_NO_URURBJECT;
 
-    syminit();
+    lessergod    = uhast_init();
 
     urbjects     = calloc(UBJTYPES, sizeof(ubject *));
     nurbjects    = 0;
@@ -415,9 +465,11 @@ void ubjinit(void) {
     urtype->name = "urtype";
     urtype->desc =
         "the ur-type, the origin, the one to which others are compared";
-    urtype->fmt = "//~\\%s/~\\\\";
+    urtype->fmt      = "//~\\%s/~\\\\";
 
-    ururbject   = ubjectreg(urtype);
+    urtype->children = calloc(1024, sizeof(ubject *));
+
+    ururbject        = ubjectreg(urtype);
     memset(ururbject, 0, sizeof(ubject));
 
     ustate &= ~USTATE_NO_URURBJECT;
@@ -425,11 +477,9 @@ void ubjinit(void) {
     /**
      * THESE ARE THE DEFAULTS FOR ALL NEW UBJECTS OF ANY UBJTYPE.
      */
-
     ururbject->_pretty = NULL;
     ururbject->_str    = NULL;
 
-    ururbject->assign  = urassign;
     ururbject->str     = urstr_s;
     ururbject->pretty  = urpretty_s;
     ururbject->len     = 0;
@@ -438,6 +488,7 @@ void ubjinit(void) {
     ururbject->stroy   = urstroy;
     ururbject->copy    = urcopy;
     ururbject->call    = urcall;
+    ururbject->nu      = NULL;
 
     for (int i = 0; i < 26; i++)
         if (urmeths[i])
@@ -446,6 +497,8 @@ void ubjinit(void) {
     ururbject->numeths  = uhast_init();
     ururbject->addmeth  = uraddmeth;
     ururbject->callmeth = urcallmeth;
+
+    urtype->children[0] = ururbject;
 
     state_init();
     integer_init();

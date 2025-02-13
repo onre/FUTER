@@ -11,6 +11,7 @@ SpaceAfterCStyleCast: true
 IndentCaseBlocks: true
 IndentPPDirectives: None
 BreakAfterAttributes: Always
+BreakStringLiterals: false
 
 AlignTrailingComments:
   Kind: Always

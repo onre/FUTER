@@ -14,51 +14,88 @@
 #define USTATE_UBSTANTIATING (1 << 1)
 #define USTATE_UBJTYPING     (1 << 2)
 #define USTATE_NO_URURBJECT  (1 << 3)
+#define USTATE_LITERAL       (1 << 4)
 
-/**
- * ubject defaults:
- *
- * assign		urassign
- * str			urstr
- * len			0
- * avoid		NULL
- * setlen		ursetlen
- * getlen		urgetlen
- * stroy		urstroy
- * copy			urcopy
- *
- */
 typedef struct ubject *(*numethp)(struct ubject *me);
+
+/* ubjtype specific data structures */
+
+typedef struct ubjstate {
+    char *name;
+    char *desc;
+} ubjstate;
+
+typedef struct ubjio {
+    char *path;
+    int fd;
+    char *buf;
+} ubjio;
+
+typedef struct ubjserio {
+    char *path;
+    int fd;
+    char *buf;
+    int speed;
+} ubjserio;
+
+typedef struct ubjwin {
+    uint16_t width;
+    uint16_t height;
+} ubjwin;
+
+typedef struct ubjpoint {
+    uint16_t x;
+    uint16_t y;
+} ubjpoint;
+
+typedef struct ubjstring {
+    char *bytes;
+    size_t len;
+} ubjstring;
 
 typedef struct ubject {
     struct ubjtype *type;
-    union {
+
+    unteger n;    /* n'th instance of this ubjtype */
+    unteger refs; /* refcount */
+    char *strp;   /* quick access to string interpretation */
+
+    size_t len;   /* instance data length */
+    union {       /* instance data */
         unteger integer;
-        char *strp;
-        struct uframe *ufp;
+        ubjstring *stringp;
+        struct uframe *uframep;
+        struct utterance *utterancep;
+        ubjstate *statep;
+        ubjio *iop;
+        ubjserio *seriop;
+        ubjwin *winp;
+        ubjpoint *pointp;
         void *avoid;
     };
-    struct ubject *(*meths[26])(struct ubject *me);
-    uhast *numeths;
-    unteger len;
-    int (*assign)(struct ubject *me, void *val);
-    char *(*str)(struct ubject *me);
-    char *_str;
-    char *(*pretty)(struct ubject *me);
-    char *_pretty;
+    struct ubject *(*meths[26])(struct ubject *me); /* old meths */
+    uhast *numeths; /* nu meth hash table */
+
+    void (*nu)(struct ubject *me, void *avoid);
+
+    char *(*str)(
+        struct ubject *me); /* string representation for coercion */
+    char *_str;             /* cache */
+    char *(*pretty)(
+        struct ubject *me); /* string representation for printing */
+    char *_pretty;          /* another cache */
     unteger (*val)(struct ubject *me);
-    /**
-     * setlen() must be called before assign
-     */
     unteger (*getlen)(struct ubject *me);
-    void (*setlen)(struct ubject *me, unteger len);
+    void (*setlen)(struct ubject *me,
+                   unteger len); /* call before assigning */
     void (*stroy)(struct ubject *me);
     struct ubject *(*copy)(struct ubject *me);
-    struct ubject *(*call)(struct ubject *me, char name);
-    unteger n;
-    unteger refs;
+    struct ubject *(*call)(struct ubject *me,
+                           char name); /* old meths */
+    /* add a nu-meth */
     struct ubject *(*addmeth)(struct ubject *me, char *name,
                               numethp meth);
+    /* call a nu-meth */
     struct ubject *(*callmeth)(struct ubject *me, char *name);
 } ubject;
 
@@ -93,28 +130,20 @@ typedef struct ubjtype {
     char *name;
     char *desc;
     char *fmt;
+    char *_hexfmt;
+    char *_decfmt;
     ubjectm **meths;
     ubject *urbject;
     unteger n;
+    ubject **children;
 } ubjtype;
 
-/**
- * raise the tent, put makeup on clowns, tell the lion to look angry
- * and roar ...
- */
 void ubjinit(void);
 void ubjstats(void);
 
-/**
- * register an ubject type, add it to urbjects and return a pointer to
- * the ur-bject.
- */
 ubject *ubjectreg(ubjtype *);
 
-/**
- * return an ubject of the type. optionally assign a value.
- */
-ubject *ubstantiate(ubjtype *, void *, unteger);
+ubject *ubstantiate(ubjtype *, void *);
 
 ubjtype *nubjtype(void);
 ubject *nubject(void);
@@ -125,14 +154,19 @@ extern ubjtype *STATE;
 extern ubjtype *UFRAME;
 extern ubjtype *UTTERANCE;
 
-#define NUSTATE(__sym, __wut)                                          \
+#define NUSTATE(__sym, __name, __desc)                                 \
     do {                                                               \
-        __sym = *ubstantiate(STATE, __wut, strlen(__wut) + 1);         \
+        ubjstate statep;                                               \
+        ubject *up;                                                    \
+        statep.name = __name;                                          \
+        statep.desc = __desc;                                          \
+        __sym       = *ubstantiate(STATE, &statep);                    \
+        uhast_set(lessergod, __name, &__sym, sizeof(ubject *));        \
     } while (0)
 
 #define USTATES                                                        \
     udone, uwin, ufail, ustackover, ustackunder, udivby0, uoutof,      \
-        unotfound, usymtabfull, ucant, uis, uisnt, ufmt
+        unotfound, uohgodno, ucant, uis, uisnt, ubadfmt
 
 extern ubject USTATES;
 
@@ -203,5 +237,11 @@ ubject *symget(char *sym);
 ubject *symset(char *sym, ubject *up);
 ubject *symadd(symtabent *here, char *sym, ubject *up);
 
+/**
+ * ...instead of that one, we got ourselves a hash table implementation!
+ */
+
 extern ubjtype **ubjtypes;
 extern int nubjtypes;
+
+extern uhast *lessergod;

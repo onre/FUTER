@@ -242,7 +242,7 @@ void integer_init(void) {
     integer          = calloc(1, sizeof(ubjtype));
     integer->name    = "integer";
     integer->desc    = "64 bit signed integer";
-    integer->_hexfmt = "%lx";
+    integer->_hexfmt = "0x%lx";
     integer->_decfmt = "%ld";
     integer->fmt     = integer->_decfmt;
 
@@ -401,6 +401,31 @@ void state_init(void) {
 }
 
 /**
+ * language primitives.
+ */
+
+void utterance_nu(struct ubject *me, void *avoid) {
+    me->strp = me->utterancep->desc;
+}
+
+void utterance_init(void) {
+    ubjtype *utterancet;
+    ubject *urutterance;
+
+    utterancet              = calloc(1, sizeof(ubjtype));
+    utterancet->name        = "utterance";
+    utterancet->desc        = "any command primitive";
+    utterancet->fmt         = "'%s";
+
+    urutterance             = ubjectreg(utterancet);
+    urutterance->len        = sizeof(utterance);
+    urutterance->utterancep = calloc(1, urutterance->len);
+    urutterance->nu         = utterance_nu;
+
+    UTTERANCE               = utterancet;
+}
+
+/**
  * just symbol table things.
  */
 
@@ -504,6 +529,7 @@ void ubjinit(void) {
     integer_init();
     string_init();
     uframe_init();
+    utterance_init();
 
     ustate &= ~USTATE_INIT;
 }

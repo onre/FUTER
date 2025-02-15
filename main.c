@@ -12,20 +12,18 @@ int main(void) {
     if (scope_init()) {
 	exit (-1);
     }
-#endif
-
-    ubjinit();
 
     u_init();
 
     u_repl();
 
-#if 0    
 
     if (!send_cmd(CPL_CMD_QUERY_PRINT))
         read_to_print_buffer();
 
     save_print_buffer("print.hpgl");
+#endif
+#if 1
     
     hpgl_init();
 

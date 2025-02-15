@@ -4,18 +4,29 @@
 
 #include "flucky-luke.h"
 
+#include "u.h"
 #include "hpgl.h"
 #include "mem.h"
 #include "serial.h"
 #include "ubject.h"
-#include "u.h"
 #include "ustat.h"
 #include "uvers.h"
 #include "x11.h"
 
+#include "utterance/arithmetic.h"
+#include "utterance/comparison.h"
+#include "utterance/duplicate.h"
+#include "utterance/enter.h"
+#include "utterance/fmt.h"
+#include "utterance/pop.h"
+#include "utterance/religion.h"
+#include "utterance/swap.h"
+#include "utterance/uframe.h"
+#include "utterance/xecution.h"
+
 ubject *u_xx(void);
 
-static uhast *god;
+uhast *god;
 unsigned int ustate;
 
 utterance utils[] = {
@@ -28,7 +39,7 @@ utterance utils[] = {
      .desc  = "print the stack contents",
      .nargs = 0,
      .doit  = u_printstak},
-    {.verb  = ",h",
+    {.verb  = ",x",
      .desc  = "print integers in hexadecimal",
      .nargs = 0,
      .doit  = u_hexfmt},
@@ -44,10 +55,6 @@ utterance utils[] = {
      .desc  = "change the amount of verbosity",
      .nargs = 0,
      .doit  = u_verbose},
-    {.verb  = ",xx",
-     .desc  = "menu del dia de la menu especial se llama " U_ATTR_I "\"testing\"" U_ATTR_NO_I,
-     .nargs = 0,
-     .doit  = u_xx},
     {0},
 };
 
@@ -67,7 +74,7 @@ utterance utterances[] = {
      .desc  = "swap topmost items",
      .nargs = 2,
      .doit  = u_swap},
-    {.verb = "!", .desc = "duplicate", .nargs = 1, .doit = u_duplicate},
+    {.verb = "2x", .desc = "duplicate", .nargs = 1, .doit = u_duplicate},
     {.verb  = "@",
      .desc  = "ask for a u-frame, representing the present",
      .nargs = 0,
@@ -85,9 +92,8 @@ utterance utterances[] = {
          "apostatize thus named primitive, stripping it of its name",
      .nargs = 1,
      .doit  = u_apostatize},
-    {.verb  = "\\/",
-     .desc  = "raise arms towards heaven, asking for the "
-              "transcendent to help",
+    {.verb  = "!",
+     .desc  = "call for the named primitive to appear",
      .nargs = 1,
      .doit  = u_pray},
     {.verb  = "fmt",
@@ -98,6 +104,10 @@ utterance utterances[] = {
      .desc  = "ride the silver machine for n steps",
      .nargs = 1,
      .doit  = u_back},
+    {.verb  = ",xx",
+     .desc  = "salsa especial del dia con un poquitito de " U_ATTR_I "\"testing\"" U_ATTR_NO_I,
+     .nargs = 1,
+     .doit  = u_xx},
     {0},
 };
 
@@ -114,7 +124,7 @@ ubject **uarg;
 
 ustat ustats;
 
-static u_repl_state u_state;
+u_repl_state u_state;
 
 static uframe **uframes;
 static int nuframes;
@@ -127,7 +137,7 @@ static int ndecimals(long n) {
     return ret;
 }
 
-static ubject *stakpop(void) {
+ubject *stakpop(void) {
     ubject *up;
 
     if (!nstak())
@@ -138,7 +148,7 @@ static ubject *stakpop(void) {
     return up;
 }
 
-static ubject *stakpush(ubject *up) {
+ubject *stakpush(ubject *up) {
     if (!up)
         return NULL;
 
@@ -151,15 +161,18 @@ static ubject *stakpush(ubject *up) {
     return up;
 }
 
-static inline int nstak(void) { return stakp - stak; }
+inline int nstak(void) { return stakp - stak; }
 
-static void uidentify(ubject *up) {
+void uidentify(ubject *up) {
     eprintf("%-40s" U_ATTR_I "%-14s" U_ATTR_NO_I, up->pretty(up),
             up->type->name);
 }
 
 void u_init(void) {
+    utterance *uttp;
     char *homeptr;
+
+    ubjinit();
 
     homeptr = getenv("HOME");
 
@@ -176,6 +189,15 @@ void u_init(void) {
 
     god = uhast_init();
 
+    uttp = utterances;
+    
+    while (uttp->verb) {
+	ubject *up;
+	up = ubstantiate(UTTERANCE, uttp);
+	uhast_set(god, uttp->verb, up, sizeof(ubject));
+	uttp++;
+    }
+    
     memset(&ustats, 0, sizeof ustats);
 
     uframes   = calloc(UFRAMES, sizeof(uframe *));
@@ -237,18 +259,48 @@ void olframe(uframe *uf) {
     curcmd = uf->curcmd;
 }
 
+int line_count_quotes(void) {
+    char *linep;
+    int count;
+
+    count = 0;
+    linep = line;
+
+    while (*linep != 0) {
+	if (*linep == U_IMM_STR_DELIM)
+	    count++;
+	linep++;
+    }
+    return count;
+}
+
 void process_line(void) {
     ubject *up;
     utterance *uttp;
-    char *vsaveptr, *msaveptr, *verb, *meth;
-    int any;
+    char *vsaveptr, *msaveptr, *ssaveptr, *verb, *meth, *prevsaveptr, **strargs;
+    int any, quotes;
 
     any = 0;
 
     if (!line)
         u_quit();
 
+    quotes = line_count_quotes();
+
+#if 0
+    if (quotes) {
+        if (quotes % 2) {
+            eprintf("multi-line strings not supported (yet)\n");
+            return;
+        }
+
+	
+    }
+#endif
+    
     verb = strtok_r(line, U_DELIM, &vsaveptr);
+
+    prevsaveptr = vsaveptr;
 
     up   = NULL;
 
@@ -270,7 +322,6 @@ void process_line(void) {
 
     do {
         meth   = strtok_r(verb, U_METH_DELIM, &msaveptr);
-
         curcmd = 0;
 
         uttp   = utils;
@@ -331,6 +382,7 @@ void process_line(void) {
                 }
             } else if (verb[0] == U_IMM_STR_DELIM) {
                 ubjstring str;
+		char *begin, *end;
                 str.len  = strlen(verb); /* the \0 is compensated cleverly */
 		str.bytes = ++verb;
                 up = ubstantiate(STRING, &str);
@@ -368,6 +420,7 @@ void process_line(void) {
             stakpush(up->call(up, meth[0]));
         }
 
+	prevsaveptr = vsaveptr;
     } while ((verb = strtok_r(NULL, U_DELIM, &vsaveptr)));
 
     if (!any)
@@ -430,10 +483,10 @@ ubject *u_quit(void) {
 
 void _print_utterances(utterance *uttp) {
     while (uttp->verb) {
-        eprintf(" %6s", uttp->verb);
+        eprintf(U_ATTR_I " %9s" U_ATTR_NO, uttp->verb);
 
         if (uttp->nargs)
-            eprintf(" (%1d) %s\n", uttp->nargs, uttp->desc);
+            eprintf(" "U_ATTR_I"(%1d)"U_ATTR_NO" %s\n", uttp->nargs, uttp->desc);
         else
             eprintf("     %s\n", uttp->desc);
 
@@ -444,27 +497,27 @@ void _print_utterances(utterance *uttp) {
 ubject *u_help(void) {
     utterance *uttp;
 
-    eprintf("\n" U_ATTR_WHITE U_ATTR_I " the canon" U_ATTR_NO "\n\n");
+    eprintf("\n " U_ATTR_WHITE U_ATTR_I U_ATTR_U "the canon" U_ATTR_NO "\n\n");
 
     eprintf(U_HELP_INTRO);
 
-    eprintf(U_ATTR_WHITE U_ATTR_I " internal utterances" U_ATTR_NO
+    eprintf(" " U_ATTR_WHITE U_ATTR_I U_ATTR_U "internal utterances" U_ATTR_NO
                                   "\n\n");
 
     /*"(will not change the state of the microcosm):\n\n"); */
 
     _print_utterances(utils);
 
-    eprintf("\n " U_ATTR_WHITE U_ATTR_I U
+    eprintf("\n " U_ATTR_WHITE U_ATTR_I U_ATTR_U U
             "-language utterances" U_ATTR_NO "\n\n");
 
     _print_utterances(utterances);
 
-    eprintf("\n " U_ATTR_WHITE U_ATTR_I "known ubjects" U_ATTR_NO
+    eprintf("\n " U_ATTR_WHITE U_ATTR_I U_ATTR_U "known ubjects" U_ATTR_NO
             "\n\n");
 
     for (int i = 0; i < nubjtypes; i++)
-        eprintf("%9s   %s\n", ubjtypes[i]->name, ubjtypes[i]->desc);
+        eprintf(U_ATTR_I "%12s" U_ATTR_NO "   %s\n", ubjtypes[i]->name, ubjtypes[i]->desc);
 
     eprintf("\n");
     return NULL;
@@ -502,105 +555,6 @@ ubject *u_printstak(void) {
     return NULL;
 }
 
-ubject *u_plus(void) {
-    ubject *up;
-    long l;
-
-    if (uarg[0]->type != INTEGER || uarg[1]->type != INTEGER)
-        return &ucant;
-
-    l  = uarg[1]->val(uarg[1]) + uarg[0]->val(uarg[0]);
-    up = ubstantiate(INTEGER, &l);
-
-    stakpop();
-    stakpop();
-
-    return up;
-}
-
-ubject *u_minus(void) {
-    ubject *up;
-    long l;
-
-    if (uarg[0]->type != INTEGER || uarg[1]->type != INTEGER)
-        return &ucant;
-
-    l  = uarg[0]->val(uarg[0]) - uarg[1]->val(uarg[1]);
-    up = ubstantiate(INTEGER, &l);
-
-    stakpop();
-    stakpop();
-
-    return up;
-}
-
-ubject *u_multiply(void) {
-    ubject *up;
-    long l;
-
-    if (uarg[0]->type != INTEGER || uarg[1]->type != INTEGER)
-        return &ucant;
-
-    l  = uarg[0]->val(uarg[0]) * uarg[1]->val(uarg[1]);
-    up = ubstantiate(INTEGER, &l);
-
-    stakpop();
-    stakpop();
-
-    return up;
-}
-
-ubject *u_divide(void) {
-    ubject *up;
-    long l;
-
-    if (!uarg[0]->val(uarg[0]))
-        return &udivby0;
-
-    if (uarg[0]->type != INTEGER || uarg[1]->type != INTEGER)
-        return &ucant;
-
-    l  = uarg[1]->val(uarg[1]) / uarg[0]->val(uarg[0]);
-    up = ubstantiate(INTEGER, &l);
-
-    stakpop();
-    stakpop();
-
-    return up;
-}
-
-ubject *u_modulo(void) {
-    ubject *up;
-    long l;
-
-    if (uarg[0]->type != INTEGER || uarg[1]->type != INTEGER)
-        return &ucant;
-
-    if (!uarg[1]->val(uarg[1]) || !uarg[0]->val(uarg[0]))
-        l = 0;
-    else
-        l = uarg[1]->val(uarg[1]) % uarg[0]->val(uarg[0]);
-
-    up = ubstantiate(INTEGER, &l);
-
-    stakpop();
-    stakpop();
-
-    return up;
-}
-
-ubject *u_pop(void) {
-    if (u_state.verbose) {
-        eprintf("!    ");
-        uidentify(uarg[0]);
-        eprintf("\n");
-    }
-
-    stakpop();
-
-    return NULL;
-}
-
 ubject *u_integer(void) {
     ubject *up;
     long l;
@@ -623,211 +577,61 @@ ubject *u_back(void) {
     return NULL;
 }
 
-ubject *u_baptize(void) {
-    ubject *up;
-    char *keyp;
-
-    if (!god)
-        NOPE("nietzsche?!?!");
-
-    keyp = uarg[0]->str(uarg[0]);
-    up   = uarg[1]->copy(uarg[1]);
-
-    if (uhast_set(god, keyp, up, sizeof(ubject)) != UHAST_OK)
-        return &ufail;
-
-    return NULL;
-}
-
-ubject *u_apostatize(void) {
-    uhastent *entp;
-    ubject *up;
-    char *keyp;
-
-    if (!god)
-        NOPE("nietzsche?!?!");
-
-    keyp = uarg[0]->str(uarg[0]);
-
-    if (uhast_got(god, keyp) != UHAST_OK)
-        return &unotfound;
-
-    entp = uhast_get(god, keyp);
-
-    stakpush(((ubject *) entp->data)->copy((ubject *) entp->data));
-
-    uhast_clear_entry(entp);
-
-    up = stakpop();
-
-    return up;
-}
-
-ubject *u_pray(void) {
-    ubject *up;
-    char *keyp;
-
-    if (!god)
-        NOPE("nietzsche?!?!");
-
-    keyp = uarg[0]->str(uarg[0]);
-
-    if (uhast_got(god, keyp) != UHAST_OK)
-        return &unotfound;
-
-    up = stakpop();
-    stakpush((ubject *) uhast_get(god, keyp)->data);
-
-    return up;
-}
-
-ubject *u_enter(void) {
-    ubject *up;
-    uframe *ufp;
-    size_t usz;
-
-    if (uarg[0]->type != UFRAME)
-        return &ucant;
-
-    nuframe(&ufp);
-
-    up  = ubstantiate(UFRAME, ufp);
-
-    olframe(uarg[0]->uframep);
-
-    return up;
-}
-
-ubject *u_uframe(void) {
-    ubject *up;
-    uframe *ufp;
-    size_t usz;
-
-    nuframe(&ufp);
-
-    up  = ubstantiate(UFRAME, ufp);
-    return up;
-}
-
 ubject *u_beginlist(void) { return NULL; }
 ubject *u_endlist(void) { return NULL; }
 
-ubject *u_swap(void) {
-    ubject *up, *vp;
-
-    up = stakpop();
-    vp = stakpop();
-    stakpush(up);
-
-    return vp;
-}
-
 ubject *u_xx(void) {
-    uhastent **ents;
-    uhast *uhastp;
-    ubject *up;
-    unteger n = 0;
+#if 0
+    char **keys, **keyp;
 
-    return NULL;
-}
+    keys = uhast_keys(god);
 
-ubject *u_duplicate(void) {
-    ubject *up;
-
-    up = uarg[0]->copy(uarg[0]);
-    return up;
-}
-
-ubject *u_lt(void) {
-    return (uarg[1]->val(uarg[1]) < uarg[0]->val(uarg[0])) ? &uis
-                                                           : &uisnt;
-}
-
-ubject *u_gt(void) {
-    return (uarg[1]->val(uarg[1]) > uarg[0]->val(uarg[0])) ? &uis
-                                                           : &uisnt;
-}
-
-ubject *u_eq(void) {
-    return (uarg[1]->val(uarg[1]) == uarg[0]->val(uarg[0])) ? &uis
-                                                            : &uisnt;
-}
-
-ubject *u_fmt(void) {
-    ubject **ups, **upsp, *upspp;
-    ubjstring str;
-    ubject *up;
-    char *strp, *ubjstrbuf, *origfmtstr, *outbuf, *outbufp;
-    size_t alloc;
-
-    if (uarg[0]->type != STRING)
-        return &ubadfmt;
-
-    stakpop();
-
-    ups        = calloc(16, sizeof(ubject *));
-    upsp       = ups;
-
-    strp       = uarg[0]->str(uarg[0]);
-    origfmtstr = strp;
-    alloc      = 0;
-
-    do {
-        if (*strp == '#') {
-            size_t n;
-            *upsp = stakpop();
-            if (!*upsp) {
-                free(ups);
-                return &ustackunder;
-            }
-
-            ubjstrbuf = (*upsp)->str(*upsp);
-            for (n = 0; n < 1024; n++)
-                if (*ubjstrbuf + n)
-                    alloc++;
-            upsp++;
-        } else {
-            alloc++;
-        }
-        strp++;
-    } while (*strp != 0);
-
-    outbuf  = calloc(1, alloc);
-    outbufp = outbuf;
-    upsp    = ups;
-
-    while (*origfmtstr) {
-        if (*origfmtstr == '#') {
-            ubjstrbuf = (*upsp)->str(*upsp);
-            while (*ubjstrbuf)
-                *outbufp++ = *ubjstrbuf++;
-            origfmtstr++;
-            upsp++;
-        } else {
-            *outbufp++ = *origfmtstr++;
-        }
+    keyp = keys;
+    
+    if (!keys) {
+        eprintf("god knows nothing\n");
+	return NULL;
     }
 
-    free(ups);
+    while (*keys) {
+	eprintf("%s ", *keys);
+	keys++;
+    }
+    eprintf("\n");
 
-    str.len = alloc;
-    str.bytes = outbuf;
-    
-    up = ubstantiate(STRING, &str);
+    free(keyp);
 
-    free(outbuf);
+    return NULL;
+#endif
+    if (uarg[0]->type == UTTERANCE) {
+        ubject *up;
 
-    return up;
+        if (nstak() < uarg[0]->utterancep->nargs) {
+	    return &ustackunder;
+        }
+
+        up = uarg[0];
+	for (int i = 0; i < up->utterancep->nargs; i++)
+	    uarg[i] = *(stakp - (i + 2));
+        return up->utterancep->doit();
+    } else
+        return &ucant;
 }
 
 ubject *u_hexfmt(void) {
     INTEGER->fmt = INTEGER->_hexfmt;
 
+    if (u_state.verbose)
+	eprintf("hex, you say? fine!\n");
+    
     return NULL;
 }
 
 ubject *u_decfmt(void) {
     INTEGER->fmt = INTEGER->_decfmt;
+
+    if (u_state.verbose)
+	eprintf("decimals it'll be, then.\n");
 
     return NULL;
 }

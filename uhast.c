@@ -20,8 +20,8 @@ uhast *uhast_init(void) {
     uhastp->last   = NULL;
     uhastp->first  = NULL;
 
-    uhastp->state = 0;
-    
+    uhastp->state  = 0;
+
     return uhastp;
 }
 
@@ -57,7 +57,7 @@ uhastent *uhast_get(uhast *uhastp, char *keyp) {
         return NULL;
     }
 
-    key = uhast_hash(keyp);
+    key   = uhast_hash(keyp);
 
     index = uhast_key_to_index(uhastp, key);
     if (index == -1) {
@@ -66,9 +66,9 @@ uhastent *uhast_get(uhast *uhastp, char *keyp) {
     }
 
     if (uhastp->data[index])
-	return uhastp->data[index];
+        return uhastp->data[index];
     else
-	NOPE("uhast_get(): index %ld empty\n", index);
+        NOPE("uhast_get(): index %ld empty\n", index);
 }
 
 uhastent *uhast_unset(uhast *uhastp, char *keyp) {
@@ -111,7 +111,7 @@ unteger uhast_got(uhast *uhastp, char *keyp) {
     key = uhast_hash(keyp);
 
     if (uhast_key_to_index(uhastp, key) != -1)
-	return UHAST_OK;
+        return UHAST_OK;
 
 #if 0
     eprintf("uhast_key_to_index did not find...\n");
@@ -127,21 +127,21 @@ unteger uhast_key_to_index(uhast *uhastp, uhastkey key) {
     unteger top, bot, mid;
 
     if (key < uhastp->minkey || key > uhastp->maxkey)
-	return -1;
-    
+        return -1;
+
     bot = 0;
     top = uhastp->len;
     mid = bot + ((top - bot) / 2);
 
     do {
         if (uhastp->data[mid]->key > key)
-	    top = mid;
-	else
-	    bot = mid;
-	mid = bot + ((top - bot) / 2);
+            top = mid;
+        else
+            bot = mid;
+        mid = bot + ((top - bot) / 2);
 
-	if (top - 1 == bot && uhastp->data[mid]->key != key)
-	    return -1;
+        if (top - 1 == bot && uhastp->data[mid]->key != key)
+            return -1;
     } while (uhastp->data[mid]->key != key);
 
     return mid;
@@ -176,20 +176,23 @@ unteger uhast_set(uhast *uhastp, char *keyp, void *data, size_t len) {
     if (uhastp->len == uhastp->alloc) {
         size_t nualloc = uhastp->alloc * 2;
         eprintf("uhast: realloc from %ld to %ld bytes\n",
-                uhastp->len * sizeof(uhastent *), nualloc * sizeof(uhastent *));
-        uhastp->data = reallocarray(uhastp->data, nualloc, sizeof(uhastent *));
+                uhastp->len * sizeof(uhastent *),
+                nualloc * sizeof(uhastent *));
+        uhastp->data =
+            reallocarray(uhastp->data, nualloc, sizeof(uhastent *));
         if (!uhastp->data)
             NOPE("reallocarray() fail");
         uhastp->alloc = nualloc;
     }
 
-    key             = uhast_hash(keyp);
+    key               = uhast_hash(keyp);
 
-    uhastentp       = calloc(1, sizeof(uhastent));
-    uhastentp->key  = key;
-    uhastentp->len  = len;
+    uhastentp         = calloc(1, sizeof(uhastent));
+    uhastentp->key    = key;
+    uhastentp->len    = len;
+    uhastentp->keystr = strdup(keyp);
 
-    uhastentp->data = calloc(1, len);
+    uhastentp->data   = calloc(1, len);
     memcpy(uhastentp->data, data, len);
 
     /**
@@ -230,7 +233,27 @@ unteger uhast_set(uhast *uhastp, char *keyp, void *data, size_t len) {
     uhastp->len++;
 
     uhast_rekey(uhastp);
-    
+
     return UHAST_OK;
 }
 
+char **uhast_keys(uhast *uhastp) {
+    uhastent *entp;
+    char **ret, **retp;
+
+    if (!uhastp->len)
+        return NULL;
+
+    ret  = calloc(uhastp->len + 1, sizeof(char *));
+    retp = ret;
+    entp = uhastp->first;
+
+    while (entp) {
+        *retp = entp->keystr;
+        entp  = entp->next;
+        retp++;
+    }
+    *retp = NULL;
+
+    return ret;
+}

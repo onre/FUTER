@@ -10,6 +10,7 @@ typedef uint64_t uhastkey;
 
 typedef struct uhastent {
     uhastkey key;
+    char *keystr;
     size_t len;
     void *data;
     struct uhastent *next;
@@ -46,3 +47,4 @@ void uhast_clear_entry(uhastent *uhastentp);
 uhastkey uhast_hash(char *keyp);
 void uhast_rekey(uhast *uhastp);
 unteger uhast_key_to_index(uhast *uhastp, uhastkey key);
+char **uhast_keys(uhast *uhastp);

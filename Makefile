@@ -1,8 +1,8 @@
 TARGET_EXEC	:= u
 
 CC		:= gcc -g
-SRCS		:= hpgl.c main.c mem.c serial.c ubject.c u.c uhast.c x11.c
-HEADERS		:= $(wildcard *.h) uvers.h
+SRCS		:= hpgl.c main.c mem.c serial.c scaler.c ubject.c u.c uhast.c x11.c $(wildcard utterance/*.c)
+HEADERS		:= $(wildcard *.h) $(wildcard utterance/*.h) uvers.h
 OBJS		:= $(SRCS:.c=.o)
 LDFLAGS		:= -lreadline -lhistory
 XCB_LDFLAGS	:= $(shell pkg-config --libs xcb)

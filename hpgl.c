@@ -455,6 +455,7 @@ void cmd_rotate(command *cmd) {
         eprintf("degs: %d\t", degs);
     else
         eprintf("degs: corrupted!\t");
+
     eprintf("(won't rotate)\n");
 }
 

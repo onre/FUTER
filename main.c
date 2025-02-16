@@ -4,6 +4,7 @@
 #include "serial.h"
 #include "u.h"
 #include "ubject.h"
+#include "scaler.h"
 
 int main(void) {
 #if 0
@@ -24,6 +25,7 @@ int main(void) {
     save_print_buffer("print.hpgl");
 #endif
 #if 1
+    scaler_init();
     
     hpgl_init();
 
@@ -31,12 +33,15 @@ int main(void) {
     
     // hpgl_parse(printbuf, printbuflen);
 
-    x11_init_window(640, 544);
+    //x11_init_window(640, 544);
+    x11_init_window(1024, 1024);
     x11_draw();
 
     x11_deinit();
 
+#if 0
     if (!send_cmd(CPL_CMD_STATUS))
         print_response();
+#endif
 #endif
 }

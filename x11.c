@@ -9,15 +9,30 @@
 #include "flucky-luke.h"
 #include "hpgl.h"
 #include "x11.h"
+#include "scaler.h"
 
 xcb_connection_t *c;
 xcb_screen_t *screen;
 xcb_window_t win;
 
+static uint16_t orig_width;
+static uint16_t orig_height;
+
+static uint16_t x11_win_width;
+static uint16_t x11_win_height;
+
 void x11_init_window(int width, int height) {
 
     uint32_t mask = 0;
     uint32_t values[2];
+
+    orig_width     = width;
+    orig_height    = height;
+
+    x11_win_width  = width;
+    x11_win_height = height;
+
+    scaler_set_out(width, height);
 
     c         = xcb_connect(NULL, NULL);
 
@@ -27,7 +42,9 @@ void x11_init_window(int width, int height) {
 
     mask      = XCB_CW_BACK_PIXEL | XCB_CW_EVENT_MASK;
     values[0] = screen->black_pixel;
-    values[1] = XCB_EVENT_MASK_EXPOSURE;
+    values[1] = XCB_EVENT_MASK_EXPOSURE
+                | XCB_EVENT_MASK_STRUCTURE_NOTIFY
+                | XCB_EVENT_MASK_KEY_PRESS | XCB_EVENT_MASK_KEY_RELEASE;
 
     xcb_create_window(
         c,                             /* Connection          */
@@ -70,9 +87,11 @@ static void draw_paths(void) {
     for (int i = 0; i < npaths; i++) {
         uint32_t points_len = 0;
         memset(&tline, 0, sizeof(xcb_point_t));
+
         for (int j = 0; j < paths[i]->npoints; j++) {
-            tline[j].x = paths[i]->points[j].x;
-            tline[j].y = paths[i]->points[j].y * 9 / 16;
+            tline[j].x = scaler_x_to_out_x(paths[i]->points[j].x);
+            /* 9/16 scaling was here, set 100/56 to achieve */
+            tline[j].y = scaler_y_to_out_y(paths[i]->points[j].y);
             points_len++;
         }
 
@@ -98,8 +117,9 @@ static void draw_labels(void) {
 
     for (int i = 0; i < nlabels; i++) {
         cookie_text = xcb_image_text_8_checked(
-            c, strlen(labels[i]->text), win, gc, labels[i]->p.x,
-            labels[i]->p.y / 16 * 9, labels[i]->text);
+            c, strlen(labels[i]->text), win, gc,
+            scaler_x_to_out_x(labels[i]->p.x),
+            scaler_y_to_out_y(labels[i]->p.y), labels[i]->text);
 
         error = xcb_request_check(c, cookie_text);
 
@@ -171,22 +191,84 @@ static xcb_gc_t gc_font_get(xcb_connection_t *c, xcb_screen_t *screen,
     return gc;
 }
 
+int handle_key(int keycode) {
+    uint32_t values[3];
+    int ret;
+
+    switch (keycode) {
+    case 10: /* 1 */
+        values[0] = x11_win_width = orig_width;
+        values[1] = x11_win_height = orig_height;
+        values[2]                  = 0;
+
+        xcb_configure_window(
+            c, win, XCB_CONFIG_WINDOW_WIDTH | XCB_CONFIG_WINDOW_HEIGHT,
+            values);
+
+        ret = WHAT_NEXT_RECONF;
+        break;
+    case 24: /* q */
+        return WHAT_NEXT_QUIT;
+    default:
+        return 0;
+    };
+}
+
 void x11_draw(void) {
     xcb_generic_event_t *e;
 
     while ((e = xcb_wait_for_event(c))) {
+        static int what_next;
+
+        what_next = 0;
+
         switch (e->response_type & ~0x80) {
         case XCB_EXPOSE:
-            draw_labels();
-            draw_paths();
+            eprintf(" -- expose\n");
+            what_next = WHAT_NEXT_REDRAW;
+            break;
+        case XCB_CONFIGURE_NOTIFY:
+            auto cfgnotify = (xcb_configure_notify_event_t *) e;
+            if (((cfgnotify->width != x11_win_width)
+                 || (cfgnotify->height != x11_win_height))) {
+                x11_win_width  = cfgnotify->width;
+                x11_win_height = cfgnotify->height;
+            }
+
+            eprintf(" -- resize: %d x %d\n", x11_win_width,
+                    x11_win_height);
+            scaler_set_out(x11_win_width, x11_win_height);
+
+            xcb_clear_area(c, 1, win, 0, 0, x11_win_width,
+                           x11_win_height);
+
+            what_next = WHAT_NEXT_REDRAW;
+
+            break;
+        case XCB_KEY_RELEASE: /* - 20 + 61 q 71 */
+            what_next =
+                handle_key(((xcb_key_press_event_t *) e)->detail);
             break;
         default:
             break;
         }
+
+        if (what_next & (WHAT_NEXT_REDRAW | WHAT_NEXT_RECONF)) {
+            if (what_next & WHAT_NEXT_RECONF) {
+                scaler_set_out(x11_win_width, x11_win_height);
+
+                xcb_clear_area(c, 1, win, 0, 0, x11_win_width,
+                               x11_win_height);
+            }
+            draw_labels();
+            draw_paths();
+        } else if (what_next == WHAT_NEXT_QUIT) {
+            ;
+        }
+
         xcb_flush(c);
     }
-
-    free(e);
+    x11_deinit();
 }
 
 void x11_deinit(void) { xcb_disconnect(c); }

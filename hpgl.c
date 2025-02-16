@@ -1,11 +1,12 @@
 #include "flucky-luke.h"
 #include "hpgl.h"
 #include "mem.h"
+#include "scaler.h"
 
 #ifndef DEBUG
-#ifdef eprintf
-#undef eprintf
-#define eprintf(...)
+#ifdef dprintf
+#undef dprintf
+#define dprintf(...)
 #endif
 #endif
 
@@ -127,6 +128,7 @@ void hpgl_parse(char *inp, int len) {
     } while (err != STATE_EOF);
 
     eprintf("bounds:\t(%d, %d) (%d, %d)\n", pd1.x, pd1.y, pd2.x, pd2.y);
+    scaler_set_in(pd2.x + 64, pd2.y + 64);
 }
 
 int hpgl_read_file(char *path) {
@@ -276,12 +278,12 @@ void not_implemented(command *cmd) {
 }
 
 void cmd_initialize(command *cmd) {
-    eprintf("%s:\tinitialized\n", cmd->mnemonic);
+    dprintf("%s:\tinitialized\n", cmd->mnemonic);
     return;
 }
 
 void cmd_defaults(command *cmd) {
-    eprintf("%s:\tdefaults loaded\n", cmd->mnemonic);
+    dprintf("%s:\tdefaults loaded\n", cmd->mnemonic);
     return;
 }
 
@@ -290,7 +292,7 @@ void cmd_pen_down(command *cmd) {
     path *tpath;
     int cnt = 0;
 
-    eprintf("%s:\t", cmd->mnemonic);
+    dprintf("%s:\t", cmd->mnemonic);
 
     tpath              = malloc(sizeof(path));
     tpath->npoints     = 1;
@@ -300,7 +302,7 @@ void cmd_pen_down(command *cmd) {
     tpath->points[0].y = curp.y;
 
     while (read_point(&cmd->p) == STATE_FOUND) {
-        eprintf("(%d, %d) ", cmd->p.x, cmd->p.y);
+        dprintf("(%d, %d) ", cmd->p.x, cmd->p.y);
         cnt++;
 
         tpath->points[tpath->npoints].x = cmd->p.x;
@@ -325,7 +327,7 @@ void cmd_pen_down(command *cmd) {
             pd2.y = cmd->p.y;
 
         if (cnt % 6 == 0)
-            eprintf("\n\t");
+            dprintf("\n\t");
     }
 
     paths[npaths] = tpath;
@@ -334,22 +336,22 @@ void cmd_pen_down(command *cmd) {
     curp.x = cmd->p.x;
     curp.y = cmd->p.y;
 
-    eprintf("\n\tadded path %d\n", npaths);
+    dprintf("\n\tadded path %d\n", npaths);
 }
 
 void cmd_pen_up(command *cmd) {
     char *prevp;
     int cnt = 0;
-    eprintf("%s:\t", cmd->mnemonic);
+    dprintf("%s:\t", cmd->mnemonic);
     while (read_point(&cmd->p) == STATE_FOUND) {
-        eprintf("(%d, %d) ", cmd->p.x, cmd->p.y);
+        dprintf("(%d, %d) ", cmd->p.x, cmd->p.y);
         cnt++;
         if (cnt && !(cnt % 6))
-            eprintf("\n\t");
+            dprintf("\n\t");
     }
     curp.x = cmd->p.x;
     curp.y = cmd->p.y;
-    eprintf("\n");
+    dprintf("\n");
 }
 
 void cmd_label(command *cmd) {
@@ -368,7 +370,7 @@ void cmd_label(command *cmd) {
     memcpy(p, hpglp, len);
     *(p + len) = 0;
 
-    eprintf("%s:\t\"%s\"\n", cmd->mnemonic, p);
+    dprintf("%s:\t\"%s\"\n", cmd->mnemonic, p);
 
     tlabel->p.x  = curp.x;
     tlabel->p.y  = curp.y;
@@ -462,14 +464,14 @@ void cmd_rotate(command *cmd) {
 void cmd_select_pen(command *cmd) {
     int16_t t;
 
-    eprintf("%s:\t", cmd->mnemonic);
+    dprintf("%s:\t", cmd->mnemonic);
 
     if (read_int(&t) == STATE_FOUND) {
-        eprintf("pen: %d\t", t);
+        dprintf("pen: %d\t", t);
         current_pen = &pens[t % 8];
     } else {
-        eprintf("pen: corrupted!\t");
+        dprintf("pen: corrupted!\t");
     }
-    eprintf("selected: %d (%s)\n", (int) (current_pen - pens),
+    dprintf("selected: %d (%s)\n", (int) (current_pen - pens),
             current_pen->name);
 }

@@ -16,3 +16,7 @@ static void draw_paths(void);
 static void draw_labels(void);
 
 void x11_deinit(void);
+
+#define WHAT_NEXT_REDRAW (1 << 0)
+#define WHAT_NEXT_RECONF (1 << 1)
+#define WHAT_NEXT_QUIT   (1 << 15)

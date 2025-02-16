@@ -62,6 +62,8 @@ void hpgl_init(void);
 
 int hpgl_read_file(char *);
 void hpgl_parse(char *, int);
+typedef struct scaler_state scaler_state;
+void hpgl_set_scaler(scaler_state *);
 
 void not_implemented(command *);
 

@@ -9,7 +9,7 @@ typedef struct scaler_resolution {
     int16_t height;
 } scaler_resolution;
 
-typedef struct scaler_settings {
+typedef struct scaler_state {
     scaler_resolution in;
     scaler_resolution out;
     int base_factor;
@@ -19,15 +19,18 @@ typedef struct scaler_settings {
     int y_correction; /* ditto */
     int x_final;
     int y_final;
-} scaler_settings;
+    int16_t *xlut;
+    int16_t *ylut;
+    int state;
+} scaler_state;
 
-void scaler_init(void);
-void scaler_set_in(int16_t, int16_t);
-void scaler_set_out(int16_t, int16_t);
-void scaler_point_to_out(point *);
-uint16_t scaler_x_to_out_x(uint16_t);
-uint16_t scaler_y_to_out_y(uint16_t);
-void scaler_calculate_lut(void);
+scaler_state *scaler_init(scaler_state *);
+scaler_state *scaler_set_in(scaler_state *, int16_t, int16_t);
+scaler_state *scaler_set_out(scaler_state *, int16_t, int16_t);
+void scaler_point_to_out(scaler_state *, point *);
+uint16_t scaler_x_to_out_x(scaler_state *, uint16_t);
+uint16_t scaler_y_to_out_y(scaler_state *, uint16_t);
+scaler_state *scaler_calculate_lut(scaler_state *);
 
 #define SCALER_STATE_IN_SET         1
 #define SCALER_STATE_OUT_SET        (1 << 1)

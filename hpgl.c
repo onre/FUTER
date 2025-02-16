@@ -128,7 +128,14 @@ void hpgl_parse(char *inp, int len) {
     } while (err != STATE_EOF);
 
     eprintf("bounds:\t(%d, %d) (%d, %d)\n", pd1.x, pd1.y, pd2.x, pd2.y);
-    scaler_set_in(pd2.x + 64, pd2.y + 64);
+}
+
+void hpgl_set_scaler(scaler_state *scaler) {
+    if (pd2.x && pd2.y)
+        scaler_set_in(scaler, pd2.x + 64, pd2.y + 64);
+    else
+        eprintf(
+            "hpgl_set_scaler(): can't set scaler, no bounds known yet\n");
 }
 
 int hpgl_read_file(char *path) {

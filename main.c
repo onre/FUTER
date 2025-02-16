@@ -7,6 +7,7 @@
 #include "scaler.h"
 
 int main(void) {
+    x11win *mainwin;
 #if 0
     ser_init();
 
@@ -25,19 +26,26 @@ int main(void) {
     save_print_buffer("print.hpgl");
 #endif
 #if 1
-    scaler_init();
     
     hpgl_init();
 
-    hpgl_read_file("print.hpgl");
-    
     // hpgl_parse(printbuf, printbuflen);
 
-    //x11_init_window(640, 544);
-    x11_init_window(1024, 1024);
-    x11_draw();
+    
+    hpgl_read_file("print.hpgl");
 
-    x11_deinit();
+    
+    //x11_init_window(640, 544);
+
+    mainwin = calloc(1, sizeof(x11win));
+    
+    mainwin->width = 1024;
+    mainwin->height = 1024;
+    
+    x11_init_window(mainwin);
+    hpgl_set_scaler(mainwin->scaler);
+    
+    x11_draw(mainwin);
 
 #if 0
     if (!send_cmd(CPL_CMD_STATUS))

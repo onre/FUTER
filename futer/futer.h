@@ -8,7 +8,79 @@
 #define FUTER_INITIAL_CHILDREN 16
 #define FUTER_STRING_MAX       1024
 
+#define FUTER_LINE_THIN        1
+#define FUTER_LINE_MEDIUM      2
+#define FUTER_LINE_THICK       4
+
 #define DP_PREFIX              "%%0 FUTER: "
+
+/**
+ * coordinates, X11 compatible.
+ */
+typedef struct futer_point {
+    int16_t x;
+    int16_t y;
+} futer_point;
+
+typedef struct futer_polyline {
+    futer_point **points;
+    int npoints;
+    int apoints;
+    xcb_gcontext_t pen;
+} futer_polyline;
+
+/**
+ * attempts at dimensions.
+ */
+typedef struct futer_size {
+    uint16_t rel_width;
+    uint16_t rel_height;
+    uint16_t width;
+    uint16_t height;
+} futer_size;
+
+typedef struct futer_drawinfo {
+    futer_size *size;
+    /* repeat for every drawable item type */
+    futer_polyline **polylines;
+} futer_drawinfo;
+
+/**
+ * an attempt to know what is what.
+ */
+typedef enum futer_type {
+    FUTYPE_NONE,
+    FUTYPE_STRING,
+    FUTYPE_WINDOW,
+    FUTYPE_LABEL,
+    FUTYPE_BUTTON,
+    FUTYPE_STATE,
+} futer_type;
+
+#define IDENTIFIABLE                                                   \
+    uint32_t futid;                                                    \
+    futer_type futype;
+
+typedef struct futer_generic {
+    IDENTIFIABLE;
+} futer_generic;
+
+#define DRAWABLE                                                       \
+    IDENTIFIABLE futer_drawinfo *(*get_drawinfo)(                      \
+        struct futer_drawable *);
+
+typedef struct futer_drawable {
+    DRAWABLE;
+} futer_drawable;
+
+#define IS_DRAWABLE(_p)                                                \
+    ((_p)->futype == FUTYPE_LABEL || (_p)->futype == FUTYPE_BUTTON)
+
+#define OF_FUTYPE(_me, _type)                                          \
+    do {                                                               \
+        _me->futid  = futid_create();                                  \
+        _me->futype = _type;                                           \
+    } while (0)
 
 /**
  * these do not need an ID.
@@ -20,8 +92,8 @@ typedef struct futer_colormap {
     uint32_t ooh;
     uint32_t wow;
 
-    uint32_t okay;
-    uint32_t error;
+    uint32_t yay;
+    uint32_t nay;
 } futer_colormap;
 
 typedef struct futer_keymap {
@@ -36,6 +108,7 @@ typedef struct futer_keymap {
 } futer_keymap;
 
 typedef struct futer_string {
+    IDENTIFIABLE;
     char *bytes;
     size_t len;
 } futer_string;
@@ -47,14 +120,8 @@ typedef struct futer_position {
     uint16_t y;
 } futer_position;
 
-typedef struct futer_size {
-    uint16_t rel_width;
-    uint16_t rel_height;
-    uint16_t width;
-    uint16_t height;
-} futer_size;
-
 typedef struct futer_state {
+    IDENTIFIABLE;
     enum {
         FUTER_S_NONE,
         FUTER_S_DISABLED,
@@ -103,19 +170,15 @@ typedef struct futer_event {
  * from here on, ID please.
  */
 
-typedef struct futer_generic {
-    uint32_t futid;
-} futer_generic;
-
 typedef struct futer_label {
-    uint32_t futid;
+    DRAWABLE;
     futer_string *text;
     futer_state *state;
     char *shortcut;
 } futer_label;
 
 typedef struct futer_button {
-    uint32_t futid;
+    DRAWABLE;
     futer_position *position;
     futer_label *label;
     futer_state *state;
@@ -123,19 +186,20 @@ typedef struct futer_button {
 } futer_button;
 
 typedef struct futer_menu {
-    uint32_t futid;
+    DRAWABLE;
     futer_string *title;
     futer_state *state;
     struct futer_menu_item **contents;
 } futer_menu;
 
 typedef struct futer_menu_bar {
-    uint32_t futid;
+    DRAWABLE;
     futer_menu **menus;
     futer_state *state;
 } futer_menu_bar;
 
 typedef struct futer_menu_item {
+    DRAWABLE;
     union {
         struct futer_menu submenu;
         futer_label *label;
@@ -161,7 +225,7 @@ typedef struct futer_screen {
 } futer_screen;
 
 typedef struct futer_window {
-    uint32_t futid;
+    IDENTIFIABLE;
     futer_window_config *config;
     uint16_t nchildren;
     uint16_t achildren;
@@ -183,6 +247,12 @@ typedef struct futer_window {
     void (*doit)(struct futer_window *);
     futer_screen *screen;
     xcb_window_t win;
+    xcb_gcontext_t *bg;
+    xcb_gcontext_t *fg;
+    xcb_gcontext_t *ooh;
+    xcb_gcontext_t *wow;
+    xcb_gcontext_t *yay;
+    xcb_gcontext_t *nay;
 } futer_window;
 
 typedef struct futer_widget_config {
@@ -194,15 +264,35 @@ typedef struct futer_widget_config {
 uint32_t futid_create(void);
 
 futer_window *futer_window_create(futer_window_config *fwcp);
+futer_window *futer_window_xcb_create(futer_window *fwp);
+futer_window *futer_window_map(futer_window *fwp);
+futer_window *futer_window_unmap(futer_window *fwp);
 futer_window *futer_window_add_child(futer_window *fwp,
                                      futer_generic *child);
-futer_window *futer_window_set_title(futer_window *fwp, char *title);
+futer_window *futer_window_set_title(futer_window *fwp,
+                                     futer_string *title);
 
 void futer_panic(char *);
 void futer_init(void);
 void futer_deinit(void);
+void futer_yield(void (*callback)(void));
 void futer_check_xcb_error(void);
 void futer_handle_xcb_error(xcb_generic_error_t *error);
 futer_screen *futer_get_screen(void);
 
 futer_string *futer_string_new(char *);
+futer_state *futer_state_new(void);
+futer_point *futer_point_new(int16_t x, int16_t y);
+futer_size *futer_size_new(uint16_t width, uint16_t height);
+futer_polyline *futer_polyline_new(int npoints);
+
+futer_colormap *futer_get_default_colormap(void);
+futer_style *futer_get_default_style(void);
+futer_label *futer_get_default_label(void);
+
+futer_button *futer_button_create(futer_widget_config *confp);
+futer_button *futer_button_set_label(futer_button *fwp,
+                                     futer_string *title);
+futer_drawinfo *futer_button_get_drawinfo(futer_drawable *p);
+
+void futer_draw(futer_window *win, futer_drawinfo **dip);

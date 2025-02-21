@@ -17,7 +17,8 @@ futer_window *futer_window_create(futer_window_config *fwcp) {
     if (!fwp)
         NOPE("calloc");
 
-    fwp->futid = futid_create();
+    OF_FUTYPE(fwp, FUTYPE_WINDOW);
+
     fwp->children =
         calloc(FUTER_INITIAL_CHILDREN, sizeof(futer_generic *));
     if (!fwp->children)
@@ -32,6 +33,9 @@ futer_window *futer_window_create(futer_window_config *fwcp) {
             NOPE("calloc");
     }
 
+    if (fwp->config->style == NULL)
+        fwp->config->style = futer_get_default_style();
+
     fwp->screen = futer_get_screen();
 
     fwp->wstate = FUTER_W_INITIALIZED;
@@ -39,11 +43,12 @@ futer_window *futer_window_create(futer_window_config *fwcp) {
     return fwp;
 }
 
-futer_window *futer_window_set_title(futer_window *fwp, char *title) {
+futer_window *futer_window_set_title(futer_window *fwp,
+                                     futer_string *title) {
     if (fwp->config->title)
         free(fwp->config->title);
 
-    fwp->config->title = futer_string_new(title);
+    fwp->config->title = title;
 
     xcb_change_property(fwp->screen->xcb_conn, XCB_PROP_MODE_REPLACE,
                         fwp->win, XCB_ATOM_WM_NAME, XCB_ATOM_STRING, 8,
@@ -71,6 +76,8 @@ futer_window *futer_window_add_child(futer_window *fwp,
 }
 
 futer_window *futer_window_map(futer_window *fwp) {
+    C();
+
     if (!(fwp->config->size.width))
         fwp->error |= FUTER_W_NEED_WIDTH;
     if (!(fwp->config->size.height))
@@ -80,6 +87,9 @@ futer_window *futer_window_map(futer_window *fwp) {
 
     if (fwp->error)
         return fwp;
+
+    if (!(fwp->wstate & FUTER_W_XCB_CREATED))
+        futer_window_xcb_create(fwp);
 
     xcb_map_window(fwp->screen->xcb_conn, fwp->win);
 
@@ -91,6 +101,13 @@ futer_window *futer_window_map(futer_window *fwp) {
 futer_window *futer_window_xcb_create(futer_window *fwp) {
     uint32_t mask;
     uint32_t values[4];
+    uint32_t thicknesses[3];
+
+    thicknesses[0] = FUTER_LINE_THIN;
+    thicknesses[1] = FUTER_LINE_MEDIUM;
+    thicknesses[2] = FUTER_LINE_THICK;
+
+    C();
 
     memset(&values, 0, sizeof values);
 
@@ -120,5 +137,59 @@ futer_window *futer_window_xcb_create(futer_window *fwp) {
         fwp->screen->xcb_screen->root_visual, mask, values);
 
     fwp->wstate |= FUTER_W_XCB_CREATED;
+
+    futer_check_xcb_error();
+
+    fwp->bg  = calloc(3, sizeof(xcb_gcontext_t));
+    fwp->fg  = calloc(3, sizeof(xcb_gcontext_t));
+    fwp->ooh = calloc(3, sizeof(xcb_gcontext_t));
+    fwp->wow = calloc(3, sizeof(xcb_gcontext_t));
+    fwp->yay = calloc(3, sizeof(xcb_gcontext_t));
+    fwp->nay = calloc(3, sizeof(xcb_gcontext_t));
+
+    mask     = XCB_GC_FOREGROUND | XCB_GC_LINE_WIDTH | XCB_GC_CAP_STYLE
+           | XCB_GC_JOIN_STYLE;
+
+    values[2] = XCB_CAP_STYLE_ROUND;
+    values[3] = XCB_JOIN_STYLE_ROUND;
+
+    for (int i = 0; i < 3; i++) {
+        fwp->bg[i]  = xcb_generate_id(fwp->screen->xcb_conn);
+        fwp->fg[i]  = xcb_generate_id(fwp->screen->xcb_conn);
+        fwp->ooh[i] = xcb_generate_id(fwp->screen->xcb_conn);
+        fwp->wow[i] = xcb_generate_id(fwp->screen->xcb_conn);
+        fwp->yay[i] = xcb_generate_id(fwp->screen->xcb_conn);
+        fwp->nay[i] = xcb_generate_id(fwp->screen->xcb_conn);
+
+        values[1]   = thicknesses[i];
+
+        values[0]   = fwp->config->style->colormap->bg;
+        xcb_create_gc(fwp->screen->xcb_conn, fwp->bg[i], fwp->win, mask,
+                      values);
+
+        values[0] = fwp->config->style->colormap->fg;
+        xcb_create_gc(fwp->screen->xcb_conn, fwp->fg[i], fwp->win, mask,
+                      values);
+
+        values[0] = fwp->config->style->colormap->ooh;
+        xcb_create_gc(fwp->screen->xcb_conn, fwp->ooh[i], fwp->win,
+                      mask, values);
+
+        values[0] = fwp->config->style->colormap->wow;
+        xcb_create_gc(fwp->screen->xcb_conn, fwp->wow[i], fwp->win,
+                      mask, values);
+
+        values[0] = fwp->config->style->colormap->yay;
+        xcb_create_gc(fwp->screen->xcb_conn, fwp->yay[i], fwp->win,
+                      mask, values);
+
+        values[0] = fwp->config->style->colormap->nay;
+        xcb_create_gc(fwp->screen->xcb_conn, fwp->nay[i], fwp->win,
+                      mask, values);
+    }
+
+    xcb_flush(fwp->screen->xcb_conn);
+    futer_check_xcb_error();
+
     return fwp;
 }

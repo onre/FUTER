@@ -15,11 +15,10 @@ futer_font_hershey_glyph *futer_font_hershey_process_line(char *line,
     futer_font_hershey_glyph *glyfp;
     futer_point *p;
     char *tptr, *lptr;
-    int cnt, cnt2;
+    uint8_t *seglenp, nverts;
 
     if (len < 10) {
-        dprintf(
-            "hershey_process_line(): ignoring line with less than 10 chars\n");
+        dprintf(D_FONT "ignoring line with less than 10 chars\n");
         return NULL;
     }
 
@@ -31,15 +30,19 @@ futer_font_hershey_glyph *futer_font_hershey_process_line(char *line,
 
     memcpy(tptr, lptr, 5);
     glyfp->index = atoi(tptr);
+#if 1
+    if (glyfp->index != 609)
+        return NULL;
+#endif
 
     memset(tptr, 0, 6);
     lptr += 5;
 
     memcpy(tptr, lptr, 3);
-    glyfp->nverts = atoi(tptr) - 1;
+    nverts = atoi(tptr) - 1;
+    lptr += 3;
 
     free(tptr);
-    lptr += 3;
 
     glyfp->left = *lptr - 'R';
     lptr++;
@@ -47,11 +50,41 @@ futer_font_hershey_glyph *futer_font_hershey_process_line(char *line,
     glyfp->right = *lptr - 'R';
     lptr++;
 
-    calloc_and_check(glyfp->verts, glyfp->nverts + 1,
+    glyfp->nsegs = 1;
+
+    tptr         = lptr;
+
+    /* count segments and vertices */
+    for (int i = 0; i < nverts; i++) {
+        int16_t x, y;
+
+        x = *tptr - 'R';
+        tptr++;
+        y = *tptr - 'R';
+        tptr++;
+
+        if (x == -50 && y == 0)
+            glyfp->nsegs++;
+        else
+            glyfp->nverts++;
+    }
+
+    /* now that we know how many segments we have, let's allocate
+     * some pointers to pointer lists...
+     */
+    calloc_and_check(glyfp->verts, glyfp->nverts,
                      sizeof(futer_point *));
 
-    cnt  = 1;
-    cnt2 = 0;
+    /* ...and some more to store segment lengths to make polyline
+     * allocation easier.
+     */
+    calloc_and_check(glyfp->seglens, glyfp->nsegs, sizeof(uint8_t));
+
+    seglenp = glyfp->seglens;
+
+    /* ...and then we fill them. note the horrible loop variable trick
+     * to keep things in sync.
+     */
     for (int i = 0; i < glyfp->nverts; i++) {
         int16_t x, y;
 
@@ -60,21 +93,24 @@ futer_font_hershey_glyph *futer_font_hershey_process_line(char *line,
         y = *lptr - 'R';
         lptr++;
 
-        glyfp->verts[i] = futer_point_new(x, y);
-
-        if (x == -50 && y == 0 || i == glyfp->nverts - 1) {
-            glyfp->vertlens[cnt2] = cnt;
-            cnt                   = 1;
-            cnt2++;
+        if (x == -50 && y == 0) {
+            seglenp++;
+            i--;
         } else {
-            cnt++;
+            (*seglenp)++;
+            glyfp->verts[i] = futer_point_new(x, y);
         }
     }
 
+    /* if we can assign a nice description to the glyph, that's
+     * exactly the thing we're going to do.
+     */
     for (int i = 0; i < HERSHEY_INDEX_ITEMS; i++)
         if (hershey_index_txt[i].index == glyfp->index)
             glyfp->desc = strdup(hershey_index_txt[i].desc);
 
+    /* fingers crossed.
+     */
     futer_font_hershey_calc_polylines(glyfp);
 
     return glyfp;
@@ -82,24 +118,18 @@ futer_font_hershey_glyph *futer_font_hershey_process_line(char *line,
 
 void futer_font_hershey_calc_polylines(
     futer_font_hershey_glyph *glyfp) {
-    futer_polyline *current, *t;
+    futer_polyline *current, *t, **plp;
     futer_point **pp;
     int16_t maxy, miny;
-    int nlines, i;
+    /* goddammit, mr. Campbell! */
+    uint8_t *curseglen;
 
-    nlines = 1;
-
-    for (i = 0; i < glyfp->nverts; i++) {
-        if (glyfp->verts[i]->x == -50 && glyfp->verts[i]->y == 0)
-            nlines++;
+    for (int i = 0; i < glyfp->nverts; i++) {
         if (glyfp->verts[i]->y > maxy)
             maxy = glyfp->verts[i]->y;
         if (glyfp->verts[i]->y < miny)
             miny = glyfp->verts[i]->y;
     }
-
-    t                    = futer_polyline_new(i);
-    t->npoints           = 0;
 
     glyfp->extent_width  = glyfp->right - glyfp->left;
     glyfp->extent_height = maxy - miny;
@@ -107,56 +137,32 @@ void futer_font_hershey_calc_polylines(
     glyfp->down          = maxy;
     glyfp->up            = miny;
 
-    calloc_and_check(glyfp->polylines, nlines,
+    calloc_and_check(glyfp->polylines, glyfp->nsegs,
                      sizeof(futer_polyline *));
 
-    glyfp->apolylines = nlines;
+    glyfp->apolylines = glyfp->nsegs;
+
+    curseglen         = glyfp->seglens;
+
+    for (int i = 0; i < glyfp->nsegs; i++)
+        glyfp->polylines[i] = futer_polyline_new(glyfp->seglens[i]);
+
+    plp               = &glyfp->polylines[0];
+
+    glyfp->npolylines = 1;
 
     for (int i = 0; i < glyfp->nverts; i++) {
-        int16_t x, y;
-
-        if (glyfp->verts[i]->x == -50 && glyfp->verts[i]->y == 0) {
-            calloc_and_check(glyfp->polylines[glyfp->npolylines], 1,
-                             sizeof(futer_polyline));
-            calloc_and_check(
-                glyfp->polylines[glyfp->npolylines]->points, t->npoints,
-                sizeof(futer_polyline));
-
-            for (int j = 0; j < t->npoints; j++) {
-                glyfp->polylines[glyfp->npolylines]->points[j] =
-                    futer_point_new(t->points[j]->x, t->points[j]->y);
-                glyfp->polylines[glyfp->npolylines]->npoints++;
-            }
-
-            t->npoints = 0;
+        if ((*plp)->npoints == (*plp)->apoints) {
+            plp++;
             glyfp->npolylines++;
-            continue;
         }
 
-        t->points[t->npoints] =
-            futer_point_new(glyfp->verts[i]->x, glyfp->verts[i]->y);
-        t->npoints++;
-    }
-    calloc_and_check(glyfp->polylines[glyfp->npolylines], 1,
-                     sizeof(futer_polyline));
-    calloc_and_check(glyfp->polylines[glyfp->npolylines]->points,
-                     t->npoints, sizeof(futer_polyline));
-
-    for (int j = 0; j < t->npoints; j++) {
-        glyfp->polylines[glyfp->npolylines]->points[j] =
-            futer_point_new(t->points[j]->x, t->points[j]->y);
-        glyfp->polylines[glyfp->npolylines]->npoints++;
+        futer_polyline_add_point(*plp, glyfp->verts[i]->x,
+                                 glyfp->verts[i]->y);
     }
 
-    glyfp->npolylines++;
     if (glyfp->npolylines > glyfp->apolylines)
-        NOPE(" asldfjk ");
-    glyfp->polylines[glyfp->npolylines] = NULL;
-
-#if 0
-    dprintf("glyph %d: %d paths\n", glyfp->index, glyfp->npaths);
-#endif
-    free(t);
+        NOPE(" got more than asked for ");
 }
 
 futer_font_hershey_glyph *

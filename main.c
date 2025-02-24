@@ -38,14 +38,18 @@ int main(void) {
     //x11_init_window(640, 544);
 
     mainwin = calloc(1, sizeof(x11win));
-    
+
     mainwin->width = 1024;
     mainwin->height = 1024;
     
     x11_init_window(mainwin);
+
+    xw_map(mainwin);
+    xw_set_title(mainwin, "kissat koiria yms jne");
+    
     hpgl_set_scaler(mainwin->scaler);
     
-    x11_draw(mainwin);
+    xw_run(mainwin);
 
 #if 0
     if (!send_cmd(CPL_CMD_STATUS))

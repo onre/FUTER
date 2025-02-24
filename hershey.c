@@ -6,6 +6,8 @@
 
 #include "x11.h"
 
+#include "futer/futer.h"
+
 static hershey_font *occidental;
 
 /**
@@ -80,6 +82,10 @@ void hershey_create_paths(hershey_glyph *glyfp) {
     glyfp->extent_height = maxy - miny;
 
     for (int i = 0; i < glyfp->nverts; i++) {
+
+
+
+
         if (glyfp->verts[i]->x == -50 && glyfp->verts[i]->y == 0) {
             glyfp->npaths++;
             tpath                       = malloc(sizeof(path));

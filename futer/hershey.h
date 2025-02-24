@@ -9,6 +9,8 @@
 #define HERSHEY_END_OF_STRING 0xffff
 #define HERSHEY_SPACE         0xfffe
 
+#define HERSHEY_SPACE_WIDTH   16
+
 /**
  * ...but why? ...
  */
@@ -24,7 +26,8 @@ typedef struct futer_font_hershey_glyph {
     uint8_t nverts; /* 5-7 */
     uint8_t averts;
     futer_point **verts;
-    int vertlens[32];
+    uint8_t nsegs;
+    uint8_t *seglens;
     /* extents */
     int8_t left;  /* 8 */
     int8_t right; /* 9 */
@@ -38,6 +41,9 @@ typedef struct futer_font_hershey_glyph {
     int apolylines;
     char *desc;
 } futer_font_hershey_glyph;
+
+extern const futer_font_hershey_glyph *futer_font_hershey_space,
+    *futer_font_hershey_end_of_string;
 
 typedef struct futer_font_hershey {
     char *filename;

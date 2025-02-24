@@ -1,160 +1,307 @@
 #include "futer.h"
 #include "../os.h"
 #include "../x11.h"
+#include "hershey.h"
+#include "x11str.h"
 
-futer_screen *screen;
+#include <xcb/xcb.h>
+#include <xcb/xcb_aux.h>
+#include <xcb/xcb_atom.h>
+#include <xcb/xproto.h>
+#include <xcb/xcb_icccm.h>
+
+futer_screen *fuscreen;
 
 uint32_t futid_create(void) {
     static uint32_t futid;
 
-    dprintf(DP_PREFIX "create futid: %d\n", futid);
-
     return futid++;
+}
+
+futer_palette *futer_palette_init(void) {
+    futer_palette *ret;
+
+    calloc_and_check(ret, 1, sizeof(futer_palette));
+
+    ONE_OF_FUTYPE(ret, FUTYPE_PALETTE);
+
+    ret->rgb[FUTER_BLACK]   = FUTER_EGA_BLACK;
+    ret->rgb[FUTER_BLUE]    = FUTER_EGA_BLUE;
+    ret->rgb[FUTER_GREEN]   = FUTER_EGA_GREEN;
+    ret->rgb[FUTER_CYAN]    = FUTER_EGA_CYAN;
+    ret->rgb[FUTER_RED]     = FUTER_EGA_RED;
+    ret->rgb[FUTER_PURPLE]  = FUTER_EGA_PURPLE;
+    ret->rgb[FUTER_BROWN]   = FUTER_EGA_BROWN;
+    ret->rgb[FUTER_LTGRAY]  = FUTER_EGA_LTGRAY;
+    ret->rgb[FUTER_GRAY]    = FUTER_EGA_GRAY;
+    ret->rgb[FUTER_LTBLUE]  = FUTER_EGA_LTBLUE;
+    ret->rgb[FUTER_LTGREEN] = FUTER_EGA_LTGREEN;
+    ret->rgb[FUTER_LTCYAN]  = FUTER_EGA_LTCYAN;
+    ret->rgb[FUTER_PINK]    = FUTER_EGA_PINK;
+    ret->rgb[FUTER_MAGENTA] = FUTER_EGA_MAGENTA;
+    ret->rgb[FUTER_YELLOW]  = FUTER_EGA_YELLOW;
+    ret->rgb[FUTER_WHITE]   = FUTER_EGA_WHITE;
+
+    return ret;
+}
+
+void futer_palette_gc_init(futer_palette *palette, futer_window *fwp) {
+    uint32_t mask;
+    uint32_t values[2];
+
+    mask = XCB_GC_FOREGROUND | XCB_GC_LINE_WIDTH;
+
+    for (int colour = 0; colour < FUTER_PALETTE_COLOURS; colour++) {
+        for (int weight = 0; weight < FUTER_LINE_WEIGHTS; weight++) {
+            values[0] = palette->rgb[colour];
+            values[1] = weight;
+
+            palette->pen(colour, weight) =
+                xcb_generate_id(fwp->screen->xcb_conn);
+            xcb_create_gc(fwp->screen->xcb_conn,
+                          palette->pen(colour, weight), fwp->win, mask,
+                          values);
+        }
+    }
+}
+
+xcb_pixmap_t *futer_stipple_init(void) {
+    xcb_point_t *points;
+    xcb_pixmap_t *ret;
+    xcb_gcontext_t stipple_gc;
+    uint32_t mask, values[3];
+
+    mask = XCB_GC_BACKGROUND | XCB_GC_FOREGROUND;
+
+#if 0
+    values[0]  = fuscreen->xcb_screen->black_pixel;
+    values[1]  = fuscreen->xcb_screen->white_pixel;
+#endif
+    values[0]  = 0;
+    values[1]  = 1;
+
+    stipple_gc = xcb_generate_id(fuscreen->xcb_conn);
+    xcb_create_gc(fuscreen->xcb_conn, stipple_gc,
+                  fuscreen->xcb_screen->root, mask, values);
+
+    calloc_and_check(ret, 1, sizeof(xcb_pixmap_t));
+
+    *ret = xcb_generate_id(fuscreen->xcb_conn);
+
+    calloc_and_check(points, 32, sizeof(xcb_point_t));
+
+    for (int i = 0; i < 32; i++) {
+        points[i].x = i % 8;
+        points[i].y = (i / 8) * 2;
+    }
+
+    xcb_create_pixmap(fuscreen->xcb_conn, 1, *ret,
+                      fuscreen->xcb_screen->root, 8, 8);
+
+    xcb_flush(fuscreen->xcb_conn);
+    futer_check_xcb_error();
+
+    xcb_poly_point(fuscreen->xcb_conn, XCB_COORD_MODE_ORIGIN, *ret,
+                   stipple_gc, 32, points);
+
+    return ret;
 }
 
 void futer_init(void) {
     xcb_screen_iterator_t iter;
     int screen_number;
 
-    screen = calloc(1, sizeof(futer_screen));
-    if (!screen)
-        NOPE("calloc");
+    calloc_and_check(fuscreen, 1, sizeof(futer_screen));
 
-    screen->xcb_conn = xcb_connect(NULL, &screen_number);
+    fuscreen->xcb_conn = xcb_connect(NULL, &screen_number);
 
-    iter = xcb_setup_roots_iterator(xcb_get_setup(screen->xcb_conn));
+    iter = xcb_setup_roots_iterator(xcb_get_setup(fuscreen->xcb_conn));
 
     for (; iter.rem; --screen_number, xcb_screen_next(&iter))
         if (screen_number == 0) {
-            screen->xcb_screen = iter.data;
+            fuscreen->xcb_screen = iter.data;
             break;
         }
 
-    if (!screen->xcb_screen)
+    if (!fuscreen->xcb_screen)
         NOPE("iterator can not find a screen");
 
-    screen->width      = screen->xcb_screen->width_in_pixels;
-    screen->height     = screen->xcb_screen->height_in_pixels;
-    screen->root_depth = screen->xcb_screen->root_depth;
+    fuscreen->width      = fuscreen->xcb_screen->width_in_pixels;
+    fuscreen->height     = fuscreen->xcb_screen->height_in_pixels;
+    fuscreen->root_depth = fuscreen->xcb_screen->root_depth;
 
-    dprintf(DP_PREFIX "screen %d: %d x %d pixels, %d bpp\n",
-            screen->xcb_screen->root, screen->width, screen->height,
-            screen->root_depth);
+    calloc_and_check(fuscreen->windows, FUTER_INITIAL_WINDOWS,
+                     sizeof(futer_window *));
+    fuscreen->awindows = FUTER_INITIAL_WINDOWS;
+
+    fuscreen->palette  = futer_palette_init();
+
+    dprintf(D_MISC "screen %d: %d x %d pixels, %d bpp\n",
+            fuscreen->xcb_screen->root, fuscreen->width,
+            fuscreen->height, fuscreen->root_depth);
+
+    futer_font_hershey_init(NULL);
+
+#if 0
+    fuscreen->stipple = futer_stipple_init();
+#endif
 }
 
-void futer_handle_xcb_error(xcb_generic_error_t *error) {
-    switch (error->error_code) {
-    case 9:
-        eprintf("X11 error! Drawable: ");
-        switch (error->major_code) {
-        case 55:
-            eprintf("CreateGC: minor %d resid %d\n", error->minor_code,
-                    error->resource_id);
-            break;
-        case 56:
-            eprintf("ChangeGC: minor %d resid %d\n", error->minor_code,
-                    error->resource_id);
-            break;
-        default:
-            eprintf("major_code %d minor_code %d resource_id %d\n",
-                    error->major_code, error->minor_code,
-                    error->resource_id);
-            break;
-        }
-        break;
-    default:
-        eprintf(
-            "X11 error! error_code %d major_code %d minor_code %d resource_id %d\n",
-            error->error_code, error->major_code, error->minor_code,
-            error->resource_id);
+void futer_add_window(futer_window *fwp) {
+    if (fuscreen->awindows == fuscreen->nwindows) {
+        reallocarray_and_check(fuscreen->windows,
+                               fuscreen->nwindows * 2,
+                               sizeof(futer_window *));
+    }
+
+    fuscreen->windows[fuscreen->nwindows] = fwp;
+    fuscreen->nwindows++;
+}
+
+void futer_recalc_all_windows(void) {
+    for (int i = 0; i < fuscreen->nwindows; i++)
+        futer_window_recalc(fuscreen->windows[i]);
+}
+
+void futer_draw_all_windows(void) {
+    for (int i = 0; i < fuscreen->nwindows; i++)
+        futer_window_draw(fuscreen->windows[i]);
+}
+
+void futer_repaint_all_windows(void) {
+    for (int i = 0; i < fuscreen->nwindows; i++) {
+        futer_window_recalc(fuscreen->windows[i]);
+        futer_window_draw(fuscreen->windows[i]);
     }
 }
 
-futer_screen *futer_get_screen(void) { return screen; }
+futer_window *futer_get_window_by_xcb_id(xcb_window_t wid) {
+    futer_window *ret;
+    for (int i = 0; i < fuscreen->nwindows; i++)
+        if (fuscreen->windows[i] && fuscreen->windows[i]->win == wid)
+            return fuscreen->windows[i];
 
-void futer_deinit(void) { dprintf(DP_PREFIX "...see you?\n"); }
+    return NULL;
+}
 
-void futer_check_xcb_error(void) {
+futer_screen *futer_get_screen(void) { return fuscreen; }
+
+void futer_deinit(void) { dprintf(D_MISC "...see you?\n"); }
+
+void futer_yield(void) {
     xcb_generic_event_t *e;
-    xcb_generic_error_t *error;
-    static int got_error;
+    xcb_expose_event_t *expose;
+    xcb_mapping_notify_event_t *mapnotify;
+    xcb_configure_notify_event_t *cfgnotify;
+    xcb_button_press_event_t *buttonpress;
+    xcb_button_release_event_t *buttonrelease;
+    xcb_resize_request_event_t *resreq;
+    xcb_visibility_notify_event_t *visnot;
+    futer_window *fwp;
 
-    while ((e = xcb_poll_for_event(screen->xcb_conn))) {
-        switch (e->response_type & ~0x80) {
-        case 0:
-            error = (xcb_generic_error_t *) e;
-            futer_handle_xcb_error(error);
-            got_error = 1;
-            break;
-        default:
-            break;
-        }
-        free(e);
-    }
-
-    if (got_error) {
-        futer_deinit();
-        exit(-1);
-    }
-}
-
-futer_string *futer_string_new(char *str) {
-    futer_string *ret;
-    int len;
-
-    ret = calloc(1, sizeof(futer_string));
-    if (!ret)
-        NOPE("calloc");
-
-    OF_FUTYPE(ret, FUTYPE_STRING);
-
-    len = -1;
-
-    if (str == NULL || *str == 0) {
-        ret->len   = 1;
-        ret->bytes = calloc(1, 1);
-        if (!ret->bytes)
-            NOPE("calloc");
-    } else {
-        char *p;
-        p = str;
-        for (int i = 0; i < FUTER_STRING_MAX; i++) {
-            if (!*p) {
-                len = i + 1;
-                break;
-            }
-            p++;
-        }
-
-        if (len == -1)
-            NOPE("futer_string_new: *str longer than FUTER_STRING_MAX");
-
-        ret->len   = len;
-        ret->bytes = calloc(1, len);
-        if (!ret->bytes)
-            NOPE("calloc");
-        memcpy(ret->bytes, str, len - 1);
-    }
-
-    return ret;
-}
-
-void futer_yield(void (*callback)(void)) {
-    xcb_generic_event_t *e;
-
-    while ((e = xcb_wait_for_event(screen->xcb_conn))) {
+    while ((e = xcb_wait_for_event(fuscreen->xcb_conn))) {
+        dprintf(D_X "Received event: %s from %s\n",
+                futer_xevent_to_str(e->response_type & ~0x80),
+                (e->response_type & 0x80) ? "a client via SendEvent"
+                                          : "the server");
         switch (e->response_type & ~0x80) {
         case XCB_EXPOSE:
-            dprintf(DP_PREFIX "xcb expose\n");
-            callback();
+            expose = (xcb_expose_event_t *) e;
+
+            fwp    = futer_get_window_by_xcb_id(expose->window);
+
+            if (fwp) {
+                futer_window_draw(fwp);
+            } else {
+                dprintf(D_X "Expose event for unknown window %d\n",
+                        expose->window);
+            }
+
+            break;
+        case XCB_RESIZE_REQUEST:
+            resreq = (xcb_resize_request_event_t *) e;
+            fwp    = futer_get_window_by_xcb_id(resreq->window);
+
+            if (fwp) {
+                if (resreq->width != fwp->size->width
+                    || resreq->height != fwp->size->height) {
+                    fwp->size->width  = resreq->width;
+                    fwp->size->height = resreq->height;
+                }
+                futer_window_recalc(fwp);
+                futer_window_draw(fwp);
+            } else {
+                dprintf(D_X
+                        "ResizeRequest event for unknown window %d\n",
+                        resreq->window);
+            }
+            break;
+        case XCB_VISIBILITY_NOTIFY:
+            visnot = (xcb_visibility_notify_event_t *) e;
+            fwp    = futer_get_window_by_xcb_id(visnot->window);
+
+            if (fwp) {
+                futer_window_recalc(fwp);
+                futer_window_draw(fwp);
+            } else {
+                dprintf(
+                    D_X
+                    "VisibilityNotify event for unknown window %d\n",
+                    visnot->window);
+            }
             break;
         case XCB_CONFIGURE_NOTIFY:
-            dprintf(DP_PREFIX "xcb configure notify\n");
+            cfgnotify = (xcb_configure_notify_event_t *) e;
+
+            fwp       = futer_get_window_by_xcb_id(cfgnotify->window);
+
+            if (fwp) {
+                if (cfgnotify->width != fwp->size->width
+                    || cfgnotify->height != fwp->size->height) {
+                    fwp->size->width  = cfgnotify->width;
+                    fwp->size->height = cfgnotify->height;
+                }
+                futer_window_recalc(fwp);
+                futer_window_draw(fwp);
+            } else {
+                dprintf(D_X
+                        "ConfigureNotify event for unknown window %d\n",
+                        cfgnotify->window);
+            }
+            break;
+        case XCB_BUTTON_PRESS:
+            buttonpress = (xcb_button_press_event_t *) e;
+
+            fwp = futer_get_window_by_xcb_id(buttonpress->event);
+            if (fwp) {
+                fwp->children[0]->state->pointer = FUTER_S_PRESSED;
+                futer_button_recalc((futer_button *) fwp->children[0],
+                                    fwp);
+                futer_window_draw(fwp);
+            } else {
+                dprintf(D_X "ButtonPress event for unknown window %d\n",
+                        buttonpress->event);
+            }
+            break;
+        case XCB_BUTTON_RELEASE:
+            buttonrelease = (xcb_button_press_event_t *) e;
+
+            fwp = futer_get_window_by_xcb_id(buttonrelease->event);
+            if (fwp) {
+                fwp->children[0]->state->pointer = FUTER_S_NONE;
+                futer_button_recalc((futer_button *) fwp->children[0],
+                                    fwp);
+                futer_window_draw(fwp);
+            } else {
+                dprintf(D_X
+                        "ButtonRelease event for unknown window %d\n",
+                        buttonrelease->event);
+            }
             break;
         default:
             break;
         }
-        xcb_flush(screen->xcb_conn);
+        xcb_flush(fuscreen->xcb_conn);
         futer_check_xcb_error();
     }
     free(e);
@@ -164,15 +311,13 @@ futer_colormap *futer_get_default_colormap(void) {
     static futer_colormap *default_colormap;
 
     if (!default_colormap) {
-        default_colormap = calloc(1, sizeof(futer_colormap));
-        if (!default_colormap)
-            NOPE("calloc");
+        calloc_and_check(default_colormap, 1, sizeof(futer_colormap));
 
         default_colormap->bg  = EGA_BLACK;
         default_colormap->fg  = EGA_WHITE;
-        default_colormap->ooh = EGA_CYAN;
-        default_colormap->wow = EGA_PURPLE;
-        default_colormap->yay = EGA_GREEN;
+        default_colormap->ooh = EGA_DARK_GREEN;
+        default_colormap->wow = EGA_GREEN;
+        default_colormap->yay = EGA_BLUE;
         default_colormap->nay = EGA_RED;
     }
 
@@ -183,12 +328,13 @@ futer_style *futer_get_default_style(void) {
     static futer_style *default_style;
 
     if (!default_style) {
-        default_style = calloc(1, sizeof(futer_style));
-        if (!default_style)
-            NOPE("calloc");
-        default_style->border_width = 1;
-        default_style->margin       = 4;
-        default_style->padding      = 4;
+        calloc_and_check(default_style, 1, sizeof(futer_style));
+
+        default_style->button_border_width =
+            FUTER_DEFAULT_STYLE_BUTTON_BORDER_WIDTH;
+        default_style->border_width = FUTER_DEFAULT_STYLE_BORDER_WIDTH;
+        default_style->margin       = FUTER_DEFAULT_STYLE_MARGIN;
+        default_style->padding      = FUTER_DEFAULT_STYLE_PADDING;
         default_style->colormap     = futer_get_default_colormap();
     }
 
@@ -199,10 +345,9 @@ futer_label *futer_get_default_label(void) {
     static futer_label *default_label;
 
     if (!default_label) {
-        default_label = calloc(1, sizeof(futer_label));
-        if (!default_label)
-            NOPE("calloc");
-        OF_FUTYPE(default_label, FUTYPE_LABEL);
+        calloc_and_check(default_label, 1, sizeof(futer_label));
+
+        ONE_OF_FUTYPE(default_label, FUTYPE_LABEL);
         default_label->text = futer_string_new("lorem ipsum");
     }
 
@@ -212,11 +357,9 @@ futer_label *futer_get_default_label(void) {
 futer_state *futer_state_new(void) {
     futer_state *ret;
 
-    ret = calloc(1, sizeof(futer_state));
-    if (!ret)
-        NOPE("calloc");
+    calloc_and_check(ret, 1, sizeof(futer_state));
 
-    OF_FUTYPE(ret, FUTYPE_STATE);
+    ONE_OF_FUTYPE(ret, FUTYPE_STATE);
 
     return ret;
 }
@@ -224,9 +367,7 @@ futer_state *futer_state_new(void) {
 futer_point *futer_point_new(int16_t x, int16_t y) {
     futer_point *ret;
 
-    ret = calloc(1, sizeof(futer_point));
-    if (!ret)
-        NOPE("calloc");
+    calloc_and_check(ret, 1, sizeof(futer_point));
 
     ret->x = x;
     ret->y = y;
@@ -237,9 +378,9 @@ futer_point *futer_point_new(int16_t x, int16_t y) {
 futer_size *futer_size_new(uint16_t width, uint16_t height) {
     futer_size *ret;
 
-    ret = calloc(1, sizeof(futer_size));
-    if (!ret)
-        NOPE("calloc");
+    calloc_and_check(ret, 1, sizeof(futer_size));
+
+    OF_FUTYPE(ret, FUTYPE_SIZE);
 
     ret->width  = width;
     ret->height = height;
@@ -247,34 +388,179 @@ futer_size *futer_size_new(uint16_t width, uint16_t height) {
     return ret;
 }
 
-/**
- * returns a polyline with npoints points allocated.
- */
-futer_polyline *futer_polyline_new(int npoints) {
-    futer_polyline *ret;
+void futer_draw(futer_window *fwp) {
+    futer_style *style;
+    int16_t currx, curry, maxx, maxy;
+    static uint64_t time_spent;
+    uint64_t t_start;
 
-    ret = calloc(1, sizeof(futer_polyline));
-    if (!ret)
-        NOPE("calloc");
+    t_start = micros();
 
-    ret->points  = calloc(npoints, sizeof(futer_point));
-    ret->apoints = npoints;
+    style   = fwp->style;
+
+    for (int i = 0; i < fwp->nchildren; i++) {
+        futer_polyfill *pfp;
+        futer_polyline *plp;
+        futer_polyrect *prp;
+        futer_position *pp;
+        xcb_point_t tline[1024];
+        xcb_rectangle_t trect[1024];
+
+        if (!fwp->dips[i]) {
+            dprintf(D_MISC "no dips, I skips\n");
+            continue;
+        }
+
+        futer_clear(fwp->children[i], fwp);
+
+        pp = fwp->children[i]->position;
+
+        for (int n = 0; n < fwp->dips[i]->nprimitives; n++) {
+            if (!fwp->dips[i]->primitives[n])
+                NOPE("NULL drawable");
+
+            switch (fwp->dips[i]->primitives[n]->futype) {
+            case FUTYPE_POLYFILL:
+                pfp = (futer_polyfill *) fwp->dips[i]->primitives[n];
+
+                for (int j = 0; j < pfp->npoints; j++) {
+                    tline[j].x = pfp->points[j]->x + pp->x;
+                    tline[j].y = pfp->points[j]->y + pp->y;
+                }
+                xcb_fill_poly(fuscreen->xcb_conn, fwp->win, *pfp->pen,
+                              XCB_POLY_SHAPE_COMPLEX,
+                              XCB_COORD_MODE_ORIGIN, pfp->npoints,
+                              tline);
+                break;
+            case FUTYPE_POLYLINE:
+                plp = (futer_polyline *) fwp->dips[i]->primitives[n];
+
+                for (int j = 0; j < plp->npoints; j++) {
+                    tline[j].x = plp->points[j]->x + pp->x;
+                    tline[j].y = plp->points[j]->y + pp->y;
+                }
+                xcb_poly_line(fuscreen->xcb_conn, XCB_COORD_MODE_ORIGIN,
+                              fwp->win, *plp->pen, plp->npoints, tline);
+                break;
+            case FUTYPE_POLYRECT:
+                prp = (futer_polyrect *) fwp->dips[i]->primitives[n];
+
+                for (int j = 0; j < prp->nrects; j++) {
+                    trect[j].x = prp->rects[j]->x + pp->x;
+                    trect[j].y = prp->rects[j]->y + pp->y;
+                }
+                xcb_poly_rectangle(fuscreen->xcb_conn, fwp->win,
+                                   *prp->pen, prp->nrects, trect);
+                break;
+            default:
+                NOPE("unknown drawable %d",
+                     fwp->dips[i]->primitives[n]->futype);
+            };
+        }
+    }
+
+    xcb_flush(fwp->screen->xcb_conn);
 }
 
-void futer_draw(futer_window *win, futer_drawinfo **dip) {
-    futer_drawinfo **dipp;
+futer_offset *futer_offset_new(int16_t xoff, int16_t yoff) {
+    futer_offset *ret;
+    calloc_and_check(ret, 1, sizeof(futer_offset_new));
 
-    dipp = dip;
+    OF_FUTYPE(ret, FUTYPE_OFFSET);
 
-    while (*dipp != NULL) {
-        futer_polyline **plp;
-        plp = (*dipp)->polylines;
-        while (*plp) {
-            xcb_poly_line(screen->xcb_conn, XCB_COORD_MODE_ORIGIN,
-                          win->win, (*plp)->pen, (*plp)->npoints,
-                          (xcb_point_t *) *(*plp)->points);
-            plp++;
-        }
-        dipp++;
-    }
+    ret->xoff = xoff;
+    ret->yoff = yoff;
+
+    return ret;
+}
+
+futer_position *futer_position_new(int16_t x, int16_t y,
+                                   xorigin x_origin, yorigin y_origin,
+                                   hplace horiz_placement,
+                                   vplace vert_placement) {
+    futer_position *fpp;
+
+    calloc_and_check(fpp, 1, sizeof(futer_position));
+
+    OF_FUTYPE(fpp, FUTYPE_POSITION);
+
+    fpp->x               = x;
+    fpp->y               = y;
+    fpp->x_origin        = x_origin;
+    fpp->y_origin        = y_origin;
+    fpp->horiz_placement = horiz_placement;
+    fpp->vert_placement  = vert_placement;
+
+    return fpp;
+}
+
+void futer_drawable_check(futer_drawable *fdp) {
+    if (!IS_FU_DRAWABLE(fdp))
+        NOPE("futer_drawable != drawable");
+
+    if (fdp->position)
+        fdp->state->error &= ~FUTER_S_POSITION_MISSING;
+    else
+        fdp->state->error |= FUTER_S_POSITION_MISSING;
+
+    if (fdp->size)
+        fdp->state->error &= ~FUTER_S_SIZE_MISSING;
+    else
+        fdp->state->error |= FUTER_S_SIZE_MISSING;
+
+    if (fdp->style)
+        fdp->state->error &= ~FUTER_S_STYLE_MISSING;
+    else
+        fdp->state->error |= FUTER_S_STYLE_MISSING;
+}
+
+void futer_clear(futer_drawable *fdp, futer_window *fwp) {
+    xcb_rectangle_t rectangles[] = {
+        {
+            fdp->position->x,
+            fdp->position->y,
+            fdp->size->width,
+            fdp->size->height,
+        },
+    };
+
+    xcb_poly_fill_rectangle(fuscreen->xcb_conn, fwp->win,
+                            *fwp->screen->palette->bg, 1, rectangles);
+}
+
+void futer_drawable_init(futer_drawable *fdp,
+                         FUTER_DRAWABLE_CALLBACK(drawinfo_callback)) {
+    fdp->state       = futer_state_new();
+
+    fdp->_drawinfo   = futer_drawinfo_new(0);
+
+    fdp->style       = futer_get_default_style();
+    fdp->state->draw = FUTER_S_NEED_RECONF;
+
+    if (drawinfo_callback != NULL)
+        fdp->get_drawinfo = drawinfo_callback;
+}
+
+void futer_drawable_set_position(futer_drawable *fdp,
+                                 futer_position *fpp) {
+    if (!fpp)
+        NOPE("futer_position == NULL");
+    fdp->position = fpp;
+}
+
+#if 0
+void futer_drawable_set_label(futer_drawable *fdp,
+                                     futer_string *title) {
+    if (!title)
+        NOPE("futer_string == NULL");
+    fdp->label->text = title;
+
+    return fdp;
+}
+#endif
+
+void futer_drawable_set_size(futer_drawable *fdp, futer_size *fsp) {
+    if (!fsp)
+        NOPE("futer_size == NULL");
+    fdp->size = fsp;
 }

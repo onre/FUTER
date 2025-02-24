@@ -19,6 +19,9 @@ scaler_state *scaler_init(scaler_state *statep) {
         statep->x_correction = 100;
     if (!statep->y_correction)
         statep->y_correction = 100;
+    if (!statep->preserve_aspect_ratio)
+	statep->preserve_aspect_ratio = SCALER_PRESERVE_X;
+
     statep->state = 0;
     return statep;
 }
@@ -75,6 +78,10 @@ scaler_state *scaler_calculate_lut(scaler_state *statep) {
 
     statep->x_factor = (statep->in.width * 100) / statep->out.width;
     statep->y_factor = (statep->in.height * 100) / statep->out.height;
+    if (statep->preserve_aspect_ratio == SCALER_PRESERVE_X) 
+        statep->y_factor = statep->x_factor;
+    else if (statep->preserve_aspect_ratio == SCALER_PRESERVE_Y) 
+        statep->x_factor = statep->y_factor;
 
     statep->x_final  = statep->x_factor * 100 / statep->x_correction;
     statep->y_final  = statep->y_factor * 100 / statep->y_correction;
@@ -100,18 +107,28 @@ scaler_state *scaler_calculate_lut(scaler_state *statep) {
     return statep;
 }
 
-uint16_t scaler_x_to_out_x(scaler_state *statep, uint16_t inx) {
-    if (inx < statep->in.width && (statep->state & SCALER_STATE_READY))
-        return *(statep->xlut + inx);
-    eprintf("scaler_x_to_out_x(): not ready yet!\n");
-    return 0;
+uint16_t scaler_x_to_out_x(scaler_state *statep, int16_t inx) {
+    if (!(statep->state & SCALER_STATE_READY))
+	eprintf("scaler_x_to_out_x(%d): not ready yet!\n", inx);
+
+    if (inx >= statep->in.width) {
+        eprintf("scaler_x_to_out_x(%d): out of bounds\n", inx);
+	return 0;
+    }
+
+    return *(statep->xlut + statep->x_offset + inx);
 }
 
-uint16_t scaler_y_to_out_y(scaler_state *statep, uint16_t iny) {
-    if (iny < statep->in.height && (statep->state & SCALER_STATE_READY))
-        return *(statep->ylut + iny);
-    eprintf("scaler_y_to_out_y(): not ready yet!\n");
-    return 0;
+uint16_t scaler_y_to_out_y(scaler_state *statep, int16_t iny) {
+    if (!(statep->state & SCALER_STATE_READY))
+	eprintf("scaler_y_to_out_y(%d): not ready yet!\n", iny);
+
+    if (iny >= statep->in.width) {
+        eprintf("scaler_y_to_out_y(%d): out of bounds\n", iny);
+	return 0;
+    }
+
+    return *(statep->ylut + statep->x_offset + iny);
 }
 
 void scaler_point_to_out(scaler_state *statep, point *p) {

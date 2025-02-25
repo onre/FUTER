@@ -31,6 +31,18 @@ void futer_polyline_add_point(futer_polyline *plp, int16_t x,
     plp->npoints++;
 }
 
+void futer_polyfill_add_point(futer_polyfill *pfp, int16_t x,
+                              int16_t y) {
+    FUCHECK(pfp, FUTYPE_POLYFILL);
+
+    if (pfp->npoints == pfp->apoints)
+        reallocarray_and_check(pfp, (pfp->apoints *= 2),
+                               sizeof(futer_point *));
+
+    pfp->points[pfp->npoints] = futer_point_new(x, y);
+    pfp->npoints++;
+}
+
 void futer_polylines_join(futer_polyline **dst, futer_polyline **src) {
     futer_polyline **dstp, **srcp;
     size_t dstppcnt, srcppcnt;

@@ -92,24 +92,28 @@ futer_window *futer_window_recalc(futer_window *fwp) {
         if ((p = fwp->children[i]) && IS_FU_DRAWABLE(p)
             && !p->state->error && p->_drawinfo != NULL) {
 
+            p->position->eff_x = p->position->x;
+            p->position->eff_y = p->position->y;
+
             if (p->position->horiz_placement == FUTER_POS_H_ABS) {
                 switch (p->position->x_origin) {
                 case FUTER_X_ORIGIN_LEFT:
                 case FUTER_X_ORIGIN_PARENT:
                     break;
                 case FUTER_X_ORIGIN_RIGHT:
-                    p->position->x += w;
+                    p->position->eff_x += w;
                     break;
                 };
             } else if (p->position->horiz_placement
                        == FUTER_POS_H_LEFT) {
-                p->position->x = p->style->margin;
+                p->position->eff_x = p->style->margin;
             } else if (p->position->horiz_placement
                        == FUTER_POS_H_RIGHT) {
-                p->position->x = w - p->style->margin - p->size->width;
+                p->position->eff_x =
+                    w - p->style->margin - p->size->width;
             } else if (p->position->horiz_placement
                        == FUTER_POS_H_CENTER) {
-                p->position->x = w / 2 - (p->size->width / 2);
+                p->position->eff_x = w / 2 - (p->size->width / 2);
             }
 
             if (p->position->vert_placement == FUTER_POS_V_ABS) {
@@ -118,21 +122,22 @@ futer_window *futer_window_recalc(futer_window *fwp) {
                 case FUTER_Y_ORIGIN_PARENT:
                     break;
                 case FUTER_Y_ORIGIN_BOTTOM:
-                    p->position->y += h;
+                    p->position->eff_y += h;
                     break;
                 };
             } else if (p->position->vert_placement == FUTER_POS_V_TOP) {
-                p->position->y = p->style->margin;
+                p->position->eff_y = p->style->margin;
             } else if (p->position->vert_placement
                        == FUTER_POS_V_BOTTOM) {
-                p->position->y = h - p->style->margin - p->size->height;
+                p->position->eff_y =
+                    h - p->style->margin - p->size->height;
             } else if (p->position->vert_placement
                        == FUTER_POS_V_CENTER) {
-                p->position->y = h / 2 - (p->size->height / 2);
+                p->position->eff_y = h / 2 - (p->size->height / 2);
             }
 
             dprintf(D_FUTER "recalc: child %d goes to %d, %d\n", i,
-                    p->position->x, p->position->y);
+                    p->position->eff_x, p->position->eff_y);
 
             if (p->futype == FUTYPE_BUTTON) {
                 if (!futer_window_has_hitbox(fwp, p))
@@ -158,52 +163,55 @@ futer_window *futer_window_recalc(futer_window *fwp) {
 }
 
 static inline int in_hitbox(futer_position *pp, futer_hitbox *fhbp) {
-    return (pp->x > fhbp->position->x
-            && pp->x < fhbp->position->x + fhbp->size->width)
-           && (pp->y > fhbp->position->y
-               && pp->y < fhbp->position->y + fhbp->size->height);
+    return (pp->x > fhbp->position->eff_x
+            && pp->x < fhbp->position->eff_x + fhbp->size->width)
+           && (pp->y > fhbp->position->eff_y
+               && pp->y < fhbp->position->eff_y + fhbp->size->height);
 }
 
 void futer_window_process_event(futer_window *fwp, futer_event *fep) {
     futer_button *fbp;
+    futer_drawable *p;
 
-    if (fep->type == FUTER_E_BUTTON_PRESS
-        || fep->type == FUTER_E_BUTTON_RELEASE) {
+    switch (fep->type) {
+    case FUTER_E_BUTTON_PRESS:
         for (int i = 0; i < fwp->nhitboxes; i++) {
             if (in_hitbox(fep->pos, fwp->hitboxes[i])) {
+
                 if (fwp->hitboxes[i]->owner->futype == FUTYPE_BUTTON) {
                     fbp = (futer_button *) fwp->hitboxes[i]->owner;
 
-                    switch (fep->type) {
-                    case FUTER_E_BUTTON_PRESS:
-                        if (fbp->button_press)
-                            fbp->button_press((futer_generic *) fbp,
-                                              fep);
-                        else
-                            NOPE("got hitbox but no handler?");
-                        break;
-                    case FUTER_E_BUTTON_RELEASE:
-                        if (fbp->button_release)
-                            fbp->button_release((futer_generic *) fbp,
-                                                fep);
-                        else
-                            NOPE("got hitbox but no handler?");
-                        break;
-                    default:
-                        NOPE("no no no such event type");
-                    }
+                    futer_set_pressed((futer_drawable *) fbp);
 
                     switch (fbp->state->draw) {
-                    case FUTER_S_NEED_RECONF:
+                    case FUTER_S_NEED_RECALC:
+                        dprintf(D_MISC "recalc\n");
                         fbp->refresh((futer_drawable *) fbp);
                     case FUTER_S_NEED_REDRAW:
+                        dprintf(D_MISC "redraw\n");
                         futer_draw((futer_drawable **) &fbp, 1);
+                        futer_flush();
                     default:
+                        if (fbp->click)
+                            fbp->click((futer_generic *) fbp, fep);
+                        else
+                            NOPE("hitbox without handler");
                         break;
                     }
                 }
             }
         }
+        break;
+    case FUTER_E_BUTTON_RELEASE:
+        p = futer_unset_pressed();
+        if (p && p->futype == FUTYPE_BUTTON) {
+            fbp = (futer_button *) p;
+            futer_draw((futer_drawable **) &fbp, 1);
+            futer_flush();
+        }
+        break;
+    default:
+        dprintf(D_MISC "got an event\n");
     }
 }
 
@@ -230,9 +238,7 @@ futer_window *futer_window_draw(futer_window *fwp) {
 
     futer_draw(fwp->children, fwp->nchildren);
 
-    xcb_flush(fwp->screen->xcb_conn);
-    xcb_aux_sync(fwp->screen->xcb_conn);
-    futer_check_xcb_error();
+    futer_sync();
 
     time_spent = micros() - t_start;
 

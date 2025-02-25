@@ -20,7 +20,7 @@ futer_string *futer_string_new(char *str) {
 
     len = -1;
 
-    if (str == NULL || *str == 0) {
+    if (str == NULL) {
         ret->len = 1;
         calloc_and_check(ret->bytes, 1, 1);
     } else {

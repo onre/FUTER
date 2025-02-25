@@ -24,3 +24,13 @@ void futer_primitives_add(futer_primitives *fprip,
     fprip->primitives[fprip->nprimitives] = fp;
     fprip->nprimitives++;
 }
+
+void futer_primitives_clear(futer_primitives *fprip) {
+    for (int i = 0; i < fprip->nprimitives; i++) {
+	/**
+	 * free things here
+	 */
+	memset(&fprip->primitives[i], 0, sizeof(futer_primitive));
+    }
+    fprip->nprimitives = 0;
+}

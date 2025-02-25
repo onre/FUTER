@@ -1,11 +1,31 @@
 #include "flucky-luke.h"
 #include "futer/futer.h"
+#include "futer/lut.h"
 
 futer_window *mywin;
+static futer_text *important_message;
+
+void biggertext(futer_generic *p, futer_event *e) {
+    futer_button *fbp;
+
+    important_message->scale += 5;
+    important_message->state->draw = FUTER_S_NEED_RECALC;
+    futer_draw_all_windows();
+}
+
+void smallertext(futer_generic *p, futer_event *e) {
+    futer_button *fbp;
+
+    important_message->scale -= 5;
+    important_message->state->draw = FUTER_S_NEED_RECALC;
+    futer_draw_all_windows();
+}
+
+void quit(futer_generic *p, futer_event *e) { futer_quit(0); }
 
 int main(int argc, char **argv) {
+    futer_text *another_message;
     futer_button *cancer_button, *ok_button;
-    futer_text *important_message;
     futer_window_config *conf;
 
     conf = calloc(1, sizeof(futer_window_config));
@@ -43,8 +63,13 @@ int main(int argc, char **argv) {
     futer_window_add_child(mywin, (futer_drawable *) cancer_button);
 #endif
 
-    important_message = futer_text_create(
+    ok_button->click     = biggertext;
+    cancer_button->click = quit;
+
+    important_message    = futer_text_create(
         "hopeinen kuu luo merelle siltaa, ei tulla koskaan voisi kai tallaista iltaa, odotan turhaan sua armain, kuu kulkee pilven taakse, taas on meri harmain.");
+    important_message->scale = 0x40;
+
     futer_drawable_set_size((futer_drawable *) important_message,
                             futer_size_new(600, 300));
     futer_drawable_set_position(
@@ -54,6 +79,18 @@ int main(int argc, char **argv) {
                            FUTER_POS_V_TOP));
 
     futer_window_add_child(mywin, (futer_drawable *) important_message);
+
+    another_message = futer_text_create("dis\n  is\n   de\n     futer");
+
+    futer_drawable_set_size((futer_drawable *) another_message,
+                            futer_size_new(400, 64));
+    futer_drawable_set_position(
+        (futer_drawable *) another_message,
+        futer_position_new(0, 420, FUTER_X_ORIGIN_LEFT,
+                           FUTER_Y_ORIGIN_TOP, FUTER_POS_H_CENTER,
+                           FUTER_POS_V_ABS));
+
+    futer_window_add_child(mywin, (futer_drawable *) another_message);
 
     futer_window_map(mywin);
     futer_window_set_title(mywin,

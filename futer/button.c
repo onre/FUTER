@@ -9,42 +9,56 @@ void futer_button_recalc(futer_button *fbp) {
     futer_point **pp;
     futer_size *extents;
 
-    futer_polyline *plp, **plpp;
-    futer_generic **fgpp;
+    futer_polyline *plp;
+    futer_polyfill *pfp;
 
-    xcb_gcontext_t stippletest;
     static futer_offset *off;
 
+    int16_t zerocorr;
+
+    zerocorr = 4;
+
     if (fbp->state->error)
-        return;
+        NOPE("button in error state");
 
     if (!off)
-        off = futer_offset_new(0, 8);
+        off = futer_offset_new(0, 0);
 
-    switch (fbp->state->pointer) {
-    case FUTER_S_PRESSED:
+    if (futer_get_pressed() == (futer_drawable *) fbp) {
         fbp->pens[0] =
-            fbp->window->screen->palette->pen(FUTER_MAGENTA, 1);
+            fbp->window->screen->palette->pen(FUTER_LTCYAN, 3);
         fbp->pens[1] = fbp->window->screen->palette->pen(FUTER_CYAN, 1);
-        break;
-    default:
-        fbp->pens[1] =
-            fbp->window->screen->palette->pen(FUTER_MAGENTA, 1);
-        fbp->pens[0] = fbp->window->screen->palette->pen(FUTER_CYAN, 1);
-        break;
-    };
 
-    fbp->pens[2] = fbp->window->screen->palette->pen(FUTER_LTCYAN, 3);
+        fbp->pens[2] =
+            fbp->window->screen->palette->pen(FUTER_BLACK, 4);
+        off->xoff = 2;
+        off->yoff = 2;
+    } else {
+        fbp->pens[1] =
+            fbp->window->screen->palette->pen(FUTER_LTCYAN, 3);
+        fbp->pens[0] = fbp->window->screen->palette->pen(FUTER_CYAN, 1);
+
+        fbp->pens[2] =
+            fbp->window->screen->palette->pen(FUTER_LTCYAN, 3);
+
+        off->xoff = 0;
+        off->yoff = 0;
+    }
+
 
     fbp->_drawinfo->size     = fbp->size;
     fbp->_drawinfo->position = fbp->position;
 
-    plp                      = futer_polyline_new(3);
-    plp->pen                 = &fbp->pens[0];
+    futer_primitives_clear(fbp->_drawinfo->primitives);
 
-    futer_polyline_add_point(plp, 0, fbp->size->height);
-    futer_polyline_add_point(plp, 0, 0);
-    futer_polyline_add_point(plp, fbp->size->width, 0);
+    plp      = futer_polyline_new(3);
+    plp->pen = &fbp->pens[0];
+
+    futer_polyline_add_point(plp, zerocorr,
+                             fbp->size->height - zerocorr);
+    futer_polyline_add_point(plp, zerocorr, zerocorr);
+    futer_polyline_add_point(plp, fbp->size->width - zerocorr,
+                             zerocorr);
 
     futer_drawinfo_add_primitive(fbp->_drawinfo,
                                  (futer_primitive *) plp);
@@ -52,12 +66,36 @@ void futer_button_recalc(futer_button *fbp) {
     plp      = futer_polyline_new(3);
     plp->pen = &fbp->pens[1];
 
-    futer_polyline_add_point(plp, 0, fbp->size->height);
-    futer_polyline_add_point(plp, fbp->size->width, fbp->size->height);
-    futer_polyline_add_point(plp, fbp->size->width, 0);
+    futer_polyline_add_point(plp, zerocorr,
+                             fbp->size->height - zerocorr);
+    futer_polyline_add_point(plp, fbp->size->width - zerocorr,
+                             fbp->size->height - zerocorr);
+    futer_polyline_add_point(plp, fbp->size->width - zerocorr,
+                             zerocorr);
 
     futer_drawinfo_add_primitive(fbp->_drawinfo,
                                  (futer_primitive *) plp);
+
+    if (futer_get_pressed() == (futer_drawable *) fbp) {
+        int16_t onecorr;
+
+        pfp = futer_polyfill_new(4);
+        futer_polyfill_add_point(pfp, zerocorr + onecorr,
+                                 fbp->size->height - zerocorr
+                                     - onecorr);
+        futer_polyfill_add_point(
+            pfp, fbp->size->width - zerocorr - onecorr,
+            fbp->size->height - zerocorr - onecorr);
+        futer_polyfill_add_point(pfp,
+                                 fbp->size->width - zerocorr - onecorr,
+                                 zerocorr + onecorr);
+        futer_polyfill_add_point(pfp, zerocorr + onecorr,
+                                 zerocorr + onecorr);
+        pfp->pen = &fbp->pens[0];
+
+        futer_drawinfo_add_primitive(fbp->_drawinfo,
+                                     (futer_primitive *) pfp);
+    }
 
     if (fbp->label) {
         futer_primitives *labelp;
@@ -65,15 +103,15 @@ void futer_button_recalc(futer_button *fbp) {
         labelp  = NULL;
 
         extents = futer_render_text_hershey_get_extents(
-            fbp->label->text, 100);
+            fbp->label->text, fbp->scale);
 
         dprintf(D_MISC "text extents %d %d \n", extents->width,
                 extents->height);
 
         labelp = futer_render_text_hershey(
-            fbp->label->text, &fbp->pens[2], 100,
-            (fbp->size->width / 2) - (extents->width / 2),
-            (fbp->size->height / 2));
+            fbp->label->text, &fbp->pens[2], fbp->scale,
+            (fbp->size->width / 2) - (extents->width / 2) + off->xoff,
+            (fbp->size->height / 2) + off->yoff);
 
         if (!labelp)
             NOPE("got NULL for text polyline");
@@ -87,7 +125,7 @@ void futer_button_recalc(futer_button *fbp) {
 
     fbp->_drawinfo->flags = FUTER_DRAWINFO_CLEAR;
 
-    fbp->state->draw      = FUTER_S_ALL_GOOD;
+    fbp->state->draw      = FUTER_S_NEED_REDRAW;
 }
 
 void futer_button_refresh(futer_drawable *p) {
@@ -100,11 +138,12 @@ void futer_button_refresh(futer_drawable *p) {
     if (fbp->state->error)
         return;
 
-    if (fbp->state->draw >= FUTER_S_NEED_RECONF)
+    if (fbp->state->draw >= FUTER_S_NEED_RECALC)
         futer_button_recalc(fbp);
 }
 
-static void klik(futer_generic *p, futer_event *e) {
+static void futer_button_default_action(futer_generic *p,
+                                        futer_event *e) {
     futer_button *fbp;
 
     FUCHECK(p, FUTYPE_BUTTON);
@@ -112,13 +151,8 @@ static void klik(futer_generic *p, futer_event *e) {
 
     fbp = (futer_button *) p;
 
-    if (e->type == FUTER_E_BUTTON_PRESS) {
-        dprintf(D_WOW "button \"%s\" was pressed\n",
-                fbp->label->text->bytes);
-    } else {
-        dprintf(D_WOW "button \"%s\" was released\n",
-                fbp->label->text->bytes);
-    }
+    eprintf("-- \"%s\" was clicked but has no handler for the action\n",
+            fbp->label->text->bytes);
 }
 
 futer_button *futer_button_create(futer_widget_config *confp) {
@@ -133,10 +167,9 @@ futer_button *futer_button_create(futer_widget_config *confp) {
     calloc_and_check(fbp->label, 1, sizeof(futer_label));
     memcpy(fbp->label, futer_get_default_label(), sizeof(futer_label));
 
-    fbp->label->futid   = futid_create();
+    fbp->label->futid = futid_create();
 
-    fbp->button_press   = klik;
-    fbp->button_release = klik;
+    fbp->click        = futer_button_default_action;
 
     return fbp;
 }

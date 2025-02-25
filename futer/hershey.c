@@ -120,6 +120,8 @@ void futer_font_hershey_calc_polylines(
     /* goddammit, mr. Campbell! */
     uint8_t *curseglen;
 
+    maxy = miny = 0;
+
     for (int i = 0; i < glyfp->nverts; i++) {
         if (glyfp->verts[i]->y > maxy)
             maxy = glyfp->verts[i]->y;

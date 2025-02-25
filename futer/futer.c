@@ -5,6 +5,7 @@
 #include "x11str.h"
 
 #include "drawinfo.h"
+#include "print.h"
 
 #include <xcb/xcb.h>
 #include <xcb/xcb_aux.h>
@@ -397,11 +398,16 @@ void futer_draw(futer_drawable **fdpp, size_t n) {
 
     t_start = micros();
 
+    dprintf(D_MISC "drawing %ld drawables\n", n);
+
     for (int i = 0; i < n; i++) {
         futer_polyfill *pfp;
         futer_polyline *plp;
         futer_polyrect *prp;
         futer_position *pp;
+
+        if (!fdpp[i])
+            NOPE("will not draw a NULL");
 
         if (!fdpp[i]->_drawinfo) {
             dprintf(D_MISC
@@ -413,8 +419,9 @@ void futer_draw(futer_drawable **fdpp, size_t n) {
         memset(&tline, 0, sizeof tline);
         memset(&trect, 0, sizeof trect);
 
-        if (fdpp[i]->_drawinfo->flags & FUTER_DRAWINFO_CLEAR)
+        if (fdpp[i]->_drawinfo->flags == FUTER_DRAWINFO_CLEAR) {
             futer_clear(fdpp[i], fdpp[i]->window);
+        }
 
         pp = fdpp[i]->position;
 
@@ -430,8 +437,8 @@ void futer_draw(futer_drawable **fdpp, size_t n) {
                           ->_drawinfo->primitives->primitives[n];
 
                 for (int j = 0; j < pfp->npoints; j++) {
-                    tline[j].x = pfp->points[j]->x + pp->x;
-                    tline[j].y = pfp->points[j]->y + pp->y;
+                    tline[j].x = pfp->points[j]->x + pp->eff_x;
+                    tline[j].y = pfp->points[j]->y + pp->eff_y;
                 }
                 xcb_fill_poly(fuscreen->xcb_conn, fdpp[i]->window->win,
                               *pfp->pen, XCB_POLY_SHAPE_COMPLEX,
@@ -443,8 +450,8 @@ void futer_draw(futer_drawable **fdpp, size_t n) {
                           ->_drawinfo->primitives->primitives[n];
 
                 for (int j = 0; j < plp->npoints; j++) {
-                    tline[j].x = plp->points[j]->x + pp->x;
-                    tline[j].y = plp->points[j]->y + pp->y;
+                    tline[j].x = plp->points[j]->x + pp->eff_x;
+                    tline[j].y = plp->points[j]->y + pp->eff_y;
                 }
                 xcb_poly_line(fuscreen->xcb_conn, XCB_COORD_MODE_ORIGIN,
                               fdpp[i]->window->win, *plp->pen,
@@ -455,8 +462,8 @@ void futer_draw(futer_drawable **fdpp, size_t n) {
                           ->_drawinfo->primitives->primitives[n];
 
                 for (int j = 0; j < prp->nrects; j++) {
-                    trect[j].x = prp->rects[j]->x + pp->x;
-                    trect[j].y = prp->rects[j]->y + pp->y;
+                    trect[j].x = prp->rects[j]->x + pp->eff_x;
+                    trect[j].y = prp->rects[j]->y + pp->eff_y;
                 }
                 xcb_poly_rectangle(fuscreen->xcb_conn,
                                    fdpp[i]->window->win, *prp->pen,
@@ -475,7 +482,8 @@ void futer_draw(futer_drawable **fdpp, size_t n) {
 
 futer_offset *futer_offset_new(int16_t xoff, int16_t yoff) {
     futer_offset *ret;
-    calloc_and_check(ret, 1, sizeof(futer_offset_new));
+
+    calloc_and_check(ret, 1, sizeof(futer_offset));
 
     OF_FUTYPE(ret, FUTYPE_OFFSET);
 
@@ -526,11 +534,23 @@ void futer_drawable_check(futer_drawable *fdp) {
 }
 
 void futer_clear(futer_drawable *fdp, futer_window *fwp) {
+    xcb_rectangle_t rect = {fdp->position->eff_x, fdp->position->eff_y,
+                            fdp->size->width, fdp->size->height};
     FUCHECK(fwp, FUTYPE_WINDOW);
 
-    xcb_clear_area(fuscreen->xcb_conn, 0, fwp->win, fdp->position->x,
-                   fdp->position->y, fdp->size->width,
-                   fdp->size->height);
+    dprintf(D_MISC "clearing %d, %d   %d x %d\n", fdp->position->eff_x,
+            fdp->position->eff_y, fdp->size->width, fdp->size->height);
+
+#if 1
+    xcb_clear_area(fwp->screen->xcb_conn, 0, fwp->win,
+                   fdp->position->eff_x, fdp->position->eff_y,
+                   fdp->size->width, fdp->size->height);
+#else
+    xcb_poly_fill_rectangle(fwp->screen->xcb_conn, fwp->win,
+                            *fwp->screen->palette->bg, 1, &rect);
+
+    futer_flush();
+#endif
 }
 
 void futer_drawable_init(futer_drawable *fdp,
@@ -540,7 +560,9 @@ void futer_drawable_init(futer_drawable *fdp,
     fdp->_drawinfo   = futer_drawinfo_new(0);
 
     fdp->style       = futer_get_default_style();
-    fdp->state->draw = FUTER_S_NEED_RECONF;
+    fdp->state->draw = FUTER_S_NEED_RECALC;
+
+    fdp->scale       = 0x80;
 
     if (refresh != NULL)
         fdp->refresh = refresh;
@@ -603,4 +625,50 @@ futer_event *futer_event_new(futer_event_type type) {
     ret->type = type;
 
     return ret;
+}
+
+futer_drawable *futer_get_pressed(void) { return fuscreen->pressed; }
+
+void futer_set_pressed(futer_drawable *fdp) {
+    if (!fdp)
+        NOPE("NULL offered");
+    fuscreen->pressed              = fdp;
+    fuscreen->pressed->state->draw = FUTER_S_NEED_RECALC;
+    fuscreen->pressed->refresh(fuscreen->pressed);
+}
+
+futer_drawable *futer_unset_pressed(void) {
+    futer_drawable *ppressed;
+
+    ppressed          = fuscreen->pressed;
+    fuscreen->pressed = NULL;
+    if (!ppressed)
+        return NULL;
+    ppressed->state->draw = FUTER_S_NEED_RECALC;
+    ppressed->refresh(ppressed);
+    return ppressed;
+}
+
+void futer_flush(void) {
+    if (!fuscreen)
+        NOPE("no fuscreen?");
+    xcb_flush(fuscreen->xcb_conn);
+    futer_check_xcb_error();
+}
+
+void futer_sync(void) {
+    if (!fuscreen)
+        NOPE("no fuscreen?");
+    xcb_aux_sync(fuscreen->xcb_conn);
+    futer_check_xcb_error();
+}
+
+void futer_quit(int retval) {
+    for (int i = 0; i < fuscreen->nwindows; i++) {
+        xcb_unmap_window(fuscreen->xcb_conn, fuscreen->windows[i]->win);
+    }
+    xcb_disconnect(fuscreen->xcb_conn);
+    dprintf("\n\t\t" D_WOW "kthxbai " D_WOW "\n\n");
+    exit(retval);
+    __builtin_unreachable();
 }

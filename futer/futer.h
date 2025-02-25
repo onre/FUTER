@@ -16,14 +16,17 @@
 #define FUTER_LINE_MEDIUM                       2
 #define FUTER_LINE_THICK                        4
 
-#define D_FONT                                  "  - - --=: "
-#define D_FUTER                                 " F U T E R "
-#define D_X                                     " [] X11 [] "
-#define D_MISC                                  "       .oO "
-#define D_PROF                                  "        <> "
-#define D_WTF                                   "       o_0 "
-#define D_PLZ                                   "       X_x "
-#define D_WOW                                   "_o/ \\o/ \\o_"
+#define D_FONT                                  "     abc123 "
+#define D_FUTER                                 "  F U T E R "
+#define D_X                                     "  [] X11 [] "
+#define D_MISC                                  "        .oO "
+#define D_PROF                                  "         <> "
+#define D_WTF                                   "        o_0 "
+#define D_PLZ                                   "        X_x "
+#define D_WOW                                   "_o/ \\o/ \\o_ "
+#define D_DRAW                                  "        ... "
+#define D_HMM                                   "       .oO( "
+#define D_ENDHMM                                " )\n"
 
 #define FUTER_DEFAULT_STYLE_BUTTON_BORDER_WIDTH 8
 #define FUTER_DEFAULT_STYLE_BORDER_WIDTH        1
@@ -126,6 +129,8 @@ typedef struct futer_position futer_position;
 typedef struct futer_point futer_point;
 typedef struct futer_hitbox futer_hitbox;
 
+typedef uint8_t futer_scale_factor;
+
 #define FUTER_DRAWABLE_REFRESH_CALLBACK                                \
     void (*refresh)(futer_drawable *)
 
@@ -137,6 +142,7 @@ typedef struct futer_hitbox futer_hitbox;
     futer_position *position;                                          \
     futer_window *window;                                              \
     futer_drawinfo *_drawinfo;                                         \
+    futer_scale_factor scale;                                          \
     xcb_gcontext_t pens[16];                                           \
     FUTER_DRAWABLE_REFRESH_CALLBACK;
 
@@ -377,6 +383,9 @@ typedef struct futer_position {
     int16_t x;
     int16_t y;
 
+    int16_t eff_x;
+    int16_t eff_y;
+
     xorigin x_origin;
     yorigin y_origin;
 
@@ -388,7 +397,6 @@ typedef struct futer_state {
     FU_IDENTIFIABLE;
     enum {
         FUTER_S_NONE,
-        FUTER_S_DISABLED,
         FUTER_S_PRESSED,
         FUTER_S_HOVERED,
         FUTER_S_FOCUSED,
@@ -396,7 +404,7 @@ typedef struct futer_state {
     enum {
         FUTER_S_ALL_GOOD    = 0,
         FUTER_S_NEED_REDRAW = 1,
-        FUTER_S_NEED_RECONF = (1 << 1),
+        FUTER_S_NEED_RECALC = (1 << 1),
     } draw;
     enum {
         FUTER_S_NOTHING,
@@ -408,6 +416,7 @@ typedef struct futer_state {
         FUTER_S_STYLE_MISSING,
         FUTER_S_POSITION_MISSING,
     } error;
+    uint8_t enabled;
 } futer_state;
 
 typedef struct futer_style {
@@ -481,8 +490,7 @@ typedef struct futer_text {
 typedef struct futer_button {
     FU_DRAWABLE;
     futer_label *label;
-    void (*button_press)(futer_generic *, futer_event *e);
-    void (*button_release)(futer_generic *, futer_event *e);
+    void (*click)(futer_generic *, futer_event *e);
 } futer_button;
 
 typedef struct futer_menu {
@@ -625,6 +633,15 @@ futer_hitbox *futer_hitbox_new(futer_drawable *fdp, futer_size *fsp,
                                futer_position *fpp, int16_t z);
 futer_event *futer_event_new(futer_event_type type);
 
+futer_drawable *futer_get_pressed(void);
+void futer_set_pressed(futer_drawable *fdp);
+futer_drawable *futer_unset_pressed(void);
+
+void futer_flush(void);
+void futer_sync(void);
+
+void futer_quit(int retval);
+
 /**
  * error.c
  */
@@ -683,6 +700,8 @@ futer_polyrect *futer_polyrect_new(size_t nrects);
 void futer_move_polylines(futer_polyline **plp, futer_offset *off);
 void futer_polyline_add_point(futer_polyline *plp, int16_t x,
                               int16_t y);
+void futer_polyfill_add_point(futer_polyfill *pfp, int16_t x,
+                              int16_t y);
 void futer_polylines_join(futer_polyline **dst, futer_polyline **src);
 
 /**
@@ -697,3 +716,4 @@ void futer_string_stroy(futer_string *);
  */
 futer_primitives *futer_primitives_new(size_t n);
 void futer_primitives_add(futer_primitives *fprip, futer_primitive *fp);
+void futer_primitives_clear(futer_primitives *fprip);

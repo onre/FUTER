@@ -7,8 +7,10 @@
 
 static void futer_text_alloc_substrings(futer_text *ftp) {
     if (ftp->nsubstrings)
-        for (int i = 0; i < ftp->nsubstrings; i++)
+        for (int i = 0; i < ftp->nsubstrings; i++) {
+            free(ftp->substrings[i]->bytes);
             free(ftp->substrings[i]);
+        }
     if (ftp->substrings)
         free(ftp->substrings);
 
@@ -23,18 +25,23 @@ void futer_text_make_fit(futer_text *ftp, futer_size *bbox) {
     size_t lotto;
     char *giveupp, *substrp, *og_substrp, *scanp;
 
-    extents = futer_render_text_hershey_get_extents(ftp->string, 100);
+    extents =
+        futer_render_text_hershey_get_extents(ftp->string, ftp->scale);
 
-    if (extents->width < bbox->width)
-        goto out;
+    if (extents->width < bbox->width) {
+        ftp->substrings[0] = futer_string_copy(ftp->string);
+        ftp->nsubstrings   = 1;
+        free(extents);
+        return;
+    }
 
     substr = ftp->string;
 
     while (1) {
         if (extents->width >= bbox->width) {
-            lotto   = ((substr->len * 64)
+            lotto = ((substr->len * 64)
                      / ((extents->width * 64) / bbox->width));
-
+            free(extents);
             scanp   = &substr->bytes[lotto];
 
             giveupp = &substr->bytes[lotto / 2];
@@ -49,6 +56,7 @@ void futer_text_make_fit(futer_text *ftp, futer_size *bbox) {
             }
             substrp = strndup(substr->bytes, scanp - substr->bytes);
         } else {
+            free(extents);
             substrp = substr->bytes;
             giveupp = NULL;
         }
@@ -59,8 +67,10 @@ void futer_text_make_fit(futer_text *ftp, futer_size *bbox) {
                || *substrp == '\n')
             substrp++;
 
+#if 0
         if (substr != ftp->string)
             futer_string_stroy(substr);
+#endif
 
         substr = futer_string_new(scanp);
 
@@ -71,21 +81,18 @@ void futer_text_make_fit(futer_text *ftp, futer_size *bbox) {
         ftp->substrings[ftp->nsubstrings] = futer_string_new(substrp);
         ftp->nsubstrings++;
 
-        // free(og_substrp);
-
-        extents = futer_render_text_hershey_get_extents(substr, 100);
+        free(og_substrp);
 
         if (!giveupp)
             break;
+        else
+            extents = futer_render_text_hershey_get_extents(substr,
+                                                            ftp->scale);
     };
-
-out:
-    free(extents);
-    return;
 }
 
 void futer_text_recalc(futer_text *ftp) {
-    futer_size *extents;
+    futer_size *extents, *subextents;
     futer_polyline *p;
     futer_primitives *renderedp;
     uint32_t mask, values[4];
@@ -93,37 +100,39 @@ void futer_text_recalc(futer_text *ftp) {
 
     C();
 
-    ftp->pens[5] = ftp->window->screen->palette->pen(FUTER_WHITE, 1);
-    ftp->pens[7] = ftp->window->screen->palette->pen(FUTER_GRAY, 1);
+    if (!ftp->pens[5]) {
+        ftp->pens[5] =
+            ftp->window->screen->palette->pen(FUTER_WHITE, 1);
+        ftp->pens[7] = ftp->window->screen->palette->pen(FUTER_GRAY, 1);
 
-    mask = XCB_GC_LINE_STYLE | XCB_GC_DASH_OFFSET | XCB_GC_DASH_LIST;
+        mask =
+            XCB_GC_LINE_STYLE | XCB_GC_DASH_OFFSET | XCB_GC_DASH_LIST;
 
-    values[0] = XCB_LINE_STYLE_ON_OFF_DASH;
-    values[1] = (uint32_t) 3;
-    values[2] = (uint32_t) 8;
-    values[3] = 0;
+        values[0] = XCB_LINE_STYLE_ON_OFF_DASH;
+        values[1] = (uint32_t) 3;
+        values[2] = (uint32_t) 8;
+        values[3] = 0;
 
-    xcb_change_gc(ftp->window->screen->xcb_conn, ftp->pens[7], mask,
-                  values);
+        xcb_change_gc(ftp->window->screen->xcb_conn, ftp->pens[7], mask,
+                      values);
+    }
+
+    futer_text_alloc_substrings(ftp);
 
     futer_text_make_fit(ftp, ftp->size);
 
-    yoff = 0;
+    yoff    = 0;
 
-    if (ftp->nsubstrings) {
-        futer_size *subextents;
-        extents = futer_size_new(0, 0);
-        for (int i = 0; i < ftp->nsubstrings; i++) {
-            subextents = futer_render_text_hershey_get_extents(
-                ftp->substrings[i], 100);
-            if (subextents->width > extents->width)
-                extents->width = subextents->width;
-            if (subextents->height > extents->height)
-                extents->height = subextents->height;
-        }
-    } else
-        extents =
-            futer_render_text_hershey_get_extents(ftp->string, 100);
+    extents = futer_size_new(0, 0);
+
+    for (int i = 0; i < ftp->nsubstrings; i++) {
+        subextents = futer_render_text_hershey_get_extents(
+            ftp->substrings[i], ftp->scale);
+        if (subextents->width > extents->width)
+            extents->width = subextents->width;
+        extents->height = subextents->height;
+        free(subextents);
+    }
 
     switch (ftp->align) {
     case FUTER_ALIGN_LEFT:
@@ -149,26 +158,19 @@ void futer_text_recalc(futer_text *ftp) {
         break;
     }
 
-    if (ftp->nsubstrings) {
-        for (int i = 0; i < ftp->nsubstrings; i++) {
-            renderedp = futer_render_text_hershey(
-                ftp->substrings[i], &ftp->pens[5], 100, x, y + i * 32);
+    futer_primitives_clear(ftp->_drawinfo->primitives);
 
-            for (int j = 0; j < renderedp->nprimitives; j++) {
-                futer_drawinfo_add_primitive(ftp->_drawinfo,
-                                             renderedp->primitives[j]);
-            }
-        }
-
-    } else {
-        renderedp = futer_render_text_hershey(ftp->string,
-                                              &ftp->pens[5], 100, x, y);
+    for (int i = 0; i < ftp->nsubstrings; i++) {
+        renderedp = futer_render_text_hershey(
+            ftp->substrings[i], &ftp->pens[5], ftp->scale, x,
+            y + i * (32 * ftp->scale / 0x80));
 
         for (int j = 0; j < renderedp->nprimitives; j++) {
             futer_drawinfo_add_primitive(ftp->_drawinfo,
                                          renderedp->primitives[j]);
         }
     }
+
 
 #define DEBUG_BOUNDING_BOX
 #ifdef DEBUG_BOUNDING_BOX
@@ -189,7 +191,9 @@ void futer_text_recalc(futer_text *ftp) {
 
 #endif
 
-    ftp->state->draw = FUTER_S_ALL_GOOD;
+    ftp->_drawinfo->flags = FUTER_DRAWINFO_CLEAR;
+
+    ftp->state->draw      = FUTER_S_NEED_REDRAW;
 }
 
 futer_text *futer_text_create(char *str) {
@@ -224,7 +228,7 @@ void futer_text_refresh(futer_drawable *p) {
         return;
     }
 
-    if (ftp->state->draw >= FUTER_S_NEED_RECONF)
+    if (ftp->state->draw >= FUTER_S_NEED_RECALC)
         futer_text_recalc(ftp);
 }
 

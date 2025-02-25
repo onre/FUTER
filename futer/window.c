@@ -2,6 +2,7 @@
 #include "../os.h"
 #include "../x11.h"
 
+#include "drawinfo.h"
 
 /**
  * 1. create 
@@ -26,8 +27,6 @@ futer_window *futer_window_create(futer_window_config *fwcp) {
         NOPE("calloc");
     fwp->achildren = FUTER_INITIAL_CHILDREN;
 
-    calloc_and_check(fwp->dips, FUTER_INITIAL_CHILDREN,
-                     sizeof(futer_drawinfo *));
     if (fwcp != NULL)
         fwp->config = fwcp;
 
@@ -78,17 +77,6 @@ futer_window *futer_window_set_title(futer_window *fwp,
     return fwp;
 }
 
-static void _update_drawinfo(futer_window *fwp) {
-    futer_drawable *p;
-
-    FUCHECK(fwp, FUTYPE_WINDOW);
-
-    for (int i = 0; i < fwp->nchildren; i++)
-        if ((p = fwp->children[i]) && IS_FU_DRAWABLE(p)
-            && !p->state->error && p->get_drawinfo != NULL)
-            fwp->dips[i] = p->get_drawinfo(p, fwp);
-}
-
 futer_window *futer_window_recalc(futer_window *fwp) {
     futer_drawable *p;
     uint16_t w, h, cnt;
@@ -102,7 +90,7 @@ futer_window *futer_window_recalc(futer_window *fwp) {
     for (int i = 0; i < fwp->nchildren; i++) {
 
         if ((p = fwp->children[i]) && IS_FU_DRAWABLE(p)
-            && !p->state->error && p->get_drawinfo != NULL) {
+            && !p->state->error && p->_drawinfo != NULL) {
 
             if (p->position->horiz_placement == FUTER_POS_H_ABS) {
                 switch (p->position->x_origin) {
@@ -145,6 +133,14 @@ futer_window *futer_window_recalc(futer_window *fwp) {
 
             dprintf(D_FUTER "recalc: child %d goes to %d, %d\n", i,
                     p->position->x, p->position->y);
+
+            if (p->futype == FUTYPE_BUTTON) {
+                if (!futer_window_has_hitbox(fwp, p))
+                    futer_window_add_hitbox(
+                        fwp,
+                        futer_hitbox_new(p, p->size, p->position, 0));
+            }
+
             cnt++;
         } else {
             dprintf(D_FUTER
@@ -159,6 +155,56 @@ futer_window *futer_window_recalc(futer_window *fwp) {
     fwp->error &= ~FUTER_W_NEED_RECALC;
 
     return fwp;
+}
+
+static inline int in_hitbox(futer_position *pp, futer_hitbox *fhbp) {
+    return (pp->x > fhbp->position->x
+            && pp->x < fhbp->position->x + fhbp->size->width)
+           && (pp->y > fhbp->position->y
+               && pp->y < fhbp->position->y + fhbp->size->height);
+}
+
+void futer_window_process_event(futer_window *fwp, futer_event *fep) {
+    futer_button *fbp;
+
+    if (fep->type == FUTER_E_BUTTON_PRESS
+        || fep->type == FUTER_E_BUTTON_RELEASE) {
+        for (int i = 0; i < fwp->nhitboxes; i++) {
+            if (in_hitbox(fep->pos, fwp->hitboxes[i])) {
+                if (fwp->hitboxes[i]->owner->futype == FUTYPE_BUTTON) {
+                    fbp = (futer_button *) fwp->hitboxes[i]->owner;
+
+                    switch (fep->type) {
+                    case FUTER_E_BUTTON_PRESS:
+                        if (fbp->button_press)
+                            fbp->button_press((futer_generic *) fbp,
+                                              fep);
+                        else
+                            NOPE("got hitbox but no handler?");
+                        break;
+                    case FUTER_E_BUTTON_RELEASE:
+                        if (fbp->button_release)
+                            fbp->button_release((futer_generic *) fbp,
+                                                fep);
+                        else
+                            NOPE("got hitbox but no handler?");
+                        break;
+                    default:
+                        NOPE("no no no such event type");
+                    }
+
+                    switch (fbp->state->draw) {
+                    case FUTER_S_NEED_RECONF:
+                        fbp->refresh((futer_drawable *) fbp);
+                    case FUTER_S_NEED_REDRAW:
+                        futer_draw((futer_drawable **) &fbp, 1);
+                    default:
+                        break;
+                    }
+                }
+            }
+        }
+    }
 }
 
 void futer_window_clear(futer_window *fwp) {
@@ -179,10 +225,12 @@ futer_window *futer_window_draw(futer_window *fwp) {
     if (fwp->error & FUTER_W_NEED_RECALC)
         futer_window_recalc(fwp);
 
-    _update_drawinfo(fwp);
+    for (int i = 0; i < fwp->nchildren; i++)
+        fwp->children[i]->refresh(fwp->children[i]);
 
-    futer_draw(fwp);
+    futer_draw(fwp->children, fwp->nchildren);
 
+    xcb_flush(fwp->screen->xcb_conn);
     xcb_aux_sync(fwp->screen->xcb_conn);
     futer_check_xcb_error();
 
@@ -197,23 +245,13 @@ futer_window *futer_window_add_child(futer_window *fwp,
                                      futer_drawable *child) {
     FUCHECK(fwp, FUTYPE_WINDOW);
 
-    if (fwp->nchildren == fwp->achildren) {
-        errno         = 0;
-        fwp->children = reallocarray(fwp->children, fwp->achildren * 2,
-                                     sizeof(futer_drawable *));
-        if (errno)
-            NOPE("reallocarray children");
-
-        errno     = 0;
-        fwp->dips = reallocarray(fwp->dips, fwp->achildren * 2,
-                                 sizeof(futer_drawinfo *));
-        if (errno)
-            NOPE("reallocarray dips");
-    }
+    reallocarray_and_check(fwp->children, (fwp->achildren *= 2),
+                           sizeof(futer_drawable *));
 
     futer_drawable_check(child);
 
     fwp->children[fwp->nchildren] = child;
+    child->window                 = fwp;
 
     fwp->nchildren++;
     return fwp;
@@ -304,4 +342,31 @@ futer_window *futer_window_xcb_create(futer_window *fwp) {
     futer_check_xcb_error();
 
     return fwp;
+}
+
+void futer_window_add_hitbox(futer_window *fwp, futer_hitbox *fhbp) {
+    FUCHECK(fwp, FUTYPE_WINDOW);
+
+    if (!fhbp)
+        return;
+
+    FUCHECK(fhbp, FUTYPE_HITBOX);
+
+    if (!fwp->hitboxes)
+        calloc_and_check(fwp->hitboxes,
+                         (fwp->ahitboxes = FUTER_INITIAL_DRAWABLES),
+                         sizeof(futer_hitbox *));
+    else if (fwp->nhitboxes == fwp->ahitboxes)
+        reallocarray_and_check(fwp->hitboxes, (fwp->ahitboxes *= 2),
+                               sizeof(futer_hitbox *));
+
+    fwp->hitboxes[fwp->nhitboxes] = fhbp;
+    fwp->nhitboxes++;
+}
+
+int futer_window_has_hitbox(futer_window *fwp, futer_drawable *fdp) {
+    for (int i = 0; i < fwp->nhitboxes; i++)
+        if (fwp->hitboxes[i]->owner == fdp)
+            return 1;
+    return 0;
 }

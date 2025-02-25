@@ -30,10 +30,6 @@ futer_font_hershey_glyph *futer_font_hershey_process_line(char *line,
 
     memcpy(tptr, lptr, 5);
     glyfp->index = atoi(tptr);
-#if 1
-    if (glyfp->index != 609)
-        return NULL;
-#endif
 
     memset(tptr, 0, 6);
     lptr += 5;
@@ -162,7 +158,7 @@ void futer_font_hershey_calc_polylines(
     }
 
     if (glyfp->npolylines > glyfp->apolylines)
-        NOPE(" got more than asked for ");
+        NOPE("got more than asked for");
 }
 
 futer_font_hershey_glyph *

@@ -20,7 +20,7 @@ int main(int argc, char **argv) {
 
     futer_init();
     mywin = futer_window_create(conf);
-#if 0
+#if 1
     ok_button = futer_button_create(NULL);
     futer_button_set_label(ok_button, futer_string_new("OK"));
     futer_button_set_size(ok_button, futer_size_new(200, 64));
@@ -43,7 +43,8 @@ int main(int argc, char **argv) {
     futer_window_add_child(mywin, (futer_drawable *) cancer_button);
 #endif
 
-    important_message = futer_text_create("i");
+    important_message = futer_text_create(
+        "hopeinen kuu luo merelle siltaa, ei tulla koskaan voisi kai tallaista iltaa, odotan turhaan sua armain, kuu kulkee pilven taakse, taas on meri harmain.");
     futer_drawable_set_size((futer_drawable *) important_message,
                             futer_size_new(600, 300));
     futer_drawable_set_position(

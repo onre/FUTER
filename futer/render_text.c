@@ -81,10 +81,10 @@ futer_render_text_utf8_to_hershey(futer_string *text) {
     return ret;
 }
 
-futer_polyline **futer_render_text_hershey(futer_string *text,
-                                           xcb_gcontext_t *pen,
-                                           uint16_t scale, int16_t x,
-                                           int16_t y) {
+futer_polyline **futer_render_text_hershey2(futer_string *text,
+                                            xcb_gcontext_t *pen,
+                                            uint16_t scale, int16_t x,
+                                            int16_t y) {
     futer_font_hershey_glyph **glyfpp;
     futer_font_hershey *font;
     futer_polyline **target;
@@ -105,7 +105,7 @@ futer_polyline **futer_render_text_hershey(futer_string *text,
 
     polylinecount++;
 
-    calloc_and_check(target, polylinecount + 2,
+    calloc_and_check(target, polylinecount + 1,
                      sizeof(futer_polyline *));
 
     for (i = 0; i < text->len; i++) {
@@ -115,8 +115,10 @@ futer_polyline **futer_render_text_hershey(futer_string *text,
         }
         xoff -= glyfpp[i]->left;
         for (int j = 0; j < glyfpp[i]->npolylines; j++) {
+#if GLYFDEBUG
             dprintf(D_WTF "glyph for letter %c, polyline #%d\n",
                     text->bytes[i], j);
+#endif
             target[nth] =
                 futer_polyline_new(glyfpp[i]->polylines[j]->npoints);
             target[nth]->pen = pen;
@@ -129,13 +131,9 @@ futer_polyline **futer_render_text_hershey(futer_string *text,
 
                 futer_polyline_add_point(target[nth], lx + x + xoff,
                                          ly + y);
-
+#if GLYFDEBUG
                 dprintf(D_PLZ "glyph polyline point --> %d, %d\n",
                         lx + x + xoff, ly + y);
-#if 0 
-		target[nth]->points[k] =
-                    futer_point_new(lx + x + xoff, ly + y);
-                target[nth]->npoints++;
 #endif
             }
             nth++;
@@ -146,4 +144,62 @@ futer_polyline **futer_render_text_hershey(futer_string *text,
     target[nth] = NULL;
 
     return target;
+}
+
+futer_primitives *futer_render_text_hershey(futer_string *text,
+                                            xcb_gcontext_t *pen,
+                                            uint16_t scale, int16_t x,
+                                            int16_t y) {
+    futer_font_hershey_glyph **glyfpp;
+    futer_font_hershey *font;
+    futer_primitives *ret;
+    futer_polyline *plp;
+    size_t polylinecount;
+    int16_t xoff;
+
+    glyfpp        = futer_render_text_utf8_to_hershey(text);
+
+    font          = futer_font_hershey_get();
+
+    xoff          = 0;
+    polylinecount = 0;
+
+    for (int i = 0; i < text->len; i++)
+        if (glyfpp[i])
+            polylinecount += glyfpp[i]->npolylines;
+
+    ret = futer_primitives_new(polylinecount);
+
+    for (int i = 0; i < text->len; i++) {
+        if (!glyfpp[i] || glyfpp[i] == futer_font_hershey_space) {
+            xoff += HERSHEY_SPACE_WIDTH;
+            continue;
+        }
+        xoff -= glyfpp[i]->left;
+        for (int j = 0; j < glyfpp[i]->npolylines; j++) {
+#if GLYFDEBUG
+            dprintf(D_WTF "glyph for letter %c, polyline #%d\n",
+                    text->bytes[i], j);
+#endif
+            plp = futer_polyline_new(glyfpp[i]->polylines[j]->npoints);
+            plp->pen = pen;
+
+            for (int k = 0; k < glyfpp[i]->polylines[j]->npoints; k++) {
+                int16_t lx, ly;
+
+                lx = glyfpp[i]->polylines[j]->points[k]->x;
+                ly = glyfpp[i]->polylines[j]->points[k]->y;
+
+                futer_polyline_add_point(plp, lx + x + xoff, ly + y);
+#if GLYFDEBUG
+                dprintf(D_PLZ "glyph polyline point --> %d, %d\n",
+                        lx + x + xoff, ly + y);
+#endif
+            }
+            futer_primitives_add(ret, (futer_primitive *) plp);
+        }
+        xoff += glyfpp[i]->right;
+    }
+
+    return ret;
 }

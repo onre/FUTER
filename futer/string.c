@@ -2,6 +2,14 @@
 #include "../os.h"
 #include "../x11.h"
 
+void futer_string_stroy(futer_string *fsp) {
+    FUCHECK(fsp, FUTYPE_STRING);
+
+    if (fsp->bytes)
+	free(fsp->bytes);
+    free(fsp);
+}
+
 futer_string *futer_string_new(char *str) {
     futer_string *ret;
     int len;

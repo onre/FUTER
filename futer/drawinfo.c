@@ -3,18 +3,11 @@
 #include "../os.h"
 #include "../x11.h"
 
-futer_generic **futer_first_primitive(futer_drawinfo *fdip) {
-    fdip->nprimitives = 0;
-    return &fdip->primitives[0];
-}
+#include "drawinfo.h"
 
-futer_generic **futer_next_primitive(futer_drawinfo *fdip) {
-    if (fdip->nprimitives == fdip->aprimitives)
-        reallocarray_and_check(fdip->primitives,
-                               (fdip->aprimitives *= 2),
-                               sizeof(futer_generic *));
-
-    return &fdip->primitives[fdip->nprimitives++];
+void futer_drawinfo_add_primitive(futer_drawinfo *fdip,
+                                  futer_primitive *fp) {
+    futer_primitives_add(fdip->primitives, fp);
 }
 
 futer_drawinfo *futer_drawinfo_new(size_t n) {
@@ -25,10 +18,7 @@ futer_drawinfo *futer_drawinfo_new(size_t n) {
     calloc_and_check(ret, 1, sizeof(futer_drawinfo));
     ONE_OF_FUTYPE(ret, FUTYPE_DRAWINFO);
 
-    calloc_and_check(ret->primitives,
-                     (nn ? nn : FUTER_INITIAL_DRAWABLES),
-                     sizeof(futer_generic *));
-    ret->aprimitives = (nn ? nn : FUTER_INITIAL_DRAWABLES);
+    ret->primitives = futer_primitives_new(FUTER_INITIAL_DRAWABLES);
 
     return ret;
 }
@@ -40,6 +30,7 @@ void futer_drawinfo_stroy(futer_drawinfo *fdip) {
     free(fdip);
 }
 
+#if 0
 futer_generic **futer_drawinfo_new_primitives(size_t n) {
     futer_generic **ret;
 
@@ -96,3 +87,4 @@ void futer_drawinfo_reallocate_primitives(futer_drawinfo *fdip,
 
     futer_drawinfo_clear_primitives(fdip);
 }
+#endif

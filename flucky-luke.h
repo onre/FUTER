@@ -4,25 +4,25 @@
 
 #define reallocarray_and_check(to, nmemb, size)                        \
     do {                                                               \
-        size_t n, s;                                                   \
-        n     = nmemb;                                                 \
-        s     = size;                                                  \
+        void *newp;                                                    \
+        dprintf(D_WTF "realloc %p: %ld * %ld\n", to, (size_t) nmemb,   \
+                (size_t) size);                                        \
         errno = 0;                                                     \
-        to    = reallocarray(to, (size_t) n, (size_t) s);              \
-        if (errno) {                                                   \
-            NOPE("calloc(): can't allocate %ld * %ld bytes\n", n, s);  \
+        newp  = reallocarray(to, (size_t) nmemb, (size_t) size);       \
+        if (errno || !newp) {                                          \
+            NOPE("calloc(): can't allocate %ld * %ld bytes\n",         \
+                 (size_t) nmemb, (size_t) size);                       \
             exit(-1);                                                  \
         }                                                              \
+        to = newp;                                                     \
     } while (0)
 
 #define calloc_and_check(to, nmemb, size)                              \
     do {                                                               \
-        size_t n, s;                                                   \
-        n  = nmemb;                                                    \
-        s  = size;                                                     \
-        to = calloc((size_t) n, (size_t) s);                           \
+        to = calloc((size_t) nmemb, (size_t) size);                    \
         if (!to) {                                                     \
-            NOPE("calloc(): can't allocate %ld * %ld bytes\n", n, s);  \
+            NOPE("calloc(): can't allocate %ld * %ld bytes\n",         \
+                 (size_t) nmemb, (size_t) size);                       \
             exit(-1);                                                  \
         }                                                              \
     } while (0)

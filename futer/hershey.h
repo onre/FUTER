@@ -68,7 +68,7 @@ futer_font_hershey_glyph **
 futer_render_text_utf8_to_hershey(futer_string *text);
 futer_size *futer_render_text_hershey_get_extents(futer_string *text,
                                                   uint16_t scale);
-futer_polyline **futer_render_text_hershey(futer_string *text,
-                                           xcb_gcontext_t *pen,
-                                           uint16_t scale, int16_t x,
-                                           int16_t y);
+futer_primitives *futer_render_text_hershey(futer_string *text,
+                                            xcb_gcontext_t *pen,
+                                            uint16_t scale, int16_t x,
+                                            int16_t y);

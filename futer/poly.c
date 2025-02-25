@@ -31,6 +31,42 @@ void futer_polyline_add_point(futer_polyline *plp, int16_t x,
     plp->npoints++;
 }
 
+void futer_polylines_join(futer_polyline **dst, futer_polyline **src) {
+    futer_polyline **dstp, **srcp;
+    size_t dstppcnt, srcppcnt;
+
+    dstppcnt = srcppcnt = 0;
+
+    dstp                = dst;
+    srcp                = src;
+
+    while (*dstp)
+        dstp++;
+
+    dstppcnt = dstp - dst;
+
+    while (*srcp)
+        srcp++;
+
+    srcppcnt = srcp - src;
+
+    reallocarray_and_check(dst, srcppcnt + dstppcnt,
+                           sizeof(futer_polyline *));
+
+    dstp = dst + dstppcnt;
+
+    srcp = src;
+
+    while (*srcp) {
+        *dstp = futer_polyline_new((*srcp)->npoints);
+        for (size_t i = 0; i < (*srcp)->npoints; i++)
+            futer_polyline_add_point((*dstp), (*srcp)->points[i]->x,
+                                     (*srcp)->points[i]->y);
+        srcp++;
+        dstp++;
+    }
+}
+
 /**
  * returns a polyfill with npoints points allocated.
  */

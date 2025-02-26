@@ -26,11 +26,47 @@ void futer_primitives_add(futer_primitives *fprip,
 }
 
 void futer_primitives_clear(futer_primitives *fprip) {
+    futer_polyline *plp;
+    futer_polyfill *pfp;
+    futer_polyrect *prp;
+    
     for (int i = 0; i < fprip->nprimitives; i++) {
 	/**
 	 * free things here
 	 */
-	memset(&fprip->primitives[i], 0, sizeof(futer_primitive));
+        if (fprip->primitives[i]) {
+            switch (fprip->primitives[i]->futype) {
+	    case FUTYPE_POLYLINE:
+		plp = (futer_polyline *) fprip->primitives[i];
+		for (int pi = 0; pi < plp->npoints; pi++)
+		    free(plp->points[pi]);
+		free(plp->points);
+		free(plp);
+		break;
+	    case FUTYPE_POLYFILL:
+		pfp = (futer_polyfill *) fprip->primitives[i];
+		for (int pi = 0; pi < pfp->npoints; pi++)
+		    free(pfp->points[pi]);
+		free(pfp->points);
+		free(pfp);
+		break;
+	    case FUTYPE_POLYRECT:
+		prp = (futer_polyrect *) fprip->primitives[i];
+		for (int pi = 0; pi < prp->nrects; pi++)
+		    free(prp->rects[pi]);
+		free(prp->rects);
+		free(prp);
+		break;
+	    default:
+		free(fprip->primitives[i]);
+		break;
+	    }
+        }
     }
     fprip->nprimitives = 0;
+}
+
+void futer_primitives_destroy(futer_primitives *fprip) {
+    free(fprip->primitives);
+    free(fprip);
 }

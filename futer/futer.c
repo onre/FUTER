@@ -3,9 +3,11 @@
 #include "../x11.h"
 #include "hershey.h"
 #include "x11str.h"
+#include "smallstamps.h"
 
 #include "drawinfo.h"
 #include "print.h"
+#include "event.h"
 
 #include <xcb/xcb.h>
 #include <xcb/xcb_aux.h>
@@ -112,19 +114,27 @@ xcb_pixmap_t *futer_stipple_init(void) {
 
 void futer_init(void) {
     xcb_screen_iterator_t iter;
-    int screen_number;
+    int *screen_number;
+
+    calloc_and_check(screen_number, 1, sizeof(int));
+
+    *screen_number = 0;
+
+    futer_event_init(FUTER_EVSYS_Q_LEN);
 
     calloc_and_check(fuscreen, 1, sizeof(futer_screen));
 
-    fuscreen->xcb_conn = xcb_connect(NULL, &screen_number);
+    fuscreen->xcb_conn = xcb_connect(NULL, screen_number);
 
     iter = xcb_setup_roots_iterator(xcb_get_setup(fuscreen->xcb_conn));
 
-    for (; iter.rem; --screen_number, xcb_screen_next(&iter))
-        if (screen_number == 0) {
+    for (; iter.rem; --(*screen_number), xcb_screen_next(&iter))
+        if (*screen_number == 0) {
             fuscreen->xcb_screen = iter.data;
             break;
         }
+
+    free(screen_number);
 
     if (!fuscreen->xcb_screen)
         NOPE("iterator can not find a screen");
@@ -171,13 +181,6 @@ void futer_draw_all_windows(void) {
         futer_window_draw(fuscreen->windows[i]);
 }
 
-void futer_repaint_all_windows(void) {
-    for (int i = 0; i < fuscreen->nwindows; i++) {
-        futer_window_recalc(fuscreen->windows[i]);
-        futer_window_draw(fuscreen->windows[i]);
-    }
-}
-
 futer_window *futer_get_window_by_xcb_id(xcb_window_t wid) {
     futer_window *ret;
     for (int i = 0; i < fuscreen->nwindows; i++)
@@ -207,6 +210,7 @@ void futer_yield(void) {
                 futer_xevent_to_str(e->response_type & ~0x80),
                 (e->response_type & 0x80) ? "a client via SendEvent"
                                           : "the server");
+        futer_events_process();
         switch (e->response_type & ~0x80) {
         case XCB_EXPOSE:
             expose = (xcb_expose_event_t *) e;
@@ -281,13 +285,16 @@ void futer_yield(void) {
                     (e->response_type == XCB_BUTTON_PRESS)
                         ? FUTER_E_BUTTON_PRESS
                         : FUTER_E_BUTTON_RELEASE);
-                fep->pos = futer_position_new(button_event->event_x,
-                                              button_event->event_y, 0,
-                                              0, 0, 0);
-
-                futer_window_process_event(fwp, fep);
-                free(fep->pos);
+                fep->pos  = futer_position_new(button_event->event_x,
+                                               button_event->event_y, 0,
+                                               0, 0, 0);
+                fep->data = fwp;
+#if 0
+		futer_window_process_event(fwp, fep);
+		free(fep->pos);
                 free(fep);
+#endif
+                futer_event_add(fep);
             } else {
                 dprintf(
                     D_X
@@ -298,10 +305,11 @@ void futer_yield(void) {
         default:
             break;
         }
+        futer_events_process();
         xcb_flush(fuscreen->xcb_conn);
         futer_check_xcb_error();
+        free(e);
     }
-    free(e);
 }
 
 futer_colormap *futer_get_default_colormap(void) {
@@ -321,21 +329,34 @@ futer_colormap *futer_get_default_colormap(void) {
     return default_colormap;
 }
 
+static futer_style *futer_default_style;
+
 futer_style *futer_get_default_style(void) {
-    static futer_style *default_style;
+    if (!futer_default_style) {
+        calloc_and_check(futer_default_style, 1, sizeof(futer_style));
 
-    if (!default_style) {
-        calloc_and_check(default_style, 1, sizeof(futer_style));
+        ONE_OF_FUTYPE(futer_default_style, FUTYPE_STYLE);
 
-        default_style->button_border_width =
+        futer_default_style->button_border_width =
             FUTER_DEFAULT_STYLE_BUTTON_BORDER_WIDTH;
-        default_style->border_width = FUTER_DEFAULT_STYLE_BORDER_WIDTH;
-        default_style->margin       = FUTER_DEFAULT_STYLE_MARGIN;
-        default_style->padding      = FUTER_DEFAULT_STYLE_PADDING;
-        default_style->colormap     = futer_get_default_colormap();
+        futer_default_style->border_width =
+            FUTER_DEFAULT_STYLE_BORDER_WIDTH;
+        futer_default_style->margin   = FUTER_DEFAULT_STYLE_MARGIN;
+        futer_default_style->padding  = FUTER_DEFAULT_STYLE_PADDING;
+
+        futer_default_style->colormap = futer_get_default_colormap();
+
+        if (!futer_default_style->colormap)
+            NOPE("colormap NULL");
+
+        futer_default_style->font =
+            futer_font_hershey_superclass_get_by_index(16);
+
+        if (!futer_default_style->font)
+            NOPE("font NULL");
     }
 
-    return default_style;
+    return futer_default_style;
 }
 
 futer_label *futer_get_default_label(void) {
@@ -359,6 +380,37 @@ futer_state *futer_state_new(void) {
     ONE_OF_FUTYPE(ret, FUTYPE_STATE);
 
     return ret;
+}
+
+futer_style *futer_style_new(futer_style *fsp) {
+    futer_style *ret;
+
+    if (fsp)
+        FUCHECK(fsp, FUTYPE_STYLE);
+    else
+        fsp = futer_get_default_style();
+
+    calloc_and_check(ret, 1, sizeof(futer_style));
+
+    ONE_OF_FUTYPE(ret, FUTYPE_STYLE);
+
+    futer_style_copy_values(ret, fsp);
+
+    return ret;
+}
+
+void futer_style_copy_values(futer_style *dst, futer_style *src) {
+    FUCHECK(dst, FUTYPE_STYLE);
+    FUCHECK(src, FUTYPE_STYLE);
+
+    dst->button_border_width = src->button_border_width;
+    dst->border_width        = src->border_width;
+    dst->font                = src->font;
+    dst->margin              = src->margin;
+    dst->colormap            = src->colormap;
+
+    for (int i = 0; i < 256; i++)
+        dst->eems[i] = src->eems[i];
 }
 
 futer_point *futer_point_new(int16_t x, int16_t y) {
@@ -533,13 +585,25 @@ void futer_drawable_check(futer_drawable *fdp) {
         fdp->state->error |= FUTER_S_STYLE_MISSING;
 }
 
+void futer_drawable_request_refresh(futer_drawable *fdp) {
+    futer_event *fep;
+
+    fdp->state->draw = FUTER_S_NEED_RECALC;
+
+    fep              = futer_event_new(FUTER_E_REFRESH_REQUEST);
+    fep->sender      = fdp;
+    futer_event_add(fep);
+}
+
 void futer_clear(futer_drawable *fdp, futer_window *fwp) {
     xcb_rectangle_t rect = {fdp->position->eff_x, fdp->position->eff_y,
                             fdp->size->width, fdp->size->height};
     FUCHECK(fwp, FUTYPE_WINDOW);
 
+#if 0
     dprintf(D_MISC "clearing %d, %d   %d x %d\n", fdp->position->eff_x,
             fdp->position->eff_y, fdp->size->width, fdp->size->height);
+#endif
 
 #if 1
     xcb_clear_area(fwp->screen->xcb_conn, 0, fwp->win,
@@ -562,7 +626,7 @@ void futer_drawable_init(futer_drawable *fdp,
     fdp->style       = futer_get_default_style();
     fdp->state->draw = FUTER_S_NEED_RECALC;
 
-    fdp->scale       = 0x80;
+    fdp->scale       = FUTER_BASE_SCALE;
 
     if (refresh != NULL)
         fdp->refresh = refresh;
@@ -623,6 +687,7 @@ futer_event *futer_event_new(futer_event_type type) {
     OF_FUTYPE(ret, FUTYPE_EVENT);
 
     ret->type = type;
+    ret->when = millis();
 
     return ret;
 }

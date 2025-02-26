@@ -6,7 +6,7 @@
 
 #define	HERSHEY_INDEX_ITEMS	528
 
-static hershey_index_data hershey_index_txt[528] = {
+static const hershey_index_t hershey_index[528] = {
 	{ 197, "BLANK" },
 	{ 198, "BLANK" },
 	{ 199, "BLANK" },

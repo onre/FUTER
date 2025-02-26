@@ -3,6 +3,7 @@
 #include "../x11.h"
 
 #include "drawinfo.h"
+#include "event.h"
 
 /**
  * 1. create 
@@ -65,7 +66,7 @@ futer_window *futer_window_set_title(futer_window *fwp,
     FUCHECK(title, FUTYPE_STRING);
 
     if (fwp->title)
-        free(fwp->title);
+        futer_string_destroy(fwp->title);
 
     fwp->title = title;
 
@@ -174,6 +175,14 @@ void futer_window_process_event(futer_window *fwp, futer_event *fep) {
     futer_drawable *p;
 
     switch (fep->type) {
+    case FUTER_E_REFRESH_REQUEST:
+        dprintf(D_MISC "recalc by request\n");
+        fep->sender->refresh(fep->sender);
+    case FUTER_E_REDRAW_REQUEST:
+        dprintf(D_MISC "redraw by request\n");
+        futer_draw((futer_drawable **) &fep->sender, 1);
+        futer_flush();
+        break;
     case FUTER_E_BUTTON_PRESS:
         for (int i = 0; i < fwp->nhitboxes; i++) {
             if (in_hitbox(fep->pos, fwp->hitboxes[i])) {
@@ -286,6 +295,8 @@ futer_window *futer_window_map(futer_window *fwp) {
     xcb_map_window(fwp->screen->xcb_conn, fwp->win);
 
     xcb_flush(fwp->screen->xcb_conn);
+
+    futer_events_start();
 
     return fwp;
 }

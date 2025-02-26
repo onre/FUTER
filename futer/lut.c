@@ -31,7 +31,7 @@ futer_uint8_lut_state *futer_uint8_lut_init(uint8_t factor) {
     for (uint8_t i = 0; i < 0xFF; i++) {
         uint32_t a, c;
         a                = (uint32_t) i;
-        c                = a * (uint32_t) b / 0x80;
+        c                = a * (uint32_t) b / FUTER_BASE_SCALE;
         state->values[i] = (uint8_t) c;
     }
 

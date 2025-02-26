@@ -7,10 +7,14 @@
 #include <xcb/xproto.h>
 
 #include "smallstamps.h"
+#include "futypes.h"
+#include "hershey.h"
 
 #define FUTER_INITIAL_CHILDREN                  16
 #define FUTER_INITIAL_WINDOWS                   8
 #define FUTER_STRING_MAX                        1024
+
+#define FUTER_EVSYS_Q_LEN                       1024
 
 #define FUTER_LINE_THIN                         1
 #define FUTER_LINE_MEDIUM                       2
@@ -50,191 +54,6 @@
 #define FUTER_EGA_YELLOW                        0xffff55 /* 0xe */
 #define FUTER_EGA_WHITE                         0xffffff /* 0xf */
 
-
-/**
- * an attempt to keep track of what is what.
- *
- * FU_TYPED has a futype,
- * FU_IDENTIFIABLE has a futype and a futid,
- * FU_DRAWABALE is a widget really,
- *
- */
-typedef enum futer_type {
-    FUTYPE_NONE,
-    FUTYPE_ARC,
-    FUTYPE_BUTTON,
-    FUTYPE_COLORMAP,
-    FUTYPE_DRAWINFO,
-    FUTYPE_EVENT,
-    FUTYPE_HITBOX,
-    FUTYPE_KEYMAP,
-    FUTYPE_LABEL,
-    FUTYPE_MENU,
-    FUTYPE_MENUBAR,
-    FUTYPE_MENUITEM,
-    FUTYPE_OFFSET,
-    FUTYPE_PALETTE,
-    FUTYPE_POLYFILL,
-    FUTYPE_POLYLINE,
-    FUTYPE_POLYRECT,
-    FUTYPE_POSITION,
-    FUTYPE_PRIMITIVES,
-    FUTYPE_SCREEN,
-    FUTYPE_SEGMENT,
-    FUTYPE_SIZE,
-    FUTYPE_STATE,
-    FUTYPE_STRING,
-    FUTYPE_STYLE,
-    FUTYPE_TEXT,
-    FUTYPE_WIDGET_CONFIG,
-    FUTYPE_WINDOW,
-    FUTYPE_WINDOW_CONFIG,
-} futer_type;
-
-#define FUTYPE_STRINGS                                                 \
-    {                                                                  \
-        "None",         "Arc",      "Button",       "Colormap",        \
-        "DrawInfo",     "Event",    "Hitbox",       "Keymap",          \
-        "Label",        "Menu",     "Menubar",      "MenuItem",        \
-        "Offset",       "Palette",  "Polyfill",     "Polyline",        \
-        "Polyrect",     "Position", "Primitives",   "Screen",          \
-        "Segment",      "Size",     "State",        "String",          \
-        "Style",        "Text",     "WidgetConfig", "Window",          \
-        "WindowConfig",                                                \
-    }
-
-#define FU_TYPED futer_type futype
-
-typedef struct futyped {
-    FU_TYPED;
-} futyped;
-
-typedef uint32_t futid_t;
-
-#define FU_IDENTIFIABLE                                                \
-    FU_TYPED;                                                          \
-    futid_t futid
-
-typedef struct futer_generic {
-    FU_IDENTIFIABLE;
-} futer_generic;
-
-typedef struct futer_drawable futer_drawable;
-typedef struct futer_drawinfo futer_drawinfo;
-typedef struct futer_window futer_window;
-typedef struct futer_state futer_state;
-typedef struct futer_style futer_style;
-typedef struct futer_size futer_size;
-typedef struct futer_position futer_position;
-typedef struct futer_point futer_point;
-typedef struct futer_hitbox futer_hitbox;
-
-typedef uint8_t futer_scale_factor;
-
-#define FUTER_DRAWABLE_REFRESH_CALLBACK                                \
-    void (*refresh)(futer_drawable *)
-
-#define FU_DRAWABLE                                                    \
-    FU_IDENTIFIABLE;                                                   \
-    futer_state *state;                                                \
-    futer_style *style;                                                \
-    futer_size *size;                                                  \
-    futer_position *position;                                          \
-    futer_window *window;                                              \
-    futer_drawinfo *_drawinfo;                                         \
-    futer_scale_factor scale;                                          \
-    xcb_gcontext_t pens[16];                                           \
-    FUTER_DRAWABLE_REFRESH_CALLBACK;
-
-
-typedef struct futer_drawable {
-    FU_DRAWABLE;
-} futer_drawable;
-
-#define IS_FU_DRAWABLE(_p)                                             \
-    ((_p)->futype == FUTYPE_LABEL || (_p)->futype == FUTYPE_BUTTON     \
-     || (_p)->futype == FUTYPE_TEXT)
-
-#define OF_FUTYPE(_me, _type)                                          \
-    do {                                                               \
-        _me->futype = _type;                                           \
-    } while (0)
-
-#define ONE_OF_FUTYPE(_me, _type)                                      \
-    do {                                                               \
-        _me->futid  = futid_create();                                  \
-        _me->futype = _type;                                           \
-    } while (0)
-
-#define FUCHECK(_what, _type)                                          \
-    do {                                                               \
-        if (_what == NULL)                                             \
-            NOPE("expected a fubject, got NULL");                      \
-        if (_what->futype != _type)                                    \
-            NOPE("wrong futype");                                      \
-    } while (0)
-
-/**
- * coordinates'n'stuff
- *
- * all primitives have a win and pen,
- * ones with points have the standard issue n/a,
- * rest are a mess
- */
-
-#define FU_PRIMITIVE                                                   \
-    FU_TYPED;                                                          \
-    futer_window *win;                                                 \
-    xcb_gcontext_t *pen
-
-typedef struct futer_primitive {
-    FU_PRIMITIVE;
-} futer_primitive;
-
-#define FU_POINTS                                                      \
-    FU_PRIMITIVE;                                                      \
-    futer_point **points;                                              \
-    size_t npoints;                                                    \
-    size_t apoints;
-
-
-typedef struct futer_points_primitive {
-    FU_POINTS;
-} futer_points_primitive;
-
-typedef struct futer_point {
-    int16_t x;
-    int16_t y;
-} futer_point;
-
-typedef struct futer_polyline {
-    FU_POINTS;
-} futer_polyline;
-
-typedef struct futer_polyfill {
-    FU_POINTS;
-} futer_polyfill;
-
-typedef struct futer_rect {
-    int16_t x;
-    int16_t y;
-    uint16_t width;
-    uint16_t height;
-} futer_rect;
-
-typedef struct futer_polyrect {
-    FU_PRIMITIVE;
-    futer_rect **rects;
-    size_t nrects;
-    size_t arects;
-} futer_polyrect;
-
-typedef struct futer_primitives {
-    FU_TYPED;
-    futer_primitive **primitives;
-    size_t nprimitives;
-    size_t aprimitives;
-} futer_primitives;
 
 /**
  * attempts at dimensions.
@@ -334,12 +153,6 @@ typedef struct futer_keymap {
     uint16_t enter;
 } futer_keymap;
 
-typedef struct futer_string {
-    FU_TYPED;
-    char *bytes;
-    size_t len;
-} futer_string;
-
 typedef enum xorigin {
     FUTER_X_ORIGIN_LEFT,
     FUTER_X_ORIGIN_RIGHT,
@@ -419,12 +232,21 @@ typedef struct futer_state {
     uint8_t enabled;
 } futer_state;
 
+#define EEM(a, b)        eems[((a & 31) << 3) + (b & 7)]
+#define FUTER_BASE_SCALE 0x40
+
 typedef struct futer_style {
     FU_IDENTIFIABLE;
+
     uint8_t button_border_width;
     uint8_t border_width;
     uint8_t padding;
     uint8_t margin;
+
+    uint16_t eems[256];
+
+    futer_font_hershey_superclass *font;
+
     futer_colormap *colormap;
 } futer_style;
 
@@ -449,9 +271,12 @@ typedef enum futer_event_type {
 typedef struct futer_event {
     FU_TYPED;
     futer_event_type type;
+    uint64_t when;
     union {
         futer_position *pos;
+        futer_drawable *sender;
     };
+    void *data;
 } futer_event;
 
 typedef struct futer_hitbox {
@@ -584,6 +409,7 @@ typedef struct futer_widget_config {
     FU_TYPED;
     futer_style *style;
     futer_label *label;
+    futer_font_hershey_superclass *font;
     uint16_t tab_index;
 } futer_widget_config;
 
@@ -617,10 +443,10 @@ void futer_draw(futer_drawable **fdpp, size_t n);
 /* make futer aware of the window */
 void futer_add_window(futer_window *fwp);
 void futer_drawable_check(futer_drawable *fdp);
+void futer_drawable_request_refresh(futer_drawable *fdp);
 
 void futer_recalc_all_windows(void);
 void futer_draw_all_windows(void);
-void futer_repaint_all_windows(void);
 void futer_clear(futer_drawable *fdp, futer_window *fwp);
 futer_palette *futer_palette_init(void);
 void futer_palette_gc_init(futer_palette *palette, futer_window *fwp);
@@ -641,6 +467,9 @@ void futer_flush(void);
 void futer_sync(void);
 
 void futer_quit(int retval);
+
+futer_style *futer_style_new(futer_style *copy_from);
+void futer_style_copy_values(futer_style *dst, futer_style *src);
 
 /**
  * error.c
@@ -668,6 +497,7 @@ void futer_text_recalc(futer_text *ftp);
 void futer_text_refresh(futer_drawable *p);
 void futer_text_set_align(futer_text *ftp, align align);
 void futer_text_set_valign(futer_text *ftp, valign valign);
+void futer_text_set_style(futer_text *ftp, futer_style *fsp);
 
 /**
  * window.c
@@ -709,7 +539,7 @@ void futer_polylines_join(futer_polyline **dst, futer_polyline **src);
  */
 futer_string *futer_string_new(char *);
 futer_string *futer_string_copy(futer_string *);
-void futer_string_stroy(futer_string *);
+void futer_string_destroy(futer_string *);
 
 /**
  * primitives.c
@@ -717,3 +547,4 @@ void futer_string_stroy(futer_string *);
 futer_primitives *futer_primitives_new(size_t n);
 void futer_primitives_add(futer_primitives *fprip, futer_primitive *fp);
 void futer_primitives_clear(futer_primitives *fprip);
+void futer_primitives_destroy(futer_primitives *fprip);

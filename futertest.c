@@ -25,7 +25,7 @@ void quit(futer_generic *p, futer_event *e) { futer_quit(0); }
 
 int main(int argc, char **argv) {
     futer_text *another_message;
-    futer_button *cancer_button, *ok_button;
+    futer_button *cancer_button, *ok_button, *third_button;
     futer_window_config *conf;
 
     conf = calloc(1, sizeof(futer_window_config));
@@ -63,12 +63,21 @@ int main(int argc, char **argv) {
     futer_window_add_child(mywin, (futer_drawable *) cancer_button);
 #endif
 
+    third_button = futer_button_create(NULL);
+    futer_button_set_label(third_button, futer_string_new("?!\"#%"));
+    futer_button_set_size(third_button, futer_size_new(200, 64));
+    futer_button_set_position(
+        third_button, futer_position_new(
+                          0, 0, FUTER_X_ORIGIN_LEFT, FUTER_Y_ORIGIN_TOP,
+                          FUTER_POS_H_CENTER, FUTER_POS_V_BOTTOM));
+
+    futer_window_add_child(mywin, (futer_drawable *) third_button);
     ok_button->click     = biggertext;
     cancer_button->click = quit;
 
     important_message    = futer_text_create(
         "hopeinen kuu luo merelle siltaa, ei tulla koskaan voisi kai tallaista iltaa, odotan turhaan sua armain, kuu kulkee pilven taakse, taas on meri harmain.");
-    important_message->scale = 0x40;
+    important_message->scale = 0x20;
 
     futer_drawable_set_size((futer_drawable *) important_message,
                             futer_size_new(600, 300));
@@ -93,9 +102,8 @@ int main(int argc, char **argv) {
     futer_window_add_child(mywin, (futer_drawable *) another_message);
 
     futer_window_map(mywin);
-    futer_window_set_title(mywin,
-                           futer_string_new("the FUTER you deserve"));
-
+    futer_window_set_title(
+        mywin, futer_string_new("the FUTER test application!"));
 
     if (!mywin->error)
         futer_yield();

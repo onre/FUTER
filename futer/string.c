@@ -2,7 +2,7 @@
 #include "../os.h"
 #include "../x11.h"
 
-void futer_string_stroy(futer_string *fsp) {
+void futer_string_destroy(futer_string *fsp) {
     FUCHECK(fsp, FUTYPE_STRING);
 
     if (fsp->bytes)

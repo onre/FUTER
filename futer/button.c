@@ -102,14 +102,15 @@ void futer_button_recalc(futer_button *fbp) {
 
         labelp  = NULL;
 
-        extents = futer_render_text_hershey_get_extents(
-            fbp->label->text, fbp->scale);
+        extents = futer_render_text_get_extents(
+            fbp->label->text, fbp->style->font, fbp->scale);
 
         dprintf(D_MISC "text extents %d %d \n", extents->width,
                 extents->height);
 
-        labelp = futer_render_text_hershey(
-            fbp->label->text, &fbp->pens[2], fbp->scale,
+        labelp = futer_render_text(
+            fbp->label->text, fbp->style->font, &fbp->pens[2],
+            fbp->scale,
             (fbp->size->width / 2) - (extents->width / 2) + off->xoff,
             (fbp->size->height / 2) + off->yoff);
 
@@ -120,7 +121,8 @@ void futer_button_recalc(futer_button *fbp) {
             futer_drawinfo_add_primitive(fbp->_drawinfo,
                                          labelp->primitives[i]);
 
-        free(labelp);
+        free(extents);
+        futer_primitives_destroy(labelp);
     }
 
     fbp->_drawinfo->flags = FUTER_DRAWINFO_CLEAR;

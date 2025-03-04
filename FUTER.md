@@ -17,14 +17,20 @@ scroll.
 
 force an ui event handler thread. if it comes to that, this thread
 kills the other parts of the app, just like the protagonist in a war
-movie dutifully, but with sorrow in their eye, shooting their
-battlemates after they've lost their minds. wait, that wasn't a movie?
+movie dutifully, but with sadness in their eye, shooting their
+battlemates because he believes this is in the best interests of the
+fatherland. wait, that wasn't a movie?
+
+zero latency is like ideals often are. not achievable, but worth
+pursuing.
 
 bitmap and vector fonts, eye-wateringly crisp rendering.
 
 ```
 -|- this is the FUTER - you can be a part of it, too! -|-
 ```
+
+preliminary roadmap:
 
 	* FUTER - the toolkit
 	* loa - the comprehensive tinkerer's lab application
@@ -33,8 +39,8 @@ bitmap and vector fonts, eye-wateringly crisp rendering.
 FUTER is not inherently dangerous. FUTER is not inherently safe. FUTER
 is what you make of it.
 
-FUTER thinks it's a good idea to always have a sine wave LUT in
-memory. a quarter of a complete cycle will suffice.
+FUTER thinks it's a good idea to always have a sine wave lookup table in
+memory. a quarter of a complete cycle should be enough for everyone.
 
 # FUTER likes
 
@@ -42,6 +48,7 @@ memory. a quarter of a complete cycle will suffice.
 	* bitmaps
 	* vectors
 	* transparency, mostly (see: FUTER does not like)
+	* _forced interoperability_
 	
 # FUTER does not like
 
@@ -53,7 +60,9 @@ memory. a quarter of a complete cycle will suffice.
   
 # FUTER thesis
    
-FUTER considers emacs as its cradle and feels at home in posixy environments.
+FUTER considers emacs its cradle and feels at home in environments
+derived from the past work done at AT&T, UCB and other _innovation
+centres_ of bygone times.
 
 ```
 -&- FUTER - the new old new -&-
@@ -65,6 +74,17 @@ FUTER considers emacs as its cradle and feels at home in posixy environments.
 >=- the -=- FUTER -=- is -=- what -=- you -=- make -=- of -=- it -=<
 ```
 
+# u
+
+u is included to provide a quick way of slapping things
+together. being a stack based language, it can be used as a target for
+a preprocessor which presents it to the User just the way they like
+it. in the end, there are no developers and end users. there are only
+Users.
+
+the aim is to bring RAD back into "rapid application
+development".
+
 # qna (questions never asked)
 
 ## why is it called FUTER?
@@ -74,7 +94,7 @@ exactly the same.
 
 ## should I use it for my project?
 
-probably not. if you do anyway, please do let us know.
+probably not. if you do anyway, let us know.
 
 ## what features it will never support?
 
@@ -129,3 +149,4 @@ everyone seem to have lost their minds. not that we were immune, either.
 
 if nothing else seems to work, fork the project and build your own
 town!
+

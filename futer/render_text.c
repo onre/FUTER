@@ -1,33 +1,54 @@
 #include "futer.h"
-#include "../os.h"
-#include "../x11.h"
+#include "os.h"
+#include "fucros.h"
 #include "hershey.h"
+#include "font.h"
 #include "lut.h"
 
-futer_font_hershey_glyph **
+futer_font_hershey_glyph_t **
 futer_render_text_utf8_to_glyphpp(futer_string *text,
-                                  futer_font_hershey_superclass *font) {
-    futer_font_hershey_glyph **ret;
+                                  futer_font_hershey_t *font) {
+    futer_font_hershey_glyph_t **ret;
     int i;
 
     calloc_and_check(ret, text->len + 1,
-                     sizeof(futer_font_hershey_glyph *));
+                     sizeof(futer_font_hershey_glyph_t *));
 
     for (i = 0; i < text->len - 1; i++) {
-        if (text->bytes[i] >= 0x41 && text->bytes[i] <= 0x5a)
-            /* ABC */
-            ret[i] = font->uc->glyphs[text->bytes[i] - 0x41];
-        else if (text->bytes[i] >= 0x30 && text->bytes[i] <= 0x39)
+        if (text->bytes[i] >= 0x41 && text->bytes[i] <= 0x5a) {
+            if (font->uc) {
+                /* ABC */
+                ret[i] = font->uc->glyphs[text->bytes[i] - 0x41];
+            }
+        } else if (text->bytes[i] >= 0x30 && text->bytes[i] <= 0x39) {
             /* numeral */
-            ret[i] = font->numerals->glyphs[text->bytes[i] - 0x30];
-        else if (text->bytes[i] >= 0x61 && text->bytes[i] <= 0x7a)
+            if (font->numerals) {
+                ret[i] = font->numerals->glyphs[text->bytes[i] - 0x30];
+            }
+        } else if (text->bytes[i] >= 0x61 && text->bytes[i] <= 0x7a) {
             /* abc */
-            ret[i] = font->lc->glyphs[text->bytes[i] - 0x61];
-        else if (text->bytes[i] == 0x20)
-            /* space */
+            if (font->lc) {
+                ret[i] = font->lc->glyphs[text->bytes[i] - 0x61];
+            } else if (font->uc) {
+                ret[i] = font->uc->glyphs[text->bytes[i] - 0x61];
+            }
+        } else if (text->bytes[i] == 0x20) {
             ret[i] = futer_font_hershey_space;
-        else
-            /* todo: some sort of map for dots commas etc */
+        } else if (text->bytes[i] == 0x0a) {
+            ret[i] = futer_font_hershey_newline;
+        } else {
+            const unicode_hershey_map_t *uhmp;
+
+            uhmp = &hershey_special_map[0];
+            while ((*uhmp).c != 0) {
+                if ((*uhmp).c == text->bytes[i])
+                    ret[i] =
+                        futer_font_hershey_glyph_get_by_glyph_index(
+                            (*uhmp).gi);
+                uhmp++;
+            }
+        }
+        if (!ret[i])
             ret[i] = futer_font_hershey_unmapped;
     }
 
@@ -38,38 +59,75 @@ futer_render_text_utf8_to_glyphpp(futer_string *text,
     return ret;
 }
 
+futer_extents *futer_extents_new(void) {
+    futer_extents *ret;
 
-futer_size *
-futer_render_text_get_extents(futer_string *text,
-                              futer_font_hershey_superclass *font,
-                              uint16_t scale) {
-    futer_uint8_lut_state *lut;
-    futer_font_hershey_glyph **glyfpp;
-    futer_size *ret;
+    calloc_and_check(ret, 1, sizeof(futer_extents));
 
-    lut    = (futer_uint8_lut_state *) futer_lut_manager(1, scale);
+    OF_FUTYPE(ret, FUTYPE_EXTENTS);
 
-    glyfpp = futer_render_text_utf8_to_glyphpp(text, font);
+    return ret;
+}
 
-    calloc_and_check(ret, 1, sizeof(futer_size));
+futer_extents *futer_render_text_get_real_extents(
+    futer_string *text, futer_font_hershey_t *font, uint16_t scale) {
+    futer_font_hershey_glyph_t **glyfpp;
+    uint16_t lineleft, lineright, linepos, lineno, linedown;
+    futer_extents *ret;
 
-    ret->width  = 0;
-    ret->height = 0;
+    glyfpp    = futer_render_text_utf8_to_glyphpp(text, font);
 
-    for (int i = 0; i < text->len; i++) {
-        if (!glyfpp[i] || glyfpp[i] == futer_font_hershey_space) {
-            ret->width += HERSHEY_SPACE_WIDTH;
-            continue;
-        }
+    ret       = futer_extents_new();
 
-        ret->width += glyfpp[i]->extent_width;
-        /* TODO: fixme */
-        if (glyfpp[i]->extent_height > ret->height)
-            ret->height = glyfpp[i]->extent_height;
+    lineleft  = 0;
+    lineright = 0;
+    linedown  = 0;
+    lineno    = 0;
+    linepos   = 0;
+
+    if (glyfpp[0]) {
+        ret->left  = glyfpp[0]->left;
+        ret->right = glyfpp[0]->right;
+        ret->up    = glyfpp[0]->up;
+        ret->down  = glyfpp[0]->down;
     }
 
-    ret->width  = ret->width * scale / FUTER_BASE_SCALE;
-    ret->height = ret->height * scale / FUTER_BASE_SCALE;
+    linepos++;
+
+    for (int i = 1; i < text->len; i++) {
+        if (!glyfpp[i] || glyfpp[i] == futer_font_hershey_space) {
+            lineright += HERSHEY_SPACE_WIDTH;
+            continue;
+        } else if (glyfpp[i] == futer_font_hershey_newline) {
+            /* first position of something that's not the first line */
+            linepos = 0;
+            ret->down += font->lineheight;
+            if (lineright > ret->left)
+                ret->left = glyfpp[i]->left;
+        } else if (linepos == 0) {
+            linedown = glyfpp[i]->down;
+            if (glyfpp[i]->left < ret->left)
+                ret->left = glyfpp[i]->left;
+            lineright = glyfpp[i]->right;
+            lineno++;
+        } else {
+            lineright += glyfpp[i]->extent_width;
+
+            if (lineno == 0 && glyfpp[i]->up < ret->up)
+                ret->up = glyfpp[i]->up;
+
+            if (glyfpp[i]->down > linedown)
+                linedown = glyfpp[i]->down;
+        }
+
+        linepos++;
+    }
+    ret->down += linedown;
+
+    ret->up    = ret->up * scale / FUTER_BASE_SCALE;
+    ret->down  = ret->down * scale / FUTER_BASE_SCALE;
+    ret->left  = ret->left * scale / FUTER_BASE_SCALE;
+    ret->right = ret->right * scale / FUTER_BASE_SCALE;
 
     free(glyfpp);
 
@@ -77,26 +135,28 @@ futer_render_text_get_extents(futer_string *text,
 }
 
 futer_primitives *futer_render_text(futer_string *text,
-                                    futer_font_hershey_superclass *font,
+                                    futer_font_hershey_t *font,
                                     xcb_gcontext_t *pen, uint16_t scale,
                                     int16_t x, int16_t y) {
     futer_uint8_lut_state *lut;
-    futer_font_hershey_glyph **glyfpp;
+    futer_font_hershey_glyph_t **glyfpp;
     futer_primitives *ret;
     futer_polyline *plp;
     size_t polylinecount;
-    int16_t xoff;
+    int16_t xoff, yoff;
 
-    lut    = (futer_uint8_lut_state *) futer_lut_manager(1, scale);
+    lut    = (futer_uint8_lut_state *) futer_lut_manager(1, scale,
+                                                         FUTER_LUT_LIN);
 
     glyfpp = futer_render_text_utf8_to_glyphpp(text, font);
 
     xoff   = 0;
+    yoff   = 0;
     polylinecount = 0;
 
     for (int i = 0; i < text->len; i++)
         if (glyfpp[i])
-            polylinecount += glyfpp[i]->npolylines;
+            polylinecount += glyfpp[i]->meta->npolylines;
 
     ret = futer_primitives_new(polylinecount);
 
@@ -104,45 +164,41 @@ futer_primitives *futer_render_text(futer_string *text,
         if (!glyfpp[i]) {
             dprintf(D_WTF "null glyph for %c (0x%02x)!\n",
                     text->bytes[i], text->bytes[i]);
-            continue;
-        }
-
-        if (glyfpp[i] == futer_font_hershey_unmapped) {
+        } else if (glyfpp[i] == futer_font_hershey_unmapped) {
             if (isprint(text->bytes[i]))
                 dprintf(D_PLZ "unmapped character %c (%d)\n",
                         text->bytes[i], text->bytes[i]);
             else
                 dprintf(D_PLZ "unmapped non-printable character (%d)\n",
                         text->bytes[i]);
-            continue;
-        }
-
-        if (glyfpp[i] == futer_font_hershey_space) {
+        } else if (glyfpp[i] == futer_font_hershey_newline) {
+            yoff += font->lineheight;
+            xoff = 0;
+        } else if (glyfpp[i] == futer_font_hershey_space) {
             xoff += LUT8(lut, font->em / 2);
-            continue;
-        }
-        xoff -= LUT8(lut, glyfpp[i]->left);
-        for (int j = 0; j < glyfpp[i]->npolylines; j++) {
-#if GLYFDEBUG
-            dprintf(D_WTF "glyph for letter %c, polyline #%d\n",
-                    text->bytes[i], j);
-#endif
-            plp = futer_polyline_new(glyfpp[i]->polylines[j]->npoints);
-            plp->pen = pen;
+        } else {
+            xoff -= LUT8(lut, glyfpp[i]->left);
+            for (int j = 0; j < glyfpp[i]->meta->npolylines; j++) {
+                plp = futer_polyline_new(
+                    glyfpp[i]->meta->polylines[j]->npoints);
+                plp->pen = pen;
 
-            for (int k = 0; k < glyfpp[i]->polylines[j]->npoints; k++) {
-                int16_t lx, ly;
+                for (int k = 0;
+                     k < glyfpp[i]->meta->polylines[j]->npoints; k++) {
+                    int16_t lx, ly;
 
-                lx = LUT8(lut, glyfpp[i]->polylines[j]->points[k]->x);
-                ly = LUT8(lut, glyfpp[i]->polylines[j]->points[k]->y);
+                    lx = LUT8(
+                        lut,
+                        glyfpp[i]->meta->polylines[j]->points[k]->x);
+                    ly = LUT8(
+                        lut,
+                        glyfpp[i]->meta->polylines[j]->points[k]->y);
 
-                futer_polyline_add_point(plp, lx + x + xoff, ly + y);
-#if GLYFDEBUG
-                dprintf(D_PLZ "glyph polyline point --> %d, %d\n",
-                        lx + x + xoff, ly + y);
-#endif
+                    futer_polyline_add_point(plp, lx + x + xoff,
+                                             ly + y + yoff);
+                }
+                futer_primitives_add(ret, (futer_primitive *) plp);
             }
-            futer_primitives_add(ret, (futer_primitive *) plp);
         }
         xoff += LUT8(lut, glyfpp[i]->right);
     }

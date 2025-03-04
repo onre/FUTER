@@ -1,6 +1,5 @@
-#pragma "once"
+#pragma once
 
-#include "flucky-luke.h"
 #include "ubject.h"
 
 #define U                "['ju:]"
@@ -20,10 +19,24 @@
 
 typedef struct u_repl_state {
     char *history_file;
-    int verbose;
+    enum verbosity {
+	U_V_TERSE,
+	U_V_VERBOSE
+    } verbose;
+    enum mode {
+	U_M_REPL,
+	U_M_FILE,
+    } mode;
+    enum interp {
+	U_I_EXECUTE,
+	U_I_GATHER,
+    } interp;
 } u_repl_state;
 
-void u_init(void);
+int u_init(int argc, char **argv);
+void u_process_file(char *path, ...);
+char *u_read_line(void);
+void u_process_line(void);
 void u_repl(void);
 
 extern uhast *god;
@@ -39,14 +52,19 @@ ubject *u_beginlist(void);
 ubject *u_endlist(void);
 ubject *u_hexfmt(void);
 ubject *u_decfmt(void);
+ubject *u_binfmt(void);
 
 extern u_repl_state u_state;
 
 ubject *u_stats(void);
 ubject *u_verbose(void);
 
+void stakrip(void);
 ubject *stakpop(void);
 ubject *stakpush(ubject *u);
+
+void ubj_uarg(ubject *up, uint8_t ui);
+void ubj_deuarg(ubject *up, uint8_t ui);
 
 int nstak(void);
 void uidentify(ubject *u);

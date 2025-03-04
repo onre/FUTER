@@ -3,18 +3,15 @@
 #include "futer.h"
 #include "futypes.h"
 
-extern futer_event **futer_event_q;
-
-typedef enum {
-    FUTER_EVSYS_NONE,
-    FUTER_EVSYS_INITIALIZED,
-    FUTER_EVSYS_READY,
-    FUTER_EVSYS_FULL
-} futer_event_state_t;
-
+futer_event *futer_event_new(futer_event_type type);
+futer_event *futer_event_copy(futer_event *srcfep);
 void futer_event_init(size_t qlen);
-void futer_event_add(futer_event *e);
+void futer_event_add(futer_event *e, void *origin);
 futer_event *futer_event_get(void);
-void futer_events_process(void);
 void futer_events_start(void);
 void futer_events_stop(void);
+void futer_event_destroy(futer_event *fep);
+
+int futer_event_process(void);
+void futer_event_thread_init(void);
+void *futer_event_thread_run(void *arg);

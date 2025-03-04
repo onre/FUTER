@@ -1,124 +1,234 @@
 #include "futer.h"
-#include "../flucky-luke.h"
+#include "fucros.h"
 #include "futypes.h"
 #include "event.h"
+#include "os.h"
+#include "smallstamps.h"
 
-futer_event **futer_event_q;
+/**
+ * the semantic(s): the event ORIGIN is either requesting the TARGET
+ * to do something or letting TARGET know of something that might
+ * affect it.
+ *
+ * thus, a drawable requests the futer_window for a redraw - it's implied
+ * that the drawable wants itself to be redrawn, not that the futer_window
+ * should redraw itself.
+ *
+ * ...so, in case of server events, the window could ask FUTER to
+ * redraw itself? given the void-pointerness of things, FUTER could be
+ * the ->surface element of all top-level drawables (futer_windows and
+ * the like)
+ *
+ */
 
-static futer_event **futer_event_q_w, **futer_event_q_r,
-    *futer_event_q_head, *futer_event_q_tail;
-static size_t futer_event_q_len;
-static futer_event_state_t futer_evsys_state;
+void futer_event_thread_init(void) {
+    futer_thread_create(FUTER_THREAD_FUEVENT, futer,
+                        futer_event_thread_run,
+                        "i'm a robot, beep, boop -[8)][==]");
+}
+
+void *futer_event_thread_run(void *arg) {
+    futer_thread_t *me;
+
+    me = (futer_thread_t *) arg;
+
+    futer_thread_runner_init(me);
+
+    dprintf(D_EV "run, ${EVENT_RUNNER}, run\n");
+
+#ifdef _GNU_SOURCE
+    pthread_setname_np(me->thread_id, "3v3n7runn3r");
+#endif
+
+    do {
+        futer_lifecycle_phase_enum lcp;
+
+        FUTER_GET_LCP(lcp);
+
+        if (lcp >= FUTER_GS_XCB_CONNECTED)
+            break;
+
+        usleep((1000 / FUTER_HZ) * 1000);
+    } while (1);
+
+    while (1) {
+        futer_flush();
+        if (!futer_event_process())
+            usleep((1000 / FUTER_HZ) * 1000);
+    }
+}
+
+void futer_event_destroy(futer_event *fep) {
+    if (fep->position)
+        free(fep->position);
+    if (fep->data)
+        free(fep->data);
+    free(fep);
+}
+
+futer_event *futer_event_copy(futer_event *srcfep) {
+    futer_event *fep;
+
+    calloc_and_check(fep, 1, sizeof(futer_event));
+    OF_FUTYPE(fep, FUTYPE_EVENT);
+
+    fep->type   = srcfep->type;
+    fep->target = srcfep->target;
+    fep->when   = millis();
+
+    if (srcfep->position)
+        fep->position = futer_position_copy(srcfep->position);
+
+    if (srcfep->datalen) {
+        fep->datalen = srcfep->datalen;
+
+        calloc_and_check(fep->data, 1, fep->datalen);
+        memcpy(fep->data, srcfep->data, fep->datalen);
+    }
+
+    return fep;
+}
+
+futer_event *futer_event_new(futer_event_type type) {
+    futer_event *fep;
+
+    calloc_and_check(fep, 1, sizeof(futer_event));
+    OF_FUTYPE(fep, FUTYPE_EVENT);
+
+    fep->type = type;
+    fep->when = millis();
+
+    return fep;
+}
 
 void futer_event_init(size_t qlen) {
-    futer_event_q_len = qlen;
+    if (!futer)
+        NOPE("go away");
 
-    calloc_and_check(futer_event_q, futer_event_q_len,
+    if (futer->event_system_state)
+        NOPE("attempting to reinitialize event system");
+
+    futer->event_q_len = qlen;
+
+    calloc_and_check(futer->event_q, futer->event_q_len,
                      sizeof(futer_event *));
 
-    futer_event_q_head = futer_event_q[0];
-    futer_event_q_tail = futer_event_q[futer_event_q_len - 1];
+    futer->event_q_head       = &futer->event_q[0];
+    futer->event_q_tail       = &futer->event_q[futer->event_q_len - 1];
 
-    futer_event_q_w    = &futer_event_q_head;
-    futer_event_q_r    = &futer_event_q_head;
+    futer->event_q_w          = futer->event_q_head;
+    futer->event_q_r          = futer->event_q_head;
 
-    futer_evsys_state  = FUTER_EVSYS_INITIALIZED;
+    futer->event_system_state = FUTER_EVSYS_INITIALIZED;
+
+    futer_event_thread_init();
 }
 
 void futer_events_start(void) {
-    if (futer_evsys_state == FUTER_EVSYS_INITIALIZED)
-        futer_evsys_state = FUTER_EVSYS_READY;
+    if (futer->event_system_state == FUTER_EVSYS_INITIALIZED)
+        futer->event_system_state = FUTER_EVSYS_READY;
 }
 
 void futer_events_stop(void) {
-    if (futer_evsys_state >= FUTER_EVSYS_READY)
-        futer_evsys_state = FUTER_EVSYS_INITIALIZED;
+    if (futer->event_system_state >= FUTER_EVSYS_READY)
+        futer->event_system_state = FUTER_EVSYS_INITIALIZED;
 }
 
-void futer_event_add(futer_event *e) {
+void futer_event_add(futer_event *e, void *origin) {
     FUCHECK(e, FUTYPE_EVENT);
 
-    if (futer_evsys_state == FUTER_EVSYS_FULL) {
+    if (futer->event_system_state == FUTER_EVSYS_FULL) {
         eprintf("-- event queue full!\n");
         return;
     }
-    if (futer_evsys_state < FUTER_EVSYS_READY) {
+
+    if (futer->event_system_state < FUTER_EVSYS_READY) {
         free(e);
         return;
     }
 
-    *futer_event_q_w = e;
+    /*    mtx_lock(&futer->mtx.eventq); */
 
-    if (futer_event_q_w == &futer_event_q_tail) {
-        if (futer_event_q_r == &futer_event_q_head) {
+    e->origin         = origin;
+
+    *futer->event_q_w = e;
+
+    if (futer->event_q_w == futer->event_q_tail) {
+        if (futer->event_q_r == futer->event_q_head) {
             eprintf("-- event queue full\n");
-            futer_evsys_state = FUTER_EVSYS_FULL;
+            futer->event_system_state = FUTER_EVSYS_FULL;
         } else {
-            futer_event_q_w = &futer_event_q_head;
+            futer->event_q_w = futer->event_q_head;
         }
     } else {
-        if (futer_event_q_w + 1 == futer_event_q_r) {
+        if (futer->event_q_w + 1 == futer->event_q_r) {
             eprintf("-- event queue full\n");
-            futer_evsys_state = FUTER_EVSYS_FULL;
+            futer->event_system_state = FUTER_EVSYS_FULL;
         } else {
-            futer_event_q_w++;
+            futer->event_q_w++;
         }
     }
+    /*     mtx_unlock(&futer->mtx.eventq);*/
 }
 
 futer_event *futer_event_get(void) {
     futer_event *ret;
 
-    if (futer_evsys_state < FUTER_EVSYS_READY) {
+    if (futer->event_system_state < FUTER_EVSYS_READY) {
         return NULL;
     }
 
-    if (futer_event_q_r == futer_event_q_w)
+    if (futer->event_q_r == futer->event_q_w)
         return NULL;
 
-    ret = *futer_event_q_r;
+    ret = *futer->event_q_r;
 
-    if (futer_event_q_r == &futer_event_q_tail)
-        futer_event_q_r = &futer_event_q_head;
+    if (futer->event_q_r == futer->event_q_tail)
+        futer->event_q_r = futer->event_q_head;
     else
-        futer_event_q_r++;
+        futer->event_q_r++;
 
-    if (futer_evsys_state == FUTER_EVSYS_FULL)
-        futer_evsys_state = FUTER_EVSYS_READY;
+    if (futer->event_system_state == FUTER_EVSYS_FULL)
+        futer->event_system_state = FUTER_EVSYS_READY;
 
     return ret;
 }
 
-void futer_events_process(void) {
-    futer_event *e;
-    futer_window *fwp;
-    int cnt;
+int futer_event_process(void) {
+    futer_event *fep;
 
-    if (futer_evsys_state < FUTER_EVSYS_READY) {
-        return;
+    if (futer->event_system_state < FUTER_EVSYS_READY) {
+        return 0;
     }
 
-    cnt = 0;
+    fep = futer_event_get();
 
-    while ((e = futer_event_get())) {
-        switch (e->type) {
+    if (fep) {
+        futer_drawable *fdp;
+        char *estr = FUPRINT(fep);
+
+        dprintf(D_WHITE D_EV "%s\n" D_NO, estr);
+        free(estr);
+
+        switch (fep->type) {
         case FUTER_E_REFRESH_REQUEST:
         case FUTER_E_REDRAW_REQUEST:
-            futer_window_process_event(e->sender->window, e);
-            break;
+        case FUTER_E_MAPPED:
+        case FUTER_E_RESIZED:
+        case FUTER_E_EXPOSED:
         case FUTER_E_BUTTON_PRESS:
         case FUTER_E_BUTTON_RELEASE:
-            fwp = (futer_window *) e->data;
-            futer_window_process_event(fwp, e);
-            free(e->pos);
+            fdp = (futer_drawable *) fep->target;
+            if (fdp->process_event)
+                fdp->process_event(fdp, fep);
             break;
         default:
+            dprintf(D_LOL "lol no idea what is event type %d\n",
+                    fep->type);
             break;
         }
-        free(e);
-        cnt++;
-    }
-
-    if (cnt)
-        dprintf(D_FUTER "processed %d events\n", cnt);
+        INCSTAT(events);
+        return 1;
+    } else
+        return 0;
 }

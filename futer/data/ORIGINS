@@ -5,3 +5,10 @@ hersheyunicodemap.csv
 These are from: https://github.com/reinholtz/hershey-fonts-with-unicode
 License unknown, MIT?
 
+colors-unsorted.txt
+colors-sorted.txt
+
+From: https://robotmoon.com/256-colors/#table-of-color-codes
+
+Copy + paste + vi.
+

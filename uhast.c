@@ -1,6 +1,5 @@
-#include "flucky-luke.h"
+#include "u_macros.h"
 #include "uhast.h"
-#include "mem.h"
 
 static unteger uherr;
 
@@ -50,7 +49,7 @@ uhastkey uhast_hash(char *keyp) {
 
 uhastent *uhast_get(uhast *uhastp, char *keyp) {
     uhastkey key;
-    unteger ret, index;
+    unteger index;
 
     if (!keyp || !strlen(keyp)) {
         uherr = UHAST_BAD_KEY;
@@ -72,16 +71,12 @@ uhastent *uhast_get(uhast *uhastp, char *keyp) {
 }
 
 uhastent *uhast_unset(uhast *uhastp, char *keyp) {
-    unteger ret;
     uhastkey key;
-    uhastent *entp;
 
     if (!keyp || !strlen(keyp)) {
         uherr = UHAST_BAD_KEY;
         return NULL;
     }
-
-    entp = NULL;
 
     key  = uhast_hash(keyp);
 
@@ -166,8 +161,7 @@ void uhast_rekey(uhast *uhastp) {
 }
 
 unteger uhast_set(uhast *uhastp, char *keyp, void *data, size_t len) {
-    uhastent *uhastentp, *where;
-    unteger ret;
+    uhastent *uhastentp;
     uhastkey key;
 
     if (!keyp || !strlen(keyp))

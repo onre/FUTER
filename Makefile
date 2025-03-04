@@ -1,67 +1,102 @@
-TARGET_EXEC	:= u
+TARGET_EXEC	:= hersheybrowse
 
-CC		:= gcc -g
-TARGET_LDFLAGS	:= -lreadline -lhistory
-XCB_LDFLAGS	:= $(shell pkg-config --libs xcb xcb-aux)
+CC		:= gcc
+TARGET_LDFLAGS	:= -lreadline -lhistory -lpthread
+XCB_LDFLAGS	:= $(shell pkg-config --libs xcb xcb-aux xcb-image)
 XCB_CFLAGS	:= $(shell pkg-config --cflags xcb)
-CFLAGS		:= -std=c23 -D_DEFAULT_SOURCE $(XCB_CFLAGS)
+LDFLAGS		:= 
+CFLAGS		:= -g -Wall -std=c23 -DDEBUG -D_GNU_SOURCE -D_DEFAULT_SOURCE -I. $(XCB_CFLAGS)
 
-SRCS		:= hpgl.c main.c mem.c serial.c scaler.c ubject.c u.c uhast.c x11.c $(wildcard utterance/*.c)
-HEADERS		:= $(wildcard *.h) $(wildcard utterance/*.h) uvers.h
+# SRCS		:= hpgl.c main.c mem.c serial.c scaler.c x11.c $(TARGET_EXEC).c
+
+SRCS		:= $(TARGET_EXEC).c
+
+HEADERS		:= mem.h scaler.h serial.h x11.h hpgl.h macros.h flucky-luke.h os.h
 OBJS		:= $(SRCS:.c=.o)
 
-UHASTER_OBJS	:= uhaster.o uhast.o mem.o
 HERSHEY_OBJS	:= hershey.o x11.o scaler.o
 
-FUTER_SRCS	:= $(wildcard futer/*.c)
-FUTER_HEADERS	:= $(wildcard futer/*.h)
-FUTER_OBJS	:= $(FUTER_SRCS:.c=.o)
+SANITIZER_CFLAGS	:= -fsanitize=address,undefined 
+SANITIZER_LDFLAGS	:= -fsanitize=address,undefined 
 
-UTIL_DIR	:= futer/util
+# because u can!
 
-HERSHEY_DATA_DIR	:= futer/data
+U_EXEC			:= u
+U_LDFLAGS		:= -lreadline -lhistory
+U_SRCS			:= u.c uhast.c ubject.c u_main.c $(wildcard utterance/*.c)
+U_OBJS			:= $(U_SRCS:.c=.o)
+U_HEADERS		:= u.h uhast.h ubject.h ustat.h utype.h uvers.h $(wildcard utterance/*.h)
+U_TESTS			:= $(wildcard utest/*.u)
+
+# uhaster is the u has table test binary
+
+UHASTER_OBJS	:= uhaster.o uhast.o mem.o
+
+# u out
+
+# THIS IS THE FUTER
+
+FUTER			:= libfuter.a
+
+FUTER_SRCS		:= $(wildcard futer/*.c)
+FUTER_HEADERS		:= $(wildcard futer/*.h)
+FUTER_OBJS		:= $(FUTER_SRCS:.c=.o)
+
+FUTER_DATA_DIR		:= futer/data
+FUTER_DEMO_DIR		:= futer/demos
+FUTER_DEMO_CFLAGS	:= -I.
+
+FUTILITY_DIR		:= futer/util
+
+LIBFUTER_SONAME		:= libfuter.so.0
+LIBFUTER_LDFLAGS	:= -shared -Wl,-soname,$(LIBFUTER_SONAME)
+
+COLORS_TO_H_EXEC	:= colorstoheader
+COLORS_TO_H_SRCS	:= $(FUTILITY_DIR)/$(COLORS_TO_H_EXEC).c
+COLORS_TO_H_OBJS	:= $(COLORS_TO_H_SRCS:.c=.o)
+COLORS_TO_H		:= $(FUTILITY_DIR)/$(COLORS_TO_H_EXEC)
 
 # converts hershey character index into a header
 
 ITH_EXEC		:= indextoheader
-ITH_OBJS		:= $(UTIL_DIR)/$(ITH_EXEC).o
-ITH			:= $(UTIL_DIR)/$(ITH_EXEC)
+ITH_OBJS		:= $(FUTILITY_DIR)/$(ITH_EXEC).o
+ITH			:= $(FUTILITY_DIR)/$(ITH_EXEC)
 HERSHEY_INDEX_H		:= futer/hershey_index.h
-HEADERS			:= $(HEADERS) $(HERSHEY_INDEX_H)
+HERSHEY_HEADERS		:= $(HERSHEY_HEADERS) $(HERSHEY_INDEX_H)
 
 # same for hershey-to-unicode map 
 
 UMTH_EXEC		:= unicodemaptoheader
-UMTH_OBJS		:= $(UTIL_DIR)/$(UMTH_EXEC).o
-UMTH			:= $(UTIL_DIR)/$(UMTH_EXEC)
+UMTH_OBJS		:= $(FUTILITY_DIR)/$(UMTH_EXEC).o
+UMTH			:= $(FUTILITY_DIR)/$(UMTH_EXEC)
 HERSHEY_UCMAP_H		:= futer/hershey_unicode_map.h
-HEADERS			:= $(HEADERS) $(HERSHEY_UCMAP_H)
+HERSHEY_HEADERS		:= $(HERSHEY_HEADERS) $(HERSHEY_UCMAP_H)
 
 # same for hershey glyph class catalog 
 
 CTH_EXEC		:= classestoheader
-CTH_OBJS		:= $(UTIL_DIR)/$(CTH_EXEC).o
-CTH			:= $(UTIL_DIR)/$(CTH_EXEC)
+CTH_OBJS		:= $(FUTILITY_DIR)/$(CTH_EXEC).o
+CTH			:= $(FUTILITY_DIR)/$(CTH_EXEC)
 HERSHEY_CLASS_H		:= futer/hershey_classes.h
-HEADERS			:= $(HEADERS) $(HERSHEY_CLASS_H)
+HERSHEY_HEADERS		:= $(HERSHEY_HEADERS) $(HERSHEY_CLASS_H)
 
 # test and utility targets
 
-OTHER_TARGETS		:= uhaster hersheytest futertest hersheyinfo
+OTHER_TARGETS		:= uhaster hersheytest hersheybrowse
 
 # no variable assignments further down, please...
 
 .PHONY:		uvers.h clean wc compile_commands.json
 
-all:		$(TARGET_EXEC) futertest
+all:		$(TARGET_EXEC) FUTER $(U_EXEC)
 
-futer/hershey.o: $(HEADERS)
+# u could
 
-libfuter.a:	$(FUTER_OBJS) $(FUTER_HEADERS)
-		ar rcs $@ $(FUTER_OBJS)
+$(U_EXEC):	$(U_OBJS)
+		$(CC) $(U_OBJS) -o $@ $(U_LDFLAGS)
 
-futertest:	libfuter.a futertest.o $(HEADERS)
-		$(CC) futertest.o libfuter.a $(XCB_LDFLAGS) $(LDFLAGS) -o $@
+utest:		$(U_EXEC) $(U_TESTS)
+		utest/run
 
 u.o:		uvers.h
 
@@ -73,6 +108,51 @@ uvers.h:
 uhaster:	$(UHASTER_OBJS)
 		$(CC) $(UHASTER_OBJS) -o $@
 
+
+# FUTER from here on
+
+FUTER:		futer
+futer:		libfuter.a
+
+futer/xcb.o:		futer/rgbpalette.h
+futer/hershey.o:	$(HERSHEY_HEADERS)
+futer/print.o:		futer/print.c
+			$(CC) $(CFLAGS) -D_FUTER_FUTYPE_MAPS=1 -c -o $@ $<
+futer/colorpicker.o:	futer/colorpicker.c
+			$(CC) $(CFLAGS) -D_FUTER_PIXEL_MACROS=1 -c -o $@ $<
+
+libfuter.a:	$(FUTER_OBJS) $(FUTER_HEADERS)
+		ar rcs $@ $(FUTER_OBJS)
+
+futer/rgbpalette.h:	$(COLORS_TO_H)
+		$(COLORS_TO_H) < $(FUTER_DATA_DIR)/colors.txt > $@
+
+$(FUTER_DEMO_DIR)/colorpicker:		$(FUTER_DEMO_DIR)/colorpicker.o libfuter.a
+		$(CC) $(FUTER_DEMO_DIR)/colorpicker.o libfuter.a \
+		$(XCB_LDFLAGS) $(TARGET_LDFLAGS) $(LDFLAGS) -o $@
+
+#gcc -shared -Wl,-soname,your_soname \
+#    -o library_name file_list library_list
+libfuter.so:	$(FUTER_OBJS) $(FUTER_HEADERS)
+		$(CC) $(LIBFUTER_LDFLAGS) -o $@ $(FUTER_OBJS) $(XCB_LDFLAGS)
+
+# todo: cleanup
+
+$(TARGET_EXEC):	$(OBJS) $(HEADERS) libfuter.a $(FUTER_HEADERS)
+		$(CC) $(OBJS) libfuter.a \
+		$(XCB_LDFLAGS) $(TARGET_LDFLAGS) $(LDFLAGS) -o $@
+
+kerningclub:	libfuter.a kerningclub.o
+		$(CC) kerningclub.o libfuter.a \
+		$(XCB_LDFLAGS) $(TARGET_LDFLAGS) $(LDFLAGS) \
+		-o $@
+
+test:		libfuter.a test.o $(HEADERS)
+		$(CC) test.o libfuter.a $(XCB_LDFLAGS) $(LDFLAGS) -o $@
+
+futertest:	libfuter.a futertest.o $(HEADERS)
+		$(CC) futertest.o libfuter.a $(XCB_LDFLAGS) $(LDFLAGS) -o $@
+
 hersheytest:	$(HERSHEY_OBJS) hersheytest.o
 		$(CC) $(HERSHEY_OBJS) hersheytest.o \
 		$(XCB_LDFLAGS) $(LDFLAGS) -o $@
@@ -81,41 +161,38 @@ hersheyinfo:	$(HERSHEY_OBJS) hersheyinfo.o
 		$(CC) $(HERSHEY_OBJS) hersheyinfo.o \
 		$(LDFLAGS) -o $@
 
-$(TARGET_EXEC):		$(OBJS) $(HEADERS) uvers.h
-		$(CC) $(OBJS) $(XCB_LDFLAGS) $(TARGET_LDFLAGS) $(LDFLAGS) \
-		-o $@
-
-hersheybrowse:	libfuter.a hersheybrowse.o
-		$(CC) hersheybrowse.o libfuter.a \
-		$(XCB_LDFLAGS) $(TARGET_LDFLAGS) $(LDFLAGS) \
-		-o $@
-
 # utilities for generating headers
 
-$(CTH):			$(CTH_OBJS)
+$(COLORS_TO_H):		$(COLORS_TO_H_OBJS)
+			$(CC) $(COLORS_TO_H_OBJS) $(LDFLAGS) -o $@
+
+$(CTH):			$(CTH_OBJS) futer/hershey_maps.h
 			$(CC) $(CTH_OBJS) $(LDFLAGS) -o $@
 
 $(HERSHEY_CLASS_H):	$(CTH)
 			$(CTH) < \
-			$(HERSHEY_DATA_DIR)/hersheyclasses.txt > $@
+			$(FUTER_DATA_DIR)/hersheyclasses.txt > $@
 
 $(ITH):			$(ITH_OBJS)
 			$(CC) $(ITH_OBJS) $(LDFLAGS) -o $@
 
 $(HERSHEY_INDEX_H):	$(ITH)
 			$(ITH) < \
-			$(HERSHEY_DATA_DIR)/hersheyindex.txt > $@
+			$(FUTER_DATA_DIR)/hersheyindex.txt > $@
 
 $(UMTH):		$(UMTH_OBJS)
 			$(CC) $(UMTH_OBJS) $(LDFLAGS) -o $@
 
 $(HERSHEY_UCMAP_H):	$(UMTH)
 			$(UMTH) < \
-			$(HERSHEY_DATA_DIR)/hersheyunicodemap.csv > $@
+			$(FUTER_DATA_DIR)/hersheyunicodemap.csv > $@
 
 # housekeeping targets
 
 compile_commands.json:	clean
+			@echo \>\> Checking compiledb command location...
+			_T=$$(which compiledb) ; test -n "$${_T}" \
+			|| exit 254
 			compiledb make all
 
 wc:
@@ -123,8 +200,11 @@ wc:
 			-or -name \*.h -print)
 
 clean:
-	rm -f *.o futer/*.o utterances/*.o libfuter.a core core.* \
+	rm -f *.o futer/*.o libfuter.a core core.* \
+	$(U_EXEC) $(U_OBJS) \
 	$(OTHER_TARGETS) $(TARGET_EXEC) \
 	$(ITH_OBJS)		$(CTH_OBJS)		$(UMTH_OBJS) \
 	$(ITH)			$(CTH)			$(UMTH) \
+	$(COLORS_TO_H)		$(COLORS_TO_H_OBJS)	hersheybrowse \
 	$(HERSHEY_CLASS_H)	$(HERSHEY_INDEX_H)	$(HERSHEY_UCMAP_H)
+

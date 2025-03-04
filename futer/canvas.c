@@ -1,0 +1,105 @@
+#include "futer.h"
+#include "futypes.h"
+#include "fucros.h"
+#include "event.h"
+#include "xcb.h"
+
+void futer_canvas_recalc(void *p) {
+    futer_canvas *canvasp;
+    futer_window *fwp;
+    futer_event *fep;
+
+    _p_to_canvasp;
+
+    futer_layout_drawables_on_drawable(canvasp, canvasp->children,
+                                       canvasp->nchildren);
+
+    fwp = futer_find_window(canvasp);
+
+    for (int i = 0; i < canvasp->nchildren; i++) {
+        canvasp->children[i]->state->draw = FUTER_S_NEED_RECALC;
+
+        fep         = futer_event_new(FUTER_E_REFRESH_REQUEST);
+        fep->target = p;
+        futer_event_add(fep, futer);
+
+        if (fwp
+            && canvasp->children[i]->traits & FUTER_TRAIT_WANT_HITBOX)
+            futer_window_update_hitbox(fwp, canvasp->children[i]);
+    }
+
+    canvasp->state->draw |= FUTER_S_NEED_REDRAW;
+    canvasp->state->draw &= ~FUTER_S_NEED_RECALC;
+}
+
+void futer_canvas_draw(void *p) {
+    futer_canvas *canvasp;
+
+    _p_to_canvasp;
+
+    futer_clear_xcb_drawable_by_size(
+        canvasp->size, canvasp->xcb_drawable,
+        futer_gimme_pen(FUTER_COLPURP_BG, canvasp)[1]);
+
+    for (int i = 0; i < canvasp->nchildren; i++) {
+        canvasp->children[i]->redraw(canvasp->children[i]);
+        futer_copy_area(
+            canvasp->xcb_drawable, canvasp->children[i]->xcb_drawable,
+            canvasp->children[i]->position, futer->zero_position,
+            canvasp->children[i]->size, USE_EFF_XY, USE_ABS_XY);
+    }
+
+    futer_drawable_draw(p);
+}
+
+futer_canvas *futer_canvas_create(futer_size_t *fszp,
+                                  futer_position_t *fpp) {
+    futer_canvas *canvasp;
+
+    calloc_and_check(canvasp, 1, sizeof(futer_canvas));
+
+    ONE_OF_FUTYPE(canvasp, FUTYPE_CANVAS);
+
+    futer_drawable_init((futer_drawable *) canvasp,
+                        futer_drawable_refresh, futer_canvas_recalc,
+                        futer_canvas_draw);
+
+    canvasp->set_size(canvasp, fszp);
+    canvasp->set_position(canvasp, fpp);
+
+    canvasp->traits = FUTER_TRAIT_WANT_FRAME | FUTER_TRAIT_PARENT;
+
+    canvasp->set_canvas_size = futer_canvas_set_canvas_size;
+
+    return canvasp;
+}
+
+void futer_canvas_add_child(futer_canvas *canvasp, void *p) {
+    futer_drawable *fdp;
+
+    FUCHECK(canvasp, FUTYPE_CANVAS);
+
+    _p_to_fdp;
+
+    if (canvasp->achildren == canvasp->nchildren)
+        reallocarray_and_check(canvasp->children,
+                               (canvasp->achildren *= 2),
+                               sizeof(futer_drawable *));
+
+    futer_drawable_check(fdp);
+
+    canvasp->children[canvasp->nchildren] = fdp;
+    fdp->surface                          = (futer_drawable *) canvasp;
+
+    fdp->set_style(fdp, canvasp->style);
+
+    canvasp->nchildren++;
+}
+
+void futer_canvas_set_canvas_size(futer_canvas *canvasp,
+                                  futer_size_t *fszp) {
+    FUCHECK(canvasp, FUTYPE_CANVAS);
+    FUCHECK(fszp, FUTYPE_SIZE);
+
+    canvasp->canvas_size = fszp;
+}

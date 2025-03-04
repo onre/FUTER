@@ -4,7 +4,7 @@
 
 futer_window *mywin;
 static futer_text *important_message;
-
+#if 0
 void biggertext(futer_generic *p, futer_event *e) {
     futer_button *fbp;
 
@@ -105,8 +105,9 @@ int main(int argc, char **argv) {
     futer_window_set_title(
         mywin, futer_string_new("the FUTER test application!"));
 
-    if (!mywin->error)
-        futer_yield();
+    if (!mywin->state->error)
+        futer_is_now();
     else
-        eprintf("error :( mywin: %d\n", mywin->error);
+        eprintf("error :( mywin: %d\n", mywin->state->error);
 }
+#endif

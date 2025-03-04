@@ -1,10 +1,7 @@
 #include "futer.h"
-#include "../flucky-luke.h"
-#include "../os.h"
+#include "fucros.h"
 
-#define XEVENTMAX 37
-
-const static char *xevent_to_str[XEVENTMAX] = {
+const static char *xevent_str_map[] = {
     "unused0",          "unused1",         "KeyPress",
     "KeyRelease",       "ButtonPress",     "ButtonRelease",
     "MotionNotify",     "EnterNotify",     "LeaveNotify",
@@ -20,13 +17,16 @@ const static char *xevent_to_str[XEVENTMAX] = {
     "LASTEvent",
 };
 
+const static uint8_t xevent_str_map_count =
+    sizeof(xevent_str_map) / sizeof(const char *);
+
 const static char unknown_id[] = "Unknown ID";
 
-const char *futer_xevent_to_str(unsigned int id) {
-    if (id >= XEVENTMAX) {
-        dprintf(D_WTF "xevent_to_str: %d > XEVENTMAX\n", id);
+const char *futer_xevent_to_str(unsigned int sequence) {
+    if (sequence >= xevent_str_map_count) {
+        dprintf(D_WTF "xevent_to_str: %d sure is a lot\n", sequence);
         return unknown_id;
     }
 
-    return xevent_to_str[id];
+    return xevent_str_map[sequence];
 }

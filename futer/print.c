@@ -1,70 +1,174 @@
 #include "futer.h"
+#include "futypes.h"
 #include "hershey.h"
-#include "../os.h"
-#include "../x11.h"
+#include "print.h"
 
-static const char *futype_to_str[] = FUTYPE_STRINGS;
+static const char *fuevent_to_str(futer_event_type type) {
+    for (int i = 0; i < futer_event_str_count; i++) {
+        if (futer_event_str_map[i].type == type)
+            return futer_event_str_map[i].desc;
+    }
+    return NULL;
+}
 
-char *futype_str(futyped *fp) {
+static const char *futype_to_str(futer_type type) {
+    for (int i = 0; i < futer_type_str_count; i++) {
+        if (futer_type_str_map[i].type == type)
+            return futer_type_str_map[i].desc;
+    }
+    return NULL;
+}
+
+char *futype_str(futyped *fp, int verbosity) {
     futer_drawable *fdp;
     futer_generic *fgp;
     futer_string *fsp;
-    futer_position *fpp;
-    futer_size *fszp;
+    futer_position_t *fpp;
+    futer_size_t *fszp;
+    futer_extents *fexp;
     futer_screen *fscrp;
     futer_window *fwp;
+    futer_event *fep;
+    futer_text *ftp;
+    futer_button *fbp;
     char *ret, *retp;
 
     ret  = malloc(256);
 
     retp = ret;
 
+    if (verbosity == FUPRINT_TERSE) {
+        fgp = (futer_generic *) fp;
+
+        if (fp->futype == FUTYPE_NONE || fp->futype > FUTYPE_WINDOW)
+            sprintf(ret, "(unknown) %d@%p", fp->futype, fp);
+        else {
+            switch (fp->futype) {
+            case FUTYPE_BUTTON:
+            case FUTYPE_TEXT:
+            case FUTYPE_LABEL:
+            case FUTYPE_MENU:
+            case FUTYPE_MENUBAR:
+            case FUTYPE_MENUITEM:
+            case FUTYPE_WINDOW:
+            case FUTYPE_GRID:
+            case FUTYPE_DRAWSTUFF:
+            case FUTYPE_CANVAS:
+                fdp = (futer_drawable *) fp;
+                retp +=
+                    sprintf(ret, "%s[%d]:", futype_to_str(fdp->futype),
+                            fdp->futid);
+                switch (fp->futype) {
+                case FUTYPE_BUTTON:
+                    fbp = (futer_button *) fp;
+                    retp += sprintf(retp, "\"%s\"",
+                                    fbp->label->text->bytes);
+                    break;
+                case FUTYPE_TEXT:
+                    ftp = (futer_text *) fp;
+                    if (ftp->string) {
+                        if (ftp->string->len > 10) {
+                            retp += sprintf(retp, "\"%.10s...\"",
+                                            ftp->string->bytes);
+                        } else {
+                            retp += sprintf(retp, "\"%s\"",
+                                            ftp->string->bytes);
+                        }
+                    } else {
+                        retp += sprintf(retp, "(NULL)");
+                    }
+                case FUTYPE_WINDOW:
+                    fwp = (futer_window *) fp;
+                    if (fwp->title && fwp->title->len) {
+                        retp +=
+                            sprintf(retp, "\"%s\"", fwp->title->bytes);
+                    }
+                    break;
+                default:
+                    break;
+                }
+                break;
+            default:
+                retp += sprintf(ret, "%s", futype_to_str(fp->futype));
+                break;
+            }
+        }
+        return ret;
+    }
+
+    retp += sprintf(ret, "%s", futype_to_str(fp->futype));
     switch (fp->futype) {
-    case FUTYPE_EVENT:
+        /* non-identifiables */
+    case FUTYPE_CHOICE:
+    case FUTYPE_CHOICES:
     case FUTYPE_OFFSET:
     case FUTYPE_POSITION:
     case FUTYPE_SCREEN:
     case FUTYPE_SIZE:
+    case FUTYPE_EXTENTS:
     case FUTYPE_WIDGET_CONFIG:
-    case FUTYPE_WINDOW_CONFIG:
-        *retp += sprintf(ret, "%s", futype_to_str[fp->futype]);
+    case FUTYPE_EVENT:
         switch (fp->futype) {
         case FUTYPE_STRING:
             fsp = (futer_string *) fp;
             if (!fsp->len) {
-                *retp += sprintf(retp, ", empty");
+                retp += sprintf(retp, " (empty)");
             } else if (fsp->bytes) {
                 if (fsp->len > 30) {
-                    *retp += sprintf(
-                        retp,
-                        ", length %ld bytes: \"%.30s...\" (truncated)",
+                    retp += sprintf(
+                        retp, " (%ld bytes) \"%.30s...\" (truncated)",
                         fsp->len, fsp->bytes);
                 } else {
-                    *retp += sprintf(retp, ", length %ld bytes: \"%s\"",
-                                     fsp->len, fsp->bytes);
+                    retp += sprintf(retp, " (%ld bytes) \"%s\"",
+                                    fsp->len, fsp->bytes);
                 }
             } else {
-                *retp += sprintf(
-                    retp, ", corrupted! length %ld but bytes is NULL",
+                retp += sprintf(
+                    retp, " -- corrupted! length %ld but bytes is NULL",
                     fsp->len);
             }
             break;
         case FUTYPE_POSITION:
-            fpp = (futer_position *) fp;
-            *retp += sprintf(retp, ", at %d, %d", fpp->x, fpp->y);
+            fpp = (futer_position_t *) fp;
+            retp += sprintf(retp, " (%d, %d)", fpp->x, fpp->y);
             break;
         case FUTYPE_SCREEN:
             fscrp = (futer_screen *) fp;
-            *retp += sprintf(
-                retp, ", %d x %d px %d bpp -- %d/%d FUTERwindows",
+            retp += sprintf(
+                retp, " (%d x %d px, %d bpp) -- %d/%d FUTERwindows",
                 fscrp->width, fscrp->height, fscrp->root_depth,
                 fscrp->nwindows, fscrp->awindows);
             break;
         case FUTYPE_SIZE:
-            fszp = (futer_size *) fp;
-            *retp += sprintf(retp, ", dimensions %d x %d", fszp->width,
-                             fszp->height);
+            fszp = (futer_size_t *) fp;
+            retp +=
+                sprintf(retp, " (%d x %d)", fszp->width, fszp->height);
             break;
+        case FUTYPE_EXTENTS:
+            fexp = (futer_extents *) fp;
+            retp +=
+                sprintf(retp, ": up %d dn %d left %d right %d",
+                        fexp->up, fexp->down, fexp->left, fexp->right);
+            break;
+        case FUTYPE_EVENT:
+            fep = (futer_event *) fp;
+            retp += sprintf(retp, ": %s", fuevent_to_str(fep->type));
+            if (fep->type == FUTER_E_BUTTON_PRESS)
+                retp += sprintf(retp, "@%d,%d", fep->position->x,
+                                fep->position->y);
+            if (fep->origin) {
+                char *t = FUPR(fep->origin);
+                retp += sprintf(retp, " from %s", t);
+                free(t);
+            }
+            if (fep->target) {
+                char *t = FUPR(fep->target);
+                retp += sprintf(retp, " to %s", t);
+                free(t);
+            }
+            if (fep->when)
+                retp += sprintf(retp, ", sent %ld ms ago",
+                                millis() - fep->when);
         default:
             break;
         }
@@ -74,18 +178,9 @@ char *futype_str(futyped *fp) {
     case FUTYPE_KEYMAP:
     case FUTYPE_STATE:
     case FUTYPE_STYLE:
-    case FUTYPE_WINDOW:
         fgp = (futer_generic *) fp;
-        *retp += sprintf(ret, "Item %s (%d)",
-                         futype_to_str[fgp->futype], fgp->futid);
+        retp += sprintf(retp, "[%d]", fgp->futid);
         switch (fp->futype) {
-        case FUTYPE_WINDOW:
-            fwp = (futer_window *) fp;
-            *retp +=
-                sprintf(retp, ", %d/%d children, wstate %d, error %d",
-                        fwp->nchildren, fwp->achildren, fwp->wstate,
-                        fwp->error);
-            break;
         case FUTYPE_COLORMAP:
         case FUTYPE_DRAWINFO:
         case FUTYPE_KEYMAP:
@@ -94,185 +189,73 @@ char *futype_str(futyped *fp) {
         default:
             break;
         }
-        *retp += sprintf(retp, "\n");
-
         break;
     case FUTYPE_BUTTON:
+    case FUTYPE_TEXT:
     case FUTYPE_LABEL:
     case FUTYPE_MENU:
     case FUTYPE_MENUBAR:
     case FUTYPE_MENUITEM:
+    case FUTYPE_WINDOW:
+    case FUTYPE_GRID:
+    case FUTYPE_DRAWSTUFF:
+    case FUTYPE_CANVAS:
         fdp = (futer_drawable *) fp;
-        *retp += sprintf(ret, "Drawable %s (%d)",
-                         futype_to_str[fdp->futype], fdp->futid);
-        if (fdp->size)
-            *retp += sprintf(retp, ", size: %dx%d", fdp->size->width,
-                             fdp->size->height);
-        if (fdp->position)
-            *retp +=
-                sprintf(retp, ", x %d y %d effx %d effy %d",
-                        fdp->position->x, fdp->position->y,
-                        fdp->position->eff_x, fdp->position->eff_y);
-        if (fdp->state)
-            *retp += sprintf(retp, ", state %d %d %d %d",
-                             fdp->state->pointer, fdp->state->draw,
-                             fdp->state->event, fdp->state->error);
-        if (fdp->_drawinfo) {
-            *retp += sprintf(retp, ", DrawInfo %ld/%ld primitives",
-                             fdp->_drawinfo->primitives->nprimitives,
-                             fdp->_drawinfo->primitives->aprimitives);
-        } else
-            *retp += sprintf(retp, "no drawinfo");
-        break;
-    case FUTYPE_NONE:
-    default:
-        *retp += sprintf(ret, "(unknown [%d]@%p)", fp->futype, fp);
-    };
-    return ret;
-}
-
-void futer_print_futyped(futyped *fp) {
-    futer_drawable *fdp;
-    futer_generic *fgp;
-    futer_string *fsp;
-    futer_position *fpp;
-    futer_size *fszp;
-    futer_screen *fscrp;
-    futer_window *fwp;
-
-    switch (fp->futype) {
-    case FUTYPE_EVENT:
-    case FUTYPE_OFFSET:
-    case FUTYPE_POSITION:
-    case FUTYPE_SCREEN:
-    case FUTYPE_SIZE:
-    case FUTYPE_STRING:
-    case FUTYPE_WIDGET_CONFIG:
-    case FUTYPE_WINDOW_CONFIG:
-        eprintf("++     Item: %s", futype_to_str[fp->futype]);
-        switch (fp->futype) {
-        case FUTYPE_STRING:
-            fsp = (futer_string *) fp;
-            if (!fsp->len) {
-                eprintf(", empty");
-            } else if (fsp->bytes) {
-                if (fsp->len > 30) {
-                    eprintf(
-                        ", length %ld bytes: \"%.30s...\" (truncated)",
-                        fsp->len, fsp->bytes);
+        retp += sprintf(retp, "[%d]", fdp->futid);
+        switch (fdp->futype) {
+        case FUTYPE_BUTTON:
+            fbp = (futer_button *) fp;
+            retp += sprintf(retp, "\"%s\"", fbp->label->text->bytes);
+            break;
+        case FUTYPE_TEXT:
+            ftp = (futer_text *) fp;
+            if (ftp->string) {
+                if (ftp->string->len > 20) {
+                    retp += sprintf(retp, "\"%.20s...\"",
+                                    ftp->string->bytes);
                 } else {
-                    eprintf(", length %ld bytes: \"%s\"", fsp->len,
-                            fsp->bytes);
+                    retp += sprintf(retp, "\"%s\"", ftp->string->bytes);
                 }
             } else {
-                eprintf(", corrupted! length %ld but bytes is NULL",
-                        fsp->len);
+                retp += sprintf(retp, "(NULL string?)");
             }
-            break;
-        case FUTYPE_POSITION:
-            fpp = (futer_position *) fp;
-            eprintf(", at %d, %d", fpp->x, fpp->y);
-            break;
-        case FUTYPE_SCREEN:
-            fscrp = (futer_screen *) fp;
-            eprintf(", %d x %d px %d bpp -- %d/%d FUTERwindows",
-                    fscrp->width, fscrp->height, fscrp->root_depth,
-                    fscrp->nwindows, fscrp->awindows);
-            break;
-        case FUTYPE_SIZE:
-            fszp = (futer_size *) fp;
-            eprintf(", dimensions %d x %d", fszp->width, fszp->height);
-            break;
-        default:
-            break;
-        }
-        eprintf("\n");
-        break;
-    case FUTYPE_COLORMAP:
-    case FUTYPE_DRAWINFO:
-    case FUTYPE_KEYMAP:
-    case FUTYPE_STATE:
-    case FUTYPE_STYLE:
-    case FUTYPE_WINDOW:
-        fgp = (futer_generic *) fp;
-        eprintf("++     Item: %s (%d)", futype_to_str[fgp->futype],
-                fgp->futid);
-        switch (fp->futype) {
         case FUTYPE_WINDOW:
             fwp = (futer_window *) fp;
-            eprintf(", %d/%d children, wstate %d, error %d",
-                    fwp->nchildren, fwp->achildren, fwp->wstate,
-                    fwp->error);
+            if (fwp->title && fwp->title->len) {
+                retp += sprintf(retp, "\"%s\"", fwp->title->bytes);
+            }
+            retp += sprintf(retp, " [%d/%d]", fwp->nchildren,
+                            fwp->achildren);
+            if (verbosity == FUPRINT_EXTRA_VERBOSE)
+                retp += sprintf(retp, " draw %d error %d",
+                                fwp->state->draw, fwp->state->error);
             break;
-        case FUTYPE_COLORMAP:
-        case FUTYPE_DRAWINFO:
-        case FUTYPE_KEYMAP:
-        case FUTYPE_STATE:
-        case FUTYPE_STYLE:
         default:
             break;
         }
-        eprintf("\n");
-
-        break;
-    case FUTYPE_BUTTON:
-    case FUTYPE_LABEL:
-    case FUTYPE_MENU:
-    case FUTYPE_MENUBAR:
-    case FUTYPE_MENUITEM:
-        fdp = (futer_drawable *) fp;
-        eprintf("++ Drawable: %s, futid %d\n",
-                futype_to_str[fdp->futype], fdp->futid);
         if (fdp->size)
-            eprintf("++     Size: width %d, height %d\n",
-                    fdp->size->width, fdp->size->height);
-        else
-            eprintf("++     Size: NULL\n");
+            retp += sprintf(retp, ", %dx%d", fdp->size->width,
+                            fdp->size->height);
         if (fdp->position)
-            eprintf("++ Position: x %d, y %d\n", fdp->position->x,
-                    fdp->position->y);
-        else
-            eprintf("++ Position: NULL\n");
-        if (fdp->state)
-            eprintf("++    State: %d %d %d %d\n", fdp->state->pointer,
-                    fdp->state->draw, fdp->state->event,
-                    fdp->state->error);
-        else
-            eprintf("++    State: NULL\n");
-        if (fdp->_drawinfo) {
-            futer_polyline **fplp;
-            futer_polyfill **fpfp;
-            int cnt;
-            eprintf("++ DrawInfo: ");
-
-#if 0
-            if (!fdp->_drawinfo->polyfills)
-                eprintf("polyfills NULL (not normal), ");
-            else {
-                fpfp = fdp->_drawinfo->polyfills;
-                while (*fpfp) {
-                    cnt++;
-                    fpfp++;
-                }
-                eprintf("%d polyfills, ", cnt);
-            }
-            if (!fdp->_drawinfo->polylines)
-                eprintf("polylines NULL (not normal) ");
-            else {
-                fplp = fdp->_drawinfo->polylines;
-                while (*fplp) {
-                    cnt++;
-                    fplp++;
-                }
-                eprintf("%d polylines ", cnt);
-        }
-        eprintf("\n");
-#endif
+            retp += sprintf(retp, " @%d,%d eff@%d,%d", fdp->position->x,
+                            fdp->position->y, fdp->position->eff_x,
+                            fdp->position->eff_y);
+        if (verbosity == FUPRINT_EXTRA_VERBOSE && fdp->state)
+            retp += sprintf(retp, " state %d %d %d %d",
+                            fdp->state->pointer, fdp->state->draw,
+                            fdp->state->event, fdp->state->error);
+        if (verbosity == FUPRINT_EXTRA_VERBOSE && fdp->_drawinfo) {
+            retp += sprintf(retp, " %ld/%ld primitives",
+                            fdp->_drawinfo->primitives->nprimitives,
+                            fdp->_drawinfo->primitives->aprimitives);
         } else
-            eprintf("++ DrawInfo: NULL\n");
+            retp += sprintf(retp, " (no drawinfo)");
+        break;
+    case FUTYPE_FUTER:
         break;
     case FUTYPE_NONE:
     default:
-        eprintf("?? Unknown futype %d\n", fp->futype);
+        retp += sprintf(ret, "(unknown [%d]@%p)", fp->futype, fp);
     };
+    return ret;
 }

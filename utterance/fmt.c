@@ -1,7 +1,7 @@
 #include "utterance.h"
 
 ubject *u_fmt(void) {
-    ubject **ups, **upsp, *upspp;
+    ubject **ups, **upsp;
     ubjstring str;
     ubject *up;
     char *strp, *ubjstrbuf, *origfmtstr, *outbuf, *outbufp;
@@ -10,14 +10,14 @@ ubject *u_fmt(void) {
     if (uarg[0]->type != STRING)
         return &ubadfmt;
     
-    stakpop();
-
     ups        = calloc(16, sizeof(ubject *));
     upsp       = ups;
 
-    strp       = uarg[0]->str(uarg[0]);
+    strp       = strdup(uarg[0]->str(uarg[0]));
     origfmtstr = strp;
     alloc      = 0;
+
+    ubj_deuarg(stakpop(), 0);
 
     do {
         if (*strp == '#') {

@@ -1,0 +1,403 @@
+#include "futer.h"
+#include "fucros.h"
+#include "os.h"
+#include "event.h"
+#include "font.h"
+#include "x11str.h"
+#include "xcb.h"
+#include "lut.h"
+
+#define _XLUT16(_x) (xlut ? xlut->values[(uint16_t) _x] : _x)
+#define _YLUT16(_x) (ylut ? ylut->values[(uint16_t) _x] : _x)
+
+void futer_draw_drawinfo_on_xcb_drawable(futer_drawinfo *fdip,
+                                         xcb_drawable_t xcb_drawable,
+                                         int16_t xoff, int16_t yoff,
+                                         futer_int16_lut_state *xlut,
+                                         futer_int16_lut_state *ylut) {
+    xcb_point_t tline[1024];
+    xcb_rectangle_t trect[1024];
+    xcb_segment_t tsegment[1024];
+
+    futer_polyfill *pfp;
+    futer_polyline *plp;
+    futer_polyrect *prp;
+    futer_polysegment *psgp;
+    futer_copyarea *cap;
+    int16_t x, y;
+
+    if (!xcb_drawable)
+        dprintf(D_WTF "no xcb_drawable\n");
+
+#if 0
+
+    /* needs pen etc.... hard */
+    if (fdip->flags & FUTER_DRAWINFO_CLEAR)
+        futer_clear_xcb_drawable(fdp, xcb_drawable);
+#endif
+
+    x = 0 + _XLUT16(xoff);
+    y = 0 + _YLUT16(yoff);
+
+    for (int n = 0; n < fdip->primitives->nprimitives; n++) {
+        if (!fdip->primitives->primitives[n])
+            NOPE("NULL drawable");
+        if (!(futer_primitive *) fdip->primitives->primitives[n]->pen)
+            NOPE("you forgot the pen!");
+
+        switch (fdip->primitives->primitives[n]->futype) {
+        case FUTYPE_COPYAREA:
+            cap = (futer_copyarea *) fdip->primitives->primitives[n];
+            xcb_copy_area(futer->screen->xcb_conn, fdip->xcb_drawable,
+                          xcb_drawable, futer->screen->copyarea_gc,
+                          cap->srcx, cap->srcy, x, y, fdip->size->width,
+                          fdip->size->height);
+
+            break;
+        case FUTYPE_POLYFILL:
+            pfp = (futer_polyfill *) fdip->primitives->primitives[n];
+
+            for (int j = 0; j < pfp->npoints; j++) {
+                tline[j].x = pfp->points[j]->x + x;
+                tline[j].y = pfp->points[j]->y + y;
+            }
+            xcb_fill_poly(futer->screen->xcb_conn, xcb_drawable,
+                          *pfp->pen, XCB_POLY_SHAPE_COMPLEX,
+                          XCB_COORD_MODE_ORIGIN, pfp->npoints, tline);
+
+            break;
+        case FUTYPE_POLYLINE:
+            plp = (futer_polyline *) fdip->primitives->primitives[n];
+
+            for (int j = 0; j < plp->npoints; j++) {
+                tline[j].x = plp->points[j]->x + x;
+                tline[j].y = plp->points[j]->y + y;
+            }
+            xcb_poly_line(futer->screen->xcb_conn,
+                          XCB_COORD_MODE_ORIGIN, xcb_drawable,
+                          *plp->pen, plp->npoints, tline);
+
+            break;
+        case FUTYPE_POLYRECT:
+            prp = (futer_polyrect *) fdip->primitives->primitives[n];
+
+            for (int j = 0; j < prp->nrects; j++) {
+                trect[j].x      = prp->rects[j]->x + x;
+                trect[j].y      = prp->rects[j]->y + y;
+                trect[j].width  = prp->rects[j]->width;
+                trect[j].height = prp->rects[j]->height;
+            }
+            xcb_poly_rectangle(futer->screen->xcb_conn, xcb_drawable,
+                               *prp->pen, prp->nrects, trect);
+
+            break;
+        case FUTYPE_POLYSEGMENT:
+            psgp =
+                (futer_polysegment *) fdip->primitives->primitives[n];
+
+            for (int j = 0; j < psgp->nsegments; j++) {
+                tsegment[j].x1 = psgp->segments[j]->x1 + x;
+                tsegment[j].y1 = psgp->segments[j]->y1 + y;
+                tsegment[j].x2 = psgp->segments[j]->x2 + x;
+                tsegment[j].y2 = psgp->segments[j]->y2 + y;
+            }
+            xcb_poly_segment(futer->screen->xcb_conn, xcb_drawable,
+                             *psgp->pen, psgp->nsegments, tsegment);
+
+            break;
+        default:
+            NOPE("unknown drawable %d",
+                 fdip->primitives->primitives[n]->futype);
+        };
+    }
+}
+
+void futer_draw_one_on_xcb_drawable(void *p,
+                                    xcb_drawable_t xcb_drawable,
+                                    futer_position_t *pp) {
+    xcb_point_t tline[1024];
+    xcb_rectangle_t trect[1024];
+    xcb_segment_t tsegment[1024];
+
+    futer_drawable *fdp;
+
+    futer_polyfill *pfp;
+    futer_polyline *plp;
+    futer_polyrect *prp;
+    futer_polysegment *psgp;
+    futer_copyarea *cap;
+    int16_t x, y;
+
+    _p_to_fdp;
+
+    memset(&tline, 0, sizeof tline);
+    memset(&trect, 0, sizeof trect);
+
+#undef DEBUG_WHAT_IS_DRAWN
+#ifdef DEBUG_WHAT_IS_DRAWN
+    char *strwhat;
+    strwhat = FUPRINT(fdp);
+    dprintf(D_WTF "drawing: %s\n", strwhat);
+    dprintf(D_WTF "surface: %d\n", xcb_drawable);
+
+    if (!xcb_drawable)
+        raise(SIGINT);
+
+    free(strwhat);
+#endif
+
+    if (!xcb_drawable)
+        dprintf(D_WTF "no xcb_drawable\n");
+
+    if (fdp->_drawinfo->flags & FUTER_DRAWINFO_CLEAR)
+        futer_clear(fdp, xcb_drawable);
+
+    if (fdp->_drawinfo->flags & FUTER_DRAWINFO_USE_EFFECTIVE_XY) {
+        x = pp->eff_x;
+        y = pp->eff_y;
+    } else {
+        x = pp->x;
+        y = pp->y;
+    }
+
+    for (int n = 0; n < fdp->_drawinfo->primitives->nprimitives; n++) {
+        if (!fdp->_drawinfo->primitives->primitives[n])
+            NOPE("NULL drawable");
+        if (!(futer_primitive *) fdp->_drawinfo->primitives
+                 ->primitives[n]
+                 ->pen)
+            NOPE("you forgot the pen!");
+
+        switch (fdp->_drawinfo->primitives->primitives[n]->futype) {
+        case FUTYPE_COPYAREA:
+            cap = (futer_copyarea *)
+                      fdp->_drawinfo->primitives->primitives[n];
+            xcb_copy_area(
+                futer->screen->xcb_conn, fdp->_drawinfo->xcb_drawable,
+                xcb_drawable, futer->screen->copyarea_gc, cap->srcx,
+                cap->srcy, x, y, fdp->size->width, fdp->size->height);
+
+            break;
+        case FUTYPE_POLYFILL:
+            pfp = (futer_polyfill *)
+                      fdp->_drawinfo->primitives->primitives[n];
+
+            for (int j = 0; j < pfp->npoints; j++) {
+                tline[j].x = pfp->points[j]->x + x;
+                tline[j].y = pfp->points[j]->y + y;
+            }
+            xcb_fill_poly(futer->screen->xcb_conn, xcb_drawable,
+                          *pfp->pen, XCB_POLY_SHAPE_COMPLEX,
+                          XCB_COORD_MODE_ORIGIN, pfp->npoints, tline);
+
+            break;
+        case FUTYPE_POLYLINE:
+            plp = (futer_polyline *)
+                      fdp->_drawinfo->primitives->primitives[n];
+
+            for (int j = 0; j < plp->npoints; j++) {
+                tline[j].x = plp->points[j]->x + x;
+                tline[j].y = plp->points[j]->y + y;
+            }
+            xcb_poly_line(futer->screen->xcb_conn,
+                          XCB_COORD_MODE_ORIGIN, xcb_drawable,
+                          *plp->pen, plp->npoints, tline);
+
+            break;
+        case FUTYPE_POLYRECT:
+            prp = (futer_polyrect *)
+                      fdp->_drawinfo->primitives->primitives[n];
+
+            for (int j = 0; j < prp->nrects; j++) {
+                trect[j].x      = prp->rects[j]->x + x;
+                trect[j].y      = prp->rects[j]->y + y;
+                trect[j].width  = prp->rects[j]->width;
+                trect[j].height = prp->rects[j]->height;
+            }
+            xcb_poly_rectangle(futer->screen->xcb_conn, xcb_drawable,
+                               *prp->pen, prp->nrects, trect);
+
+            break;
+        case FUTYPE_POLYSEGMENT:
+            psgp = (futer_polysegment *)
+                       fdp->_drawinfo->primitives->primitives[n];
+
+            for (int j = 0; j < psgp->nsegments; j++) {
+                tsegment[j].x1 = psgp->segments[j]->x1 + x;
+                tsegment[j].y1 = psgp->segments[j]->y1 + y;
+                tsegment[j].x2 = psgp->segments[j]->x2 + x;
+                tsegment[j].y2 = psgp->segments[j]->y2 + y;
+            }
+            xcb_poly_segment(futer->screen->xcb_conn, xcb_drawable,
+                             *psgp->pen, psgp->nsegments, tsegment);
+
+            break;
+        default:
+            NOPE("unknown drawable %d",
+                 fdp->_drawinfo->primitives->primitives[n]->futype);
+        };
+    }
+}
+
+void futer_draw_on_xcb_drawable(futer_drawable **fdpp, size_t n,
+                                xcb_drawable_t xcb_drawable) {
+    if (!fdpp || !n)
+        return;
+
+    if (!xcb_drawable)
+        NOPE("zero xcb_drawable");
+
+    for (int i = 0; i < n; i++) {
+        FUCHECK_DRAWABLE(fdpp[i]);
+
+        if (!fdpp[i]->_drawinfo) {
+            char *str;
+
+            str = FUPRINT(fdpp[i]);
+            dprintf(D_MISC "skipping %s because of missing drawinfo\n",
+                    str);
+            free(str);
+            continue;
+        }
+
+        if (fdpp[i]->_drawinfo->flags & FUTER_DRAWINFO_NOT_ON_SURFACE) {
+            futer_draw_one_on_xcb_drawable(
+                fdpp[i], fdpp[i]->xcb_drawable, fdpp[i]->position);
+        } else {
+            futer_draw_one_on_xcb_drawable(fdpp[i], xcb_drawable,
+                                           fdpp[i]->position);
+        }
+    }
+}
+
+void futer_clear_xcb_drawable_by_size(futer_size_t *szp,
+                                      xcb_drawable_t xcb_drawable,
+                                      futer_pen_t pen) {
+    xcb_rectangle_t rect;
+
+    FUCHECK(szp, FUTYPE_SIZE);
+
+    rect.x      = 0;
+    rect.y      = 0;
+    rect.width  = szp->width;
+    rect.height = szp->height;
+
+#if 0
+    xcb_poly_fill_rectangle(futer->screen->xcb_conn, xcb_drawable,
+                            futer->screen->palette->pen(
+                                futer->prog->style->colormap->bg, 1),
+                            1, &rect);
+#endif
+
+    xcb_poly_fill_rectangle(futer->screen->xcb_conn, xcb_drawable, pen,
+                            1, &rect);
+}
+
+/* uses effective xy */
+void futer_clear_xcb_drawable(void *p, xcb_drawable_t xcb_drawable) {
+    xcb_rectangle_t rect;
+    futer_drawable *fdp;
+    _p_to_fdp;
+
+    FUCHECK_DRAWABLE(fdp);
+
+    rect.x      = fdp->position->eff_x;
+    rect.y      = fdp->position->eff_y;
+    rect.width  = fdp->size->width;
+    rect.height = fdp->size->height;
+
+#if 0
+    xcb_poly_fill_rectangle(futer->screen->xcb_conn, xcb_drawable,
+                            futer->screen->palette->pen(
+                                futer->prog->style->colormap->bg, 1),
+                            1, &rect);
+#endif
+    xcb_poly_fill_rectangle(futer->screen->xcb_conn, xcb_drawable,
+                            futer_gimme_pen(FUTER_COLPURP_BG, fdp)[1],
+                            1, &rect);
+}
+
+/* uses effective xy */
+void futer_clear(void *p, xcb_drawable_t xcb_drawable) {
+    futer_drawable *fdp;
+
+    _p_to_fdp;
+
+    FUCHECK_DRAWABLE(fdp);
+
+    xcb_clear_area(futer->screen->xcb_conn, 0, xcb_drawable,
+                   fdp->position->eff_x, fdp->position->eff_y,
+                   fdp->size->width, fdp->size->height);
+}
+
+xcb_pixmap_t futer_create_pixmap(uint16_t width, uint16_t height) {
+    xcb_pixmap_t pixmap_id;
+    xcb_rectangle_t rect = {0, 0, width, height};
+
+    pixmap_id            = futer_get_xcb_id(futer, FUTER_XI_PIXMAP);
+
+    xcb_create_pixmap(futer->screen->xcb_conn,
+                      futer->screen->root_depth, pixmap_id,
+                      futer->screen->xcb_screen->root, width, height);
+
+    xcb_poly_fill_rectangle(futer->screen->xcb_conn, pixmap_id,
+                            futer->screen->palette->pen(
+                                futer->prog->style->colormap->bg, 1),
+                            1, &rect);
+
+    futer_check_xcb_error();
+
+    return pixmap_id;
+}
+
+void futer_destroy_pixmap(xcb_pixmap_t pixmap_id) {
+    xcb_free_pixmap(futer->screen->xcb_conn, pixmap_id);
+}
+
+void futer_copy_area(xcb_drawable_t dst, xcb_drawable_t src,
+                     futer_position_t *dstpos, futer_position_t *srcpos,
+                     futer_size_t *fszp, int dst_eff, int src_eff) {
+    int16_t dstx, dsty, srcx, srcy;
+    FUCHECK(fszp, FUTYPE_SIZE);
+    FUCHECK(dstpos, FUTYPE_POSITION);
+    FUCHECK(srcpos, FUTYPE_POSITION);
+
+    if (dst_eff) {
+        dstx = dstpos->eff_x;
+        dsty = dstpos->eff_y;
+    } else {
+        dstx = dstpos->x;
+        dsty = dstpos->y;
+    }
+
+    if (src_eff) {
+        srcx = srcpos->eff_x;
+        srcy = srcpos->eff_y;
+    } else {
+        srcx = srcpos->x;
+        srcy = srcpos->y;
+    }
+
+#if 0
+    dprintf(D_PLZ "copyarea %d,%d -> %d,%d sz %dx%d\n", srcx, srcy,
+            dstx, dsty, fszp->width, fszp->height);
+#endif
+
+    xcb_copy_area(futer->screen->xcb_conn, src, dst,
+                  futer->screen->copyarea_gc, srcx, srcy, dstx, dsty,
+                  fszp->width, fszp->height);
+}
+
+void futer_flush(void) {
+    if (!futer->screen)
+        NOPE("no futer->screen?");
+    xcb_flush(futer->screen->xcb_conn);
+    futer_check_xcb_error();
+}
+
+void futer_sync(void) {
+    if (!futer->screen)
+        NOPE("no futer->screen?");
+    xcb_aux_sync(futer->screen->xcb_conn);
+    futer_check_xcb_error();
+}

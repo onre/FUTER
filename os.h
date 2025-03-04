@@ -3,7 +3,9 @@
 #include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <libgen.h>
 #include <signal.h>
+#include <stdarg.h>
 #include <stdint.h>
 #include <stdbool.h>
 #include <signal.h>

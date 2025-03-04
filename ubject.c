@@ -26,10 +26,9 @@ static int nurbjects;
 ubjtype **ubjtypes;
 int nubjtypes;
 
-static unteger urzero = 0;
-static unteger urone  = 1;
-
+#ifdef U_SIMPLE_SYMTAB
 static symtabent **symtab;
+#endif
 
 uhast *lessergod;
 
@@ -148,17 +147,27 @@ char *urstr_s(ubject *me) {
 }
 
 char *urpretty_v(ubject *me) {
-    if (!me->_pretty)
-        if (asprintf(&me->_pretty, me->type->fmt, me->val(me)) == -1)
+    char **ret;
+
+    ret = calloc(1, sizeof(char *));
+
+    if (!me->_pretty) {
+        if (asprintf(ret, me->type->fmt, me->val(me)) == -1)
             NOPE("urpretty_v: asprintf() fail");
-    return me->_pretty;
+    }
+    return *ret;
 }
 
 char *urpretty_s(ubject *me) {
-    if (!me->_pretty)
-        if (asprintf(&me->_pretty, me->type->fmt, me->strp) == -1)
+    char **ret;
+
+    ret = calloc(1, sizeof(char *));
+
+    if (!me->_pretty) {
+        if (asprintf(ret, me->type->fmt, me->strp) == -1)
             NOPE("urpretty_v: asprintf() fail");
-    return me->_pretty;
+    }
+    return *ret;
 }
 
 ubject *urcopy(ubject *me) {
@@ -209,13 +218,15 @@ ubject *meths(ubject *me) {
 ubject *urlazy(ubject *me) { return me; }
 
 ubject *urdebug(ubject *me) {
-    eprintf("%s:%ld called\n");
+    /* eprintf("%s:%ld called\n"); */
     return me;
 }
 
 void urstroy(ubject *me) {
     ustats.stroys++;
-    if (me->avoid && me->type != INTEGER)
+    if (me->_pretty)
+        free(me->_pretty);
+    if (me->avoid)
         free(me->avoid);
     free(me);
 }
@@ -229,11 +240,54 @@ void noopstroy(ubject *me) { return; }
  * integer type.
  */
 
+#if 0
 void integer_nu(ubject *me, void *val) {
-    me->integer = *((unteger *) val);
+    me->integer = (unteger *) val;
+}
+#endif
+
+/**
+ * a museum piece of sorts
+
+            unteger v, l, m;
+            char *p;
+            l           = sizeof(unteger) << !!(v=me->val(me));
+            p = l + (me->_pretty = calloc(!!(v=me->val(me)), l + !!l));
+	    do me->_pretty[--l] = (v & l) ? 0x31 : 0x30;
+		while (l < (v >>= 1));
+
+*/
+
+char *intpretty(ubject *me) {
+    if (!me->_pretty) {
+        if (INTEGER->fmt == INTEGER->_binfmt) {
+            unteger v, l;
+            char *p;
+            v = me->val(me);
+            l = sizeof(unteger) * 8;
+            p = calloc(1, l + 1);
+            for (int i = 0; i < l; i++)
+                p[i] = ((v >> (l - i - 1)) & 1) ? '1' : '0';
+            for (int i = 0; i < l; i++)
+                if (p[i] == '1') {
+                    if (asprintf(&me->_pretty, me->type->fmt, &p[i])
+                        == -1) {
+                        NOPE("intpretty: asprintf() fail");
+                    } else {
+                        break;
+                    }
+                }
+            free(p);
+        } else {
+            if (asprintf(&me->_pretty, me->type->fmt, me->val(me))
+                == -1)
+                NOPE("intpretty: asprintf() fail");
+        }
+    }
+    return me->_pretty;
 }
 
-unteger integer_val(ubject *me) { return me->integer; }
+unteger integer_val(ubject *me) { return *me->integer; }
 
 void integer_init(void) {
     ubjtype *integer;
@@ -244,6 +298,7 @@ void integer_init(void) {
     integer->desc    = "64 bit signed integer";
     integer->_hexfmt = "0x%lx";
     integer->_decfmt = "%ld";
+    integer->_binfmt = "0b%s";
     integer->fmt     = integer->_decfmt;
 
     ur               = ubjectreg(integer);
@@ -254,7 +309,7 @@ void integer_init(void) {
     ur->len          = sizeof(unteger);
     ur->setlen       = noopsetlen;
     ur->integer      = 0;
-    ur->nu           = integer_nu;
+    ur->nu           = NULL;
 
     INTEGER          = integer;
 }
@@ -374,10 +429,10 @@ void state_init(void) {
 
     ur               = ubjectreg(state);
 
-    ur->len          = sizeof(ubjstate *);
+    ur->len          = sizeof(ubjstate);
     ur->statep       = calloc(1, ur->len);
-    ur->statep->name = "urstate";
-    ur->statep->desc = "the ur-state";
+    ur->statep->name = strdup("urstate");
+    ur->statep->desc = strdup("the ur-state");
     ur->nu           = state_nu;
     ur->val          = state_val;
     ur->stroy        = urimmstroy;
@@ -429,6 +484,7 @@ void utterance_init(void) {
  * just symbol table things.
  */
 
+#ifdef U_SIMPLE_SYMTAB
 static void syminit(void) {
     symtab = calloc(SYMS, sizeof(symtabent *));
 }
@@ -465,6 +521,7 @@ ubject *test(ubject *me) {
 
     return up;
 }
+#endif
 
 /**
  * light up the tent, put some makeup on the clowns, tell the lion to
@@ -472,9 +529,6 @@ ubject *test(ubject *me) {
  * top hat etc.
  */
 void ubjinit(void) {
-    ubjtype *state;
-    ubjtype *uframe;
-
     ustate       = USTATE_INIT | USTATE_NO_URURBJECT;
 
     lessergod    = uhast_init();

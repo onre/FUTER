@@ -10,8 +10,8 @@ ubject *u_plus(void) {
     l  = uarg[1]->val(uarg[1]) + uarg[0]->val(uarg[0]);
     up = ubstantiate(INTEGER, &l);
 
-    stakpop();
-    stakpop();
+    ubj_deuarg(stakpop(), 0);
+    ubj_deuarg(stakpop(), 1);
 
     return up;
 }
@@ -26,8 +26,8 @@ ubject *u_minus(void) {
     l  = uarg[1]->val(uarg[1]) - uarg[0]->val(uarg[0]);
     up = ubstantiate(INTEGER, &l);
 
-    stakpop();
-    stakpop();
+    ubj_deuarg(stakpop(), 0);
+    ubj_deuarg(stakpop(), 1);
 
     return up;
 }
@@ -42,8 +42,8 @@ ubject *u_multiply(void) {
     l  = uarg[0]->val(uarg[0]) * uarg[1]->val(uarg[1]);
     up = ubstantiate(INTEGER, &l);
 
-    stakpop();
-    stakpop();
+    ubj_deuarg(stakpop(), 0);
+    ubj_deuarg(stakpop(), 1);
 
     return up;
 }
@@ -61,8 +61,8 @@ ubject *u_divide(void) {
     l  = uarg[1]->val(uarg[1]) / uarg[0]->val(uarg[0]);
     up = ubstantiate(INTEGER, &l);
 
-    stakpop();
-    stakpop();
+    ubj_deuarg(stakpop(), 0);
+    ubj_deuarg(stakpop(), 1);
 
     return up;
 }
@@ -81,8 +81,8 @@ ubject *u_modulo(void) {
 
     up = ubstantiate(INTEGER, &l);
 
-    stakpop();
-    stakpop();
+    ubj_deuarg(stakpop(), 0);
+    ubj_deuarg(stakpop(), 1);
 
     return up;
 }

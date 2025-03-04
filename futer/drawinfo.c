@@ -1,19 +1,32 @@
 #include "futer.h"
+#include "fucros.h"
 #include "hershey.h"
-#include "../os.h"
-#include "../x11.h"
 
 #include "drawinfo.h"
 
-void futer_drawinfo_add_primitive(futer_drawinfo *fdip,
-                                  futer_primitive *fp) {
+/*
+ * dumps primitives to given drawinfo and free fprip. primitives are
+ * freed by whoever draws them.
+ */
+void futer_drawinfo_add_primitives(futer_drawinfo *fdip,
+                                   futer_primitives *fprip) {
+    FUCHECK(fprip, FUTYPE_PRIMITIVELIST);
+    for (int i = 0; i < fprip->nprimitives; i++)
+        futer_drawinfo_add_primitive(fdip, fprip->primitives[i]);
+    futer_primitives_destroy(fprip);
+}
+
+void futer_drawinfo_add_primitive(futer_drawinfo *fdip, void *p) {
+    futer_primitive *fp;
+    FUCHECK(fdip, FUTYPE_DRAWINFO);
+
+    fp = (futer_primitive *) p;
+    FUCHECK_PRIMITIVE(fp);
     futer_primitives_add(fdip->primitives, fp);
 }
 
 futer_drawinfo *futer_drawinfo_new(size_t n) {
     futer_drawinfo *ret;
-    size_t nn;
-    nn = n;
 
     calloc_and_check(ret, 1, sizeof(futer_drawinfo));
     ONE_OF_FUTYPE(ret, FUTYPE_DRAWINFO);
@@ -29,6 +42,28 @@ void futer_drawinfo_stroy(futer_drawinfo *fdip) {
     free(fdip->primitives);
     free(fdip);
 }
+
+#if 0
+
+/* someday, do this. idea is to calculate what goes thru the box and
+   clip */
+futer_drawinfo *futer_drawinfo_copy(futer_drawinfo *srcp, int16_t x,
+                                    int16_t y, uint16_t width,
+                                    uint16_t height) {
+    futer_drawinfo *dstp;
+
+    dstp = futer_drawinfo_new(22);
+
+    for (int i = 0; i < srcp->primitives->nprimitives; i++)
+	;
+
+
+    
+    return dstp;
+}
+#endif
+
+
 
 #if 0
 futer_generic **futer_drawinfo_new_primitives(size_t n) {
@@ -72,18 +107,14 @@ void futer_drawinfo_clear_primitives(futer_drawinfo *fdip) {
  */
 void futer_drawinfo_reallocate_primitives(futer_drawinfo *fdip,
                                           size_t n) {
-    size_t nn;
-
-    nn = n;
-
     FUCHECK(fdip, FUTYPE_DRAWINFO);
 
     futer_drawinfo_clear_primitives(fdip);
 
     reallocarray_and_check(fdip->primitives,
-                           nn ? nn : FUTER_INITIAL_DRAWABLES,
+                           n ? n : FUTER_INITIAL_DRAWABLES,
                            sizeof(futer_generic *));
-    fdip->aprimitives = nn ? nn : FUTER_INITIAL_DRAWABLES;
+    fdip->aprimitives = n ? n : FUTER_INITIAL_DRAWABLES;
 
     futer_drawinfo_clear_primitives(fdip);
 }

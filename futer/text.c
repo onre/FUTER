@@ -1,10 +1,11 @@
 #include "futer.h"
 #include "hershey.h"
-#include "../os.h"
-#include "../x11.h"
-
+#include "font.h"
+#include "fucros.h"
+#include "os.h"
 #include "drawinfo.h"
 #include "event.h"
+#include "xcb.h"
 
 static void futer_text_alloc_substrings(futer_text *ftp) {
     if (ftp->nsubstrings)
@@ -19,14 +20,16 @@ static void futer_text_alloc_substrings(futer_text *ftp) {
     ftp->nsubstrings = 0;
 }
 
-void futer_text_make_fit(futer_text *ftp, futer_size *bbox) {
-    futer_string *substr, *ogstr;
-    futer_size *extents;
+void futer_text_make_fit(futer_text *ftp, futer_size_t *bbox) {
+    futer_string *substr;
+    futer_size_t *extents;
     size_t lotto;
     char *giveupp, *substrp, *og_substrp, *scanp;
 
+#if 0
     extents = futer_render_text_get_extents(
         ftp->string, ftp->style->font, ftp->scale);
+#endif
 
     if (extents->width < bbox->width) {
         ftp->substrings[0] = futer_string_copy(ftp->string);
@@ -82,30 +85,39 @@ void futer_text_make_fit(futer_text *ftp, futer_size *bbox) {
         ftp->nsubstrings++;
 
         free(og_substrp);
-
+#if 0
         if (!giveupp)
             break;
         else
             extents = futer_render_text_get_extents(
                 substr, ftp->style->font, ftp->scale);
+#endif
     };
     if (substr)
         futer_string_destroy(substr);
 }
 
-void futer_text_recalc(futer_text *ftp) {
-    futer_size *extents, *subextents;
-    futer_polyline *p;
+void futer_text_recalc(void *p) {
+    futer_text *ftp;
+    futer_extents *subextents, *prevextents;
+    futer_position_t *pp;
+    futer_copyarea *cap;
     futer_primitives *renderedp;
     uint32_t mask, values[4];
-    int16_t x, y, yoff;
+    uint16_t pixmapw, pixmaph;
+    int16_t x, y, lineheight;
 
-    C();
+    _p_to_ftp;
+
+    prevextents = futer_extents_new();
+    memcpy(prevextents, ftp->extents, sizeof(futer_extents));
+
+    if (!ftp->string)
+        return;
 
     if (!ftp->pens[5]) {
-        ftp->pens[5] =
-            ftp->window->screen->palette->pen(FUTER_WHITE, 1);
-        ftp->pens[7] = ftp->window->screen->palette->pen(FUTER_GRAY, 1);
+        ftp->pens[5] = futer->screen->palette->pen(FUTER_WHITE, 1);
+        ftp->pens[7] = futer->screen->palette->pen(FUTER_GRAY, 1);
 
         mask =
             XCB_GC_LINE_STYLE | XCB_GC_DASH_OFFSET | XCB_GC_DASH_LIST;
@@ -115,7 +127,7 @@ void futer_text_recalc(futer_text *ftp) {
         values[2] = (uint32_t) 8;
         values[3] = 0;
 
-        xcb_change_gc(ftp->window->screen->xcb_conn, ftp->pens[7], mask,
+        xcb_change_gc(futer->screen->xcb_conn, ftp->pens[7], mask,
                       values);
     }
 
@@ -123,50 +135,77 @@ void futer_text_recalc(futer_text *ftp) {
 
     futer_text_make_fit(ftp, ftp->size);
 
-    yoff    = 0;
+    subextents = futer_render_text_get_real_extents(
+        ftp->substrings[0], ftp->style->font, ftp->scale);
 
-    extents = futer_size_new(0, 0);
+    memcpy(ftp->extents, subextents, sizeof(futer_extents));
+    free(subextents);
 
-    for (int i = 0; i < ftp->nsubstrings; i++) {
-        subextents = futer_render_text_get_extents(
-            ftp->substrings[i], ftp->style->font, ftp->scale);
-        if (subextents->width > extents->width)
-            extents->width = subextents->width;
-        extents->height = subextents->height;
+    lineheight =
+        ftp->style->font->lineheight * ftp->scale / FUTER_BASE_SCALE;
+
+    if (ftp->nsubstrings > 1) {
+        for (int i = 1; i < ftp->nsubstrings - 1; i++) {
+            subextents = futer_render_text_get_real_extents(
+                ftp->substrings[i], ftp->style->font, ftp->scale);
+            if (subextents->left < ftp->extents->left)
+                ftp->extents->left = subextents->left;
+            if (subextents->right > ftp->extents->right)
+                ftp->extents->right = subextents->right;
+            ftp->extents->down += lineheight;
+            free(subextents);
+        }
+    }
+
+#if 0
+    if (ftp->nsubstrings > 1) {
+        subextents = futer_render_text_get_real_extents(
+            ftp->substrings[ftp->nsubstrings - 1], ftp->style->font,
+            ftp->scale);
+        ftp->extents->down += subextents->down;
         free(subextents);
     }
+    dprintf(D_PLZ "up %d down %d left %d right %d\n", ftp->extents->up,
+            ftp->extents->down, ftp->extents->left,
+            ftp->extents->right);
+#endif
 
     switch (ftp->align) {
     case FUTER_ALIGN_LEFT:
-        x = 0;
+        x = EM16IFY(ftp->style, padding);
         break;
     case FUTER_ALIGN_RIGHT:
-        x = ftp->size->width - extents->width - ftp->style->padding;
+        x = ftp->size->width - ftp->extents->right
+            - EM16IFY(ftp->style, padding);
         break;
     case FUTER_ALIGN_CENTER:
-        x = (ftp->size->width / 2) - (extents->width / 2);
+        x = (ftp->size->width / 2)
+            - ((ftp->extents->right - ftp->extents->left) / 2);
         break;
     }
 
     switch (ftp->valign) {
     case FUTER_VALIGN_TOP:
-        y = extents->height;
+        y = EM16IFY(ftp->style, padding) - ftp->extents->up;
         break;
     case FUTER_VALIGN_CENTER:
-        y = (ftp->size->height / 2) - (extents->height / 2);
+        y = (ftp->size->height / 2)
+            - ((ftp->extents->down - ftp->extents->up) / 2);
         break;
     case FUTER_VALIGN_BOTTOM:
-        y = ftp->size->height - ftp->style->padding;
+        y = ftp->size->height - ftp->extents->down
+            - EM16IFY(ftp->style, padding);
         break;
     }
 
     futer_primitives_clear(ftp->_drawinfo->primitives);
 
     for (int i = 0; i < ftp->nsubstrings; i++) {
-        renderedp = futer_render_text(
-            ftp->substrings[i], ftp->style->font, &ftp->pens[5],
-            ftp->scale, x,
-            y + i * (32 * ftp->scale / FUTER_BASE_SCALE));
+        renderedp =
+            futer_render_text(ftp->substrings[i], ftp->style->font,
+                              &ftp->pens[5], ftp->scale, x, y);
+
+        y += lineheight;
 
         for (int j = 0; j < renderedp->nprimitives; j++) {
             futer_drawinfo_add_primitive(ftp->_drawinfo,
@@ -177,30 +216,64 @@ void futer_text_recalc(futer_text *ftp) {
     }
 
 
-#define DEBUG_BOUNDING_BOX
+#undef DEBUG_BOUNDING_BOX
 #ifdef DEBUG_BOUNDING_BOX
 
-    dprintf(D_MISC "align %d valign %d\n", ftp->align, ftp->valign);
+    plp      = futer_polyline_new(5);
 
-    p      = futer_polyline_new(5);
+    plp->pen = &ftp->pens[7];
 
-    p->pen = &ftp->pens[7];
+    futer_polyline_add_point(plp, 0, 0);
+    futer_polyline_add_point(plp, 0, ftp->size->height - 1);
+    futer_polyline_add_point(plp, ftp->size->width - 1,
+                             ftp->size->height - 1);
+    futer_polyline_add_point(plp, ftp->size->width - 1, 0);
+    futer_polyline_add_point(plp, 0, 0);
 
-    futer_polyline_add_point(p, 0, 0);
-    futer_polyline_add_point(p, 0, ftp->size->height);
-    futer_polyline_add_point(p, ftp->size->width, ftp->size->height);
-    futer_polyline_add_point(p, ftp->size->width, 0);
-    futer_polyline_add_point(p, 0, 0);
-
-    futer_drawinfo_add_primitive(ftp->_drawinfo, (futer_primitive *) p);
+    futer_drawinfo_add_primitive(ftp->_drawinfo,
+                                 (futer_primitive *) plp);
 
 #endif
 
-    ftp->_drawinfo->flags = FUTER_DRAWINFO_CLEAR;
+    if (1 || memcmp(prevextents, ftp->extents, sizeof(futer_extents))) {
+        if (ftp->_drawinfo->xcb_drawable)
+            futer_destroy_pixmap(ftp->_drawinfo->xcb_drawable);
 
-    ftp->state->draw      = FUTER_S_NEED_REDRAW;
+        if ((ftp->extents->right - ftp->extents->left) * 2
+            > ftp->size->width)
+            pixmapw = (ftp->extents->right - ftp->extents->left) * 2;
+        else
+            pixmapw = ftp->size->width;
 
-    free(extents);
+        if ((ftp->extents->down - ftp->extents->up) * 2
+            > ftp->size->height)
+            pixmaph = (ftp->extents->down - ftp->extents->up) * 2;
+        else
+            pixmaph = ftp->size->height;
+
+        ftp->_drawinfo->xcb_drawable =
+            futer_create_pixmap(pixmapw, pixmaph);
+    } else {
+        dprintf(D_PLZ "%s: recycling xcb_drawable\n", FUPR(ftp));
+        futer_clear_xcb_drawable((futer_drawable *) ftp,
+                                 ftp->_drawinfo->xcb_drawable);
+    }
+
+    futer_draw_one_on_xcb_drawable((futer_drawable *) ftp,
+                                   ftp->_drawinfo->xcb_drawable,
+                                   futer->zero_position);
+
+    futer_primitives_clear(ftp->_drawinfo->primitives);
+
+    cap = futer_copyarea_new(0, 0);
+
+    futer_primitives_add(ftp->_drawinfo->primitives,
+                         (futer_primitive *) cap);
+
+    ftp->_drawinfo->flags =
+        FUTER_DRAWINFO_CLEAR | FUTER_DRAWINFO_NO_BACK_BUFFER;
+
+    ftp->state->draw |= FUTER_S_NEED_REDRAW;
 }
 
 futer_text *futer_text_create(char *str) {
@@ -211,39 +284,34 @@ futer_text *futer_text_create(char *str) {
 
     ONE_OF_FUTYPE(ftp, FUTYPE_TEXT);
 
-    futer_drawable_init((futer_drawable *) ftp, futer_text_refresh);
+    futer_drawable_init((futer_drawable *) ftp, futer_drawable_refresh,
+                        futer_text_recalc, futer_drawable_draw);
 
     futer_text_alloc_substrings(ftp);
 
     calloc_and_check(ftp->lbreaks, 1, sizeof(char *));
-    ftp->albreaks = 1;
+    ftp->albreaks   = 1;
+
+    ftp->extents    = futer_extents_new();
+
+    ftp->set_align  = futer_text_set_align;
+    ftp->set_valign = futer_text_set_valign;
+    ftp->set_string = futer_text_set_string;
 
     if (str) {
         fsp = futer_string_new(str);
-        futer_text_set_string(ftp, fsp);
+        ftp->set_string(ftp, fsp);
         futer_string_destroy(fsp);
     }
 
     return ftp;
 }
 
-void futer_text_refresh(futer_drawable *p) {
+void futer_text_add_lbreak(void *p, char *brk) {
     futer_text *ftp;
 
-    FUCHECK(p, FUTYPE_TEXT);
+    _p_to_ftp;
 
-    ftp = (futer_text *) p;
-
-    if (ftp->state->error) {
-        dprintf(D_WTF "futer_text in error state");
-        return;
-    }
-
-    if (ftp->state->draw >= FUTER_S_NEED_RECALC)
-        futer_text_recalc(ftp);
-}
-
-void futer_text_add_lbreak(futer_text *ftp, char *brk) {
     if (ftp->albreaks == ftp->nlbreaks)
         reallocarray_and_check(ftp->lbreaks, (ftp->albreaks *= 2),
                                sizeof(char *));
@@ -252,38 +320,38 @@ void futer_text_add_lbreak(futer_text *ftp, char *brk) {
     ftp->nlbreaks++;
 }
 
-void futer_text_set_align(futer_text *ftp, align align) {
-    FUCHECK(ftp, FUTYPE_TEXT);
+void futer_text_set_align(void *p, futer_align_enum align) {
+    futer_text *ftp;
+
+    _p_to_ftp;
 
     ftp->align = align;
 }
 
-void futer_text_set_valign(futer_text *ftp, valign valign) {
-    FUCHECK(ftp, FUTYPE_TEXT);
+void futer_text_set_valign(void *p, futer_valign_enum valign) {
+    futer_text *ftp;
+
+    _p_to_ftp;
 
     ftp->valign = valign;
 }
 
-void futer_text_set_string(futer_text *ftp, futer_string *fsp) {
+void futer_text_set_string(void *p, futer_string *fsp) {
+    futer_text *ftp;
     futer_event *fep;
-    FUCHECK(ftp, FUTYPE_TEXT);
+
+    _p_to_ftp;
+
     FUCHECK(fsp, FUTYPE_STRING);
 
-    ftp->string      = futer_string_copy(fsp);
+    if (ftp->string)
+        futer_string_destroy(ftp->string);
 
-    ftp->state->draw = FUTER_S_NEED_RECALC;
+    ftp->string = futer_string_copy(fsp);
 
-    fep              = futer_event_new(FUTER_E_REFRESH_REQUEST);
-    fep->sender      = (futer_drawable *) ftp;
-    futer_event_add(fep);
-}
+    ftp->state->draw |= FUTER_S_NEED_RECALC;
 
-void futer_text_set_style(futer_text *ftp, futer_style *fsp) {
-    FUCHECK(ftp, FUTYPE_TEXT);
-    FUCHECK(fsp, FUTYPE_STYLE);
-
-    if (ftp->style == futer_get_default_style())
-        ftp->style = futer_style_new(fsp);
-    else
-        futer_style_copy_values(ftp->style, fsp);
+    fep         = futer_event_new(FUTER_E_REFRESH_REQUEST);
+    fep->target = (futer_drawable *) ftp;
+    futer_event_add(fep, p);
 }

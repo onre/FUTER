@@ -6,7 +6,7 @@
 #include "ubject.h"
 #include "scaler.h"
 
-int main(void) {
+int main(int argc, char **argv) {
     x11win *mainwin;
 #if 0
     ser_init();
@@ -15,7 +15,7 @@ int main(void) {
 	exit (-1);
     }
 #endif
-    u_init();
+    u_init(argc, argv);
 
     u_repl();
 #if 0

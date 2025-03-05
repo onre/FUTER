@@ -37,10 +37,12 @@ void *futer_lut_manager(uint8_t width, uint8_t factor,
             INCSTAT(luts);
             if (!uint8luts[factor]) {
                 uint8luts[factor] = futer_uint8_lut_init(factor);
+#ifdef FUTER_DEBUG_LUT
                 dprintf(
                     D_HMM
                     "uint8_t LUT for factor %hhu initialized" D_ENDHMM,
                     factor);
+#endif
                 /*             futer_uint8_lut_print(uint8luts[factor]); */
             }
             return uint8luts[factor];
@@ -50,15 +52,15 @@ void *futer_lut_manager(uint8_t width, uint8_t factor,
             for (int i = 0; i < nint16luts; i++)
                 if (int16luts[i]->factor == factor)
                     return int16luts[i];
+#ifdef FUTER_DEBUG_LUT
             dprintf(D_HMM
                     "int16_t LUT for factor %hhu initialized" D_ENDHMM,
                     factor);
-
+#endif
             return add_int16_lut(futer_int16_lut_init(factor));
         }
     }
 
-    dprintf(D_PLZ "what a thing to ask for...\n");
     return NULL;
 }
 

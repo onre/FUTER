@@ -23,6 +23,7 @@ char *futype_str(futyped *fp, int verbosity) {
     futer_drawable *fdp;
     futer_generic *fgp;
     futer_string *fsp;
+    futer_drawable_simpletext_t *simpletextp;
     futer_position_t *fpp;
     futer_size_t *fszp;
     futer_extents *fexp;
@@ -45,6 +46,7 @@ char *futype_str(futyped *fp, int verbosity) {
         else {
             switch (fp->futype) {
             case FUTYPE_BUTTON:
+            case FUTYPE_SIMPLETEXT:
             case FUTYPE_TEXT:
             case FUTYPE_LABEL:
             case FUTYPE_MENU:
@@ -64,6 +66,20 @@ char *futype_str(futyped *fp, int verbosity) {
                     retp += sprintf(retp, "\"%s\"",
                                     fbp->label->text->bytes);
                     break;
+                case FUTYPE_SIMPLETEXT:
+                    simpletextp = (futer_drawable_simpletext_t *) fp;
+                    if (simpletextp->string) {
+                        if (simpletextp->string->len > 10) {
+                            retp += sprintf(retp, "\"%.10s...\"",
+                                            simpletextp->string->bytes);
+                        } else {
+                            retp += sprintf(retp, "\"%s\"",
+                                            simpletextp->string->bytes);
+                        }
+                    } else {
+                        retp += sprintf(retp, "(NULL)");
+                    }
+                    break;
                 case FUTYPE_TEXT:
                     ftp = (futer_text *) fp;
                     if (ftp->string) {
@@ -77,6 +93,7 @@ char *futype_str(futyped *fp, int verbosity) {
                     } else {
                         retp += sprintf(retp, "(NULL)");
                     }
+                    break;
                 case FUTYPE_WINDOW:
                     fwp = (futer_window *) fp;
                     if (fwp->title && fwp->title->len) {
@@ -192,6 +209,7 @@ char *futype_str(futyped *fp, int verbosity) {
         break;
     case FUTYPE_BUTTON:
     case FUTYPE_TEXT:
+    case FUTYPE_SIMPLETEXT:
     case FUTYPE_LABEL:
     case FUTYPE_MENU:
     case FUTYPE_MENUBAR:
@@ -206,6 +224,20 @@ char *futype_str(futyped *fp, int verbosity) {
         case FUTYPE_BUTTON:
             fbp = (futer_button *) fp;
             retp += sprintf(retp, "\"%s\"", fbp->label->text->bytes);
+            break;
+        case FUTYPE_SIMPLETEXT:
+            simpletextp = (futer_drawable_simpletext_t *) fp;
+            if (simpletextp->string) {
+                if (simpletextp->string->len > 20) {
+                    retp += sprintf(retp, "\"%.20s...\"",
+                                    simpletextp->string->bytes);
+                } else {
+                    retp += sprintf(retp, "\"%s\"",
+                                    simpletextp->string->bytes);
+                }
+            } else {
+                retp += sprintf(retp, "(NULL)");
+            }
             break;
         case FUTYPE_TEXT:
             ftp = (futer_text *) fp;

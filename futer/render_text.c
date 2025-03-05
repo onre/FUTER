@@ -129,10 +129,13 @@ futer_extents *futer_render_text_get_real_extents(
 
     ret->down += linedown;
 
-    ret->up    = ret->up * scale / FUTER_BASE_SCALE;
-    ret->down  = ret->down * scale / FUTER_BASE_SCALE;
-    ret->left  = ret->left * scale / FUTER_BASE_SCALE;
-    ret->right = ret->right * scale / FUTER_BASE_SCALE;
+    ret->up     = ret->up * scale / FUTER_BASE_SCALE;
+    ret->down   = ret->down * scale / FUTER_BASE_SCALE;
+    ret->left   = ret->left * scale / FUTER_BASE_SCALE;
+    ret->right  = ret->right * scale / FUTER_BASE_SCALE;
+
+    ret->width  = ret->right - ret->left;
+    ret->height = ret->down - ret->up;
 
     free(glyfpp);
 

@@ -23,7 +23,7 @@ void *futer_interval_thread_run(void *arg) {
 
     me = (futer_thread_t *) arg;
 
-#ifdef PROFILING
+#ifdef FUTER_DEBUG_PERFORMANCE
     uint64_t t_start, time_spent;
 
     t_start = micros();
@@ -56,7 +56,7 @@ void *futer_interval_thread_run(void *arg) {
 
         futer_binding_interval_handler(sig);
 
-#ifdef PROFILING
+#ifdef FUTER_DEBUG_PERFORMANCE
         time_spent = micros() - t_start;
 
         dprintf(D_PROF "iv handler: %ld.%06ld seconds\n",
@@ -66,7 +66,7 @@ void *futer_interval_thread_run(void *arg) {
 
         futer->stats.ticks++;
 
-#ifdef DOPEBINGE
+#ifdef FUTER_DEBUG_MADNESS
         if (futer->stats.ticks && !(futer->stats.ticks % 100)) {
             if (!(futer->stats.ticks % 1000))
                 dprintf(D_MEGADOPE "%ld iv's handled so far...\n",

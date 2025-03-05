@@ -38,11 +38,13 @@ void futer_binding_interval_handler(int signum) {
     }
 }
 
-void futer_binding_add(futer_drawable *fdp, void *watch, uint8_t width,
-                       void (*callback)(futer_drawable *fdp,
-                                        futer_binding_t *bip),
+void futer_binding_add(void *p, void *watch, uint8_t width,
+                       void (*callback)(void *p, futer_binding_t *bip),
                        void *data) {
+    futer_drawable *fdp;
     futer_binding_t *binding;
+
+    _p_to_fdp;
 
     if (!callback)
         NOPE("attempt to register a null callback");
@@ -89,7 +91,9 @@ void futer_binding_add(futer_drawable *fdp, void *watch, uint8_t width,
     futer->bindings->bindings[futer->bindings->nbindings] = binding;
     futer->bindings->nbindings++;
 
+#ifdef FUTER_DEBUG_BINDINGS
     dprintf(D_WTF "registered a binding\n");
+#endif
 }
 
 void futer_binding_init(void) {

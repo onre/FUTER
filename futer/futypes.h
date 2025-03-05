@@ -56,6 +56,7 @@ typedef enum futer_type {
     FUTYPE_PRIMITIVELIST,
     FUTYPE_SCREEN,
     FUTYPE_SEGMENT,
+    FUTYPE_SIMPLETEXT,
     FUTYPE_SIZE,
     FUTYPE_STATE,
     FUTYPE_STRING,
@@ -165,6 +166,7 @@ static const futer_type_str_t futer_type_str_map[] = {
     {FUTYPE_PRIMITIVELIST, "PrimitiveList"},
     {FUTYPE_SCREEN, "Screen"},
     {FUTYPE_SEGMENT, "Segment"},
+    {FUTYPE_SIMPLETEXT, "SimpleText"},
     {FUTYPE_SIZE, "Size"},
     {FUTYPE_STATE, "State"},
     {FUTYPE_STRING, "String"},
@@ -191,10 +193,11 @@ static const int futer_type_str_count =
 
 #define FUTYPE_DRAWABLES                                               \
     {                                                                  \
-        FUTYPE_BUTTON,    FUTYPE_CANVAS,  FUTYPE_COLORPICKER,          \
-        FUTYPE_DRAWSTUFF, FUTYPE_GRID,    FUTYPE_LABEL,                \
-        FUTYPE_MENU,      FUTYPE_MENUBAR, FUTYPE_MENUITEM,             \
-        FUTYPE_TEXT,      FUTYPE_WINDOW,  FUTYPE_NONE,                 \
+        FUTYPE_BUTTON,     FUTYPE_CANVAS,  FUTYPE_COLORPICKER,         \
+        FUTYPE_DRAWSTUFF,  FUTYPE_GRID,    FUTYPE_LABEL,               \
+        FUTYPE_MENU,       FUTYPE_MENUBAR, FUTYPE_MENUITEM,            \
+        FUTYPE_SIMPLETEXT, FUTYPE_TEXT,    FUTYPE_WINDOW,              \
+        FUTYPE_NONE,                                                   \
     }
 
 #define FU_TYPED futer_type futype
@@ -392,6 +395,8 @@ typedef struct futer_extents {
     int16_t down;
     int16_t left;
     int16_t right;
+    uint16_t width;
+    uint16_t height;
 } futer_extents;
 
 /**

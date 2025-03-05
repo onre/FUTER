@@ -7,13 +7,16 @@
 
 #include <signal.h>
 
-#define reallocarray_and_check(to, nmemb, size)                        \
-    do {                                                               \
-        void *newp;                                                    \
+/**
         size_t _tot = (size_t) nmemb * (size_t) size;                  \
         dprintf(D_WTF "%s reallocated %ld %s\n", __FUNCTION__,         \
                 (_tot & ~0x1FF) ? (_tot >> 10) : _tot,                 \
-                (_tot & ~0x1FF) ? "kB" : "b");                         \
+                (_tot & ~0x1FF) ? "kB" : "b");			       \
+ */
+
+#define reallocarray_and_check(to, nmemb, size)                        \
+    do {                                                               \
+        void *newp;                                                    \
         errno = 0;                                                     \
         newp  = reallocarray(to, (size_t) nmemb, (size_t) size);       \
         if (errno || !newp) {                                          \
@@ -80,8 +83,11 @@
 
 #define C()                                                            \
     do {                                                               \
-        dprintf("    " D_BL "called" D_NO_BL ": %s:%d %s()\n",         \
-                __FILE__, __LINE__, __FUNCTION__);                     \
+        futer_millis _now = millis();                                  \
+        dprintf("%-4ld,%03ld    " D_BL "called" D_NO_BL                \
+                ": %s:%d %s()\n",                                      \
+                _now / 1000, _now % 1000, __FILE__, __LINE__,          \
+                __FUNCTION__);                                         \
     } while (0)
 
 #define HERE()                                                         \
@@ -149,6 +155,12 @@ inline static void _IS_FU_DRAWABLE(futyped *p) {
     do {                                                               \
         FUCHECK_DRAWABLE(p);                                           \
         fdp = (futer_drawable *) p;                                    \
+    } while (0)
+
+#define _p_to_simpletextp                                              \
+    do {                                                               \
+        FUCHECK_DRAWABLE(p);                                           \
+        simpletextp = (futer_drawable_simpletext_t *) p;               \
     } while (0)
 
 #define _p_to_fbp                                                      \

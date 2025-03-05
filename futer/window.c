@@ -71,8 +71,10 @@ void futer_window_recalc(void *p) {
         }
     }
 
+#ifdef FUTER_DEBUG_RECALC
     dprintf(D_FUTER "recalc: calculated %d/%d positions\n", cnt,
             fwp->nchildren);
+#endif
 
     fwp->state->draw &= ~FUTER_S_NEED_RECALC;
     fwp->state->draw &= ~FUTER_S_RESIZED;
@@ -112,16 +114,20 @@ void futer_window_draw(void *p) {
 
 void futer_window_refresh(void *p) {
     futer_window *fwp;
+#ifdef FUTER_DEBUG_PERFORMANCE
     uint64_t time_spent, t_start, drawn;
     char *me;
+#endif
 
     _p_to_fwp;
 
     if (!(fwp->wstate & FUTER_W_MAPPED))
         return;
 
+#ifdef FUTER_DEBUG_PERFORMANCE
     drawn   = 0;
     t_start = micros();
+#endif
 
     if (fwp->state->draw & FUTER_S_RESIZED
         || fwp->state->draw & FUTER_S_NEED_RECALC)
@@ -135,7 +141,9 @@ void futer_window_refresh(void *p) {
         for (int i = 0; i < fwp->nchildren; i++) {
             fwp->children[i]->refresh(fwp->children[i]);
             fwp->children[i]->redraw(fwp->children[i]);
+#ifdef FUTER_DEBUG_PERFORMANCE
             drawn++;
+#endif
         }
 
         futer_clear_xcb_drawable_by_size(
@@ -159,6 +167,7 @@ void futer_window_refresh(void *p) {
         futer_window_draw(fwp);
     }
 
+#ifdef FUTER_DEBUG_PERFORMANCE
     time_spent = micros() - t_start;
 
     me         = FUPRINT(fwp);
@@ -167,6 +176,7 @@ void futer_window_refresh(void *p) {
                 me, drawn, time_spent / (uint64_t) 1000000,
                 (time_spent % 1000000));
     free(me);
+#endif
 }
 
 static inline int in_hitbox(futer_position_t *pp, futer_hitbox *fhbp) {
@@ -236,7 +246,7 @@ void futer_window_process_event(void *p, futer_event *fep) {
     case FUTER_E_KEYDOWN:
         break;
     case FUTER_E_MAPPED:
-        futer_window_map_callback(fwp);
+        futer_window_map_callback(fwp, fep);
         break;
     default:
         dprintf(
@@ -355,15 +365,16 @@ int futer_window_has_hitbox(futer_window *fwp, futer_drawable *fdp) {
     return 0;
 }
 
-void futer_window_map_callback(futer_window *fwp) {
-    FUCHECK(fwp, FUTYPE_WINDOW);
+void futer_window_map_callback(void *p, futer_event *fep) {
+    futer_window *fwp;
+
+    _p_to_fwp;
 
     fwp->wstate |= FUTER_W_MAPPED;
 
     if (fwp->map_callback)
-        fwp->map_callback(fwp);
+        fwp->map_callback(fwp, fep);
 
-    dprintf(D_GANGSTA "gettin' myself a back buffa now\n");
     futer_drawable_setup_back_buffer((futer_drawable *) fwp);
     /*
       futer_window_recalc(fwp);*/

@@ -93,14 +93,12 @@
 
 
 typedef enum futer_coordinate_x_origin_enum {
-    FUTER_X_ORIGIN_UNSET,
     FUTER_X_ORIGIN_LEFT,
     FUTER_X_ORIGIN_RIGHT,
     FUTER_X_ORIGIN_PARENT
 } futer_coordinate_x_origin_enum;
 
 typedef enum futer_coordinate_y_origin_enum {
-    FUTER_Y_ORIGIN_UNSET,
     FUTER_Y_ORIGIN_TOP,
     FUTER_Y_ORIGIN_BOTTOM,
     FUTER_Y_ORIGIN_PARENT
@@ -140,7 +138,6 @@ typedef enum futer_corner_t {
 } futer_corner_t;
 
 typedef enum futer_placement_mode_enum {
-    FUTER_PLACEMENT_UNSET,
     FUTER_PLACEMENT_ABSOLUTE,
     FUTER_PLACEMENT_GRAVITATIONAL,
     FUTER_PLACEMENT_CORNER,
@@ -486,6 +483,16 @@ typedef struct futer_label {
     char *shortcut;
 } futer_label;
 
+typedef struct futer_drawable_simpletext_t {
+    FU_DRAWABLE;
+    futer_string *string;
+    void (*set_string)(void *, futer_string *);
+    futer_font_hershey_t *font;
+    futer_pen_t *pen;
+
+    futer_extents *extents;
+} futer_drawable_simpletext_t;
+
 typedef struct futer_text futer_text;
 typedef struct futer_text {
     FU_DRAWABLE;
@@ -541,8 +548,8 @@ typedef struct futer_grid {
     uint32_t grid_y_lines;
 
     uint8_t subdivisions;
-    /* zoom / grid_x_len of the whole grid is shown */
-    uint32_t zoom;
+
+    uint8_t zoom;
 
     /* current grid position */
     int32_t grid_x;
@@ -631,8 +638,8 @@ typedef struct futer_window {
         FUTER_W_MAPPED                = (1 << 3),
         FUTER_W_ICONIFIED             = (1 << 4),
     } wstate;
-    void (*map_callback)(struct futer_window *);
-    void (*unmap_callback)(struct futer_window *);
+    void (*map_callback)(void *, futer_event *);
+    void (*unmap_callback)(void *, futer_event *);
     futer_screen *screen;
     futer_palette_t *palette;
     xcb_window_t xcb_window;
@@ -653,7 +660,7 @@ typedef struct futer_widget_config {
 typedef struct futer_binding_t futer_binding_t;
 typedef struct futer_binding_t {
     futer_drawable *drawable;
-    void (*callback)(futer_drawable *fdp, futer_binding_t *binding);
+    void (*callback)(void *p, futer_binding_t *binding);
 
     uint8_t width;
 
@@ -958,7 +965,7 @@ int futer_window_has_hitbox(futer_window *fwp, futer_drawable *fdp);
 void futer_window_process_event(void *p, futer_event *fep);
 void futer_window_setup_back_buffer(futer_window *fwp);
 void futer_window_draw(void *p);
-void futer_window_map_callback(futer_window *fwp);
+void futer_window_map_callback(void *p, futer_event *fep);
 /**
  * print.c
  */
@@ -1026,9 +1033,8 @@ void *futer_interval_thread_run(void *);
  */
 void futer_binding_init(void);
 void futer_binding_interval_handler(int signum);
-void futer_binding_add(futer_drawable *fdp, void *watch, uint8_t width,
-                       void (*callback)(futer_drawable *fdp,
-                                        futer_binding_t *bip),
+void futer_binding_add(void *p, void *watch, uint8_t width,
+                       void (*callback)(void *p, futer_binding_t *bip),
                        void *data);
 /**
  * choices.c
@@ -1151,3 +1157,12 @@ void futer_signal_init(void);
  * layout.c
  */
 void futer_layout_drawables_on_drawable(void *p, void *pp, int nthings);
+
+/**
+ * simpletext.c
+ */
+void futer_drawable_simpletext_recalc(void *p);
+futer_drawable_simpletext_t *
+futer_drawable_simpletext_create(char *str, futer_pen_t *pen,
+                                 futer_font_hershey_t *font);
+void futer_drawable_simpletext_set_string(void *p, futer_string *fsp);

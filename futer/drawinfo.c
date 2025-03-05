@@ -43,6 +43,16 @@ void futer_drawinfo_stroy(futer_drawinfo *fdip) {
     free(fdip);
 }
 
+/**
+ * wrap the primitives.c function to have the free() logic in one place only
+ */
+void futer_drawinfo_clear_primitives(futer_drawinfo *fdip) {
+    FUCHECK(fdip, FUTYPE_DRAWINFO);
+
+    futer_primitives_clear(fdip->primitives);
+}
+
+
 #if 0
 
 /* someday, do this. idea is to calculate what goes thru the box and

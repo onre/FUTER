@@ -73,10 +73,12 @@ void futer_thread_runner_init(futer_thread_t *me) {
     sigset_t ignsigs;
     int err;
 
+#ifdef FUTER_DEBUG_ANNOUNCE_THREADS
     dprintf(
         D_PLZ
         "I... think I might be a \"%s[%ld]\", if that makes any sense\n",
         me->name, me->thread_id);
+#endif
 
     sigemptyset(&ignsigs);
     sigaddset(&ignsigs, SIGQUIT);

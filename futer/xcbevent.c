@@ -53,15 +53,15 @@ void futer_handle_pending_xcb_events(void) {
         if (!(e->response_type & ~0x80))
             continue;
         INCSTAT(xcbevents);
+#ifdef FUTER_DEBUG_PRINT_EVENTS
         if (e->response_type != XCB_MOTION_NOTIFY)
             dprintf(D_X "%s\n",
                     futer_xevent_to_str(e->response_type & ~0x80));
+#endif
 
         switch (e->response_type & ~0x80) {
         case XCB_MAP_NOTIFY:
             mapnotify = (xcb_map_notify_event_t *) e;
-
-            dprintf(D_WTF "QUEUING THE GODDAMN MAP NOTIFY EVENT\n");
 
             futer_send_event_to_window_by_xcb_id(mapnotify->window,
                                                  FUTER_S_ALL_GOOD,
@@ -171,7 +171,10 @@ void futer_handle_pending_xcb_events(void) {
         case XCB_BUTTON_PRESS:
             pressevent = (xcb_button_press_event_t *) e;
             fwp        = futer_get_window_by_xcb_id(pressevent->event);
-            dprintf(D_X "detail!!!1 %d\n", pressevent->detail);
+#ifdef FUTER_DEBUG_PRINT_EVENTS
+            dprintf(D_X "button press event detail: %d\n",
+                    pressevent->detail);
+#endif
             if (fwp) {
                 xcb_button_press_event_t *ne;
 

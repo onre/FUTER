@@ -152,7 +152,9 @@ void futer_drawable_destroy_scratchpad(xcb_drawable_t scratchpad) {
 
 void futer_drawable_setup_back_buffer(void *p) {
     futer_drawable *fdp;
+#ifdef FUTER_DEBUG_BACK_BUFFER_ALLOC
     char *t;
+#endif
 
     _p_to_fdp;
 
@@ -177,10 +179,12 @@ void futer_drawable_setup_back_buffer(void *p) {
             fdp->size, fdp->_drawinfo->xcb_drawable,
             futer_gimme_pen(FUTER_COLPURP_BG, fdp)[1]);
 
+#ifdef FUTER_DEBUG_BACK_BUFFER_ALLOC
         t = FUPRINT(fdp);
         dprintf(D_WTF "%s: _drawinfo buf %dx%d\n", t, fdp->size->width,
                 fdp->size->height);
         free(t);
+#endif
     }
 
     if (fdp->xcb_drawable)
@@ -188,10 +192,12 @@ void futer_drawable_setup_back_buffer(void *p) {
 
     fdp->xcb_drawable = futer_get_xcb_id(p, FUTER_XI_DRAWABLE);
 
-    t                 = FUPRINT(fdp);
+#ifdef FUTER_DEBUG_BACK_BUFFER_ALLOC
+    t = FUPRINT(fdp);
     dprintf(D_WTF "%s:      main buf %dx%d\n", t, fdp->size->width,
             fdp->size->height);
     free(t);
+#endif
     xcb_create_pixmap(futer->screen->xcb_conn,
                       futer->screen->root_depth, fdp->xcb_drawable,
                       futer->screen->xcb_screen->root, fdp->size->width,
@@ -350,7 +356,9 @@ void futer_drawable_process_event(void *p, futer_event *fep) {
     default:
         strp  = FUPRINT(fep);
         strp2 = FUPRINT(fdp);
+#ifdef FUTER_DEBUG_EVENTS
         dprintf(D_EV "%s received %s\n", strp2, strp);
+#endif
         free(strp);
         free(strp2);
         break;
@@ -370,9 +378,12 @@ void futer_drawable_add_frame(void *sp, void *p) {
     FUCHECK_DRAWABLE(sp);
     surfacep = (futer_drawable *) sp;
 
-    dprintf(D_HMM "drawable margin %d px, surface padding %d px\n",
-            EM16IFY(fdp->style, margin),
-            EM16IFY(surfacep->style, padding));
+#ifdef FUTER_DEBUG_DRAWING
+    dprintf(
+        D_HMM
+        "drawing frame; drawable margin %d px, surface padding %d px\n",
+        EM16IFY(fdp->style, margin), EM16IFY(surfacep->style, padding));
+#endif
 
     corr     = EM16IFY(surfacep->style, padding) / 2;
 

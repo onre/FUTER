@@ -119,9 +119,11 @@ void futer_button_recalc(void *p) {
                 fbp->label->text, fbp->style->font, fbp->scale);
         }
 
+#ifdef FUTER_DEBUG_EXTENTS
         extstr = FUPRINT(extents);
         dprintf(D_WTF "... %s\n", extstr);
         free(extstr);
+#endif
 
         if (fbp->scale < 0x40)
             pen = textpen;

@@ -28,6 +28,10 @@ void futer_canvas_recalc(void *p) {
             futer_window_update_hitbox(fwp, canvasp->children[i]);
     }
 
+    futer_clear_xcb_drawable_by_size(
+        canvasp->size, canvasp->xcb_drawable,
+        futer_gimme_pen(FUTER_COLPURP_BG, canvasp)[1]);
+
     canvasp->state->draw |= FUTER_S_NEED_REDRAW;
     canvasp->state->draw &= ~FUTER_S_NEED_RECALC;
 }
@@ -59,6 +63,10 @@ futer_canvas *futer_canvas_create(futer_size_t *fszp,
     calloc_and_check(canvasp, 1, sizeof(futer_canvas));
 
     ONE_OF_FUTYPE(canvasp, FUTYPE_CANVAS);
+
+    calloc_and_check(canvasp->children, FUTER_INITIAL_ANYTHING,
+                     sizeof(futer_drawable *));
+    canvasp->achildren = FUTER_INITIAL_ANYTHING;
 
     futer_drawable_init((futer_drawable *) canvasp,
                         futer_drawable_refresh, futer_canvas_recalc,

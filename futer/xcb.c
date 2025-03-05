@@ -76,7 +76,8 @@ void futer_palette_gc_init(futer_palette_t *palette,
     mask = XCB_GC_FOREGROUND | XCB_GC_LINE_WIDTH;
 
     for (int colour = 0; colour < FUTER_PALETTE_COLOURS; colour++) {
-        palette->entries[colour].rgb = palette->rgb[colour];
+        palette->entries[colour].rgb   = palette->rgb[colour];
+        palette->entries[colour].index = colour;
         for (int weight = 0; weight < FUTER_LINE_WEIGHTS; weight++) {
             futer_pen_t pen;
 

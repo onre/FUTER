@@ -51,9 +51,13 @@ void futer_window_recalc(void *p) {
 
             fdp->state->draw = FUTER_S_NEED_RECALC;
 
+#if 0
             fep              = futer_event_new(FUTER_E_REFRESH_REQUEST);
             fep->target      = p;
             futer_event_add(fep, futer);
+#endif
+
+            fdp->refresh(fdp);
 
             cnt++;
 
@@ -98,9 +102,6 @@ void futer_window_draw(void *p) {
     /**
      * note to self: draw to window, not to drawable.
      */
-
-    dprintf(D_HMM "sanity check: win size: %d x %d\n", fwp->size->width,
-            fwp->size->height);
 
     xcb_copy_area(futer->screen->xcb_conn, fwp->xcb_drawable,
                   fwp->xcb_window, futer->screen->copyarea_gc, 0, 0, 0,
@@ -201,7 +202,10 @@ void futer_window_process_event(void *p, futer_event *fep) {
             if (fwp->hitboxes[i]->owner->state->visibility
                     == FUTER_V_VISIBLE
                 && in_hitbox(fep->position, fwp->hitboxes[i])) {
-                futer_set_pressed(fwp->hitboxes[i]->owner);
+                if (fep->code == 1)
+                    futer_set_focused(fwp->hitboxes[i]->owner);
+                if (fep->code < 4)
+                    futer_set_pressed(fwp->hitboxes[i]->owner);
 
                 nfep         = futer_event_copy(fep);
                 nfep->target = fwp->hitboxes[i]->owner;
@@ -212,12 +216,14 @@ void futer_window_process_event(void *p, futer_event *fep) {
         }
         break;
     case FUTER_E_BUTTON_RELEASE:
-        prevp = futer_unset_pressed();
-        if (prevp && prevp->process_event) {
-            nfep         = futer_event_copy(fep);
-            nfep->target = prevp;
+        if (fep->code < 4) {
+            prevp = futer_unset_pressed();
+            if (prevp && prevp->process_event) {
+                nfep         = futer_event_copy(fep);
+                nfep->target = prevp;
 
-            futer_event_add(nfep, fwp);
+                futer_event_add(nfep, fwp);
+            }
         }
         break;
     case FUTER_E_RESIZED:
@@ -226,6 +232,9 @@ void futer_window_process_event(void *p, futer_event *fep) {
         futer_drawable_setup_back_buffer(fwp);
         fwp->refresh(fwp);
         break;
+    case FUTER_E_KEYUP:
+    case FUTER_E_KEYDOWN:
+        break;
     case FUTER_E_MAPPED:
         futer_window_map_callback(fwp);
         break;
@@ -233,8 +242,8 @@ void futer_window_process_event(void *p, futer_event *fep) {
         dprintf(
             D_MISC
             "got an event but don't know what to do with it so I'll destroy it\n");
-        futer_event_destroy(fep);
     }
+    futer_event_destroy(fep);
 }
 
 void futer_window_resize(futer_window *fwp) {
@@ -356,8 +365,8 @@ void futer_window_map_callback(futer_window *fwp) {
 
     dprintf(D_GANGSTA "gettin' myself a back buffa now\n");
     futer_drawable_setup_back_buffer((futer_drawable *) fwp);
-
-    futer_window_recalc(fwp);
+    /*
+      futer_window_recalc(fwp);*/
 }
 
 futer_window *futer_window_set_title(futer_window *fwp,

@@ -74,6 +74,7 @@ futer_event *futer_event_copy(futer_event *srcfep) {
 
     fep->type   = srcfep->type;
     fep->target = srcfep->target;
+    fep->code   = srcfep->code;
     fep->when   = millis();
 
     if (srcfep->position)
@@ -205,11 +206,12 @@ int futer_event_process(void) {
 
     if (fep) {
         futer_drawable *fdp;
+#ifdef FUTER_DEBUG_PRINT_EVENTS
         char *estr = FUPRINT(fep);
 
         dprintf(D_WHITE D_EV "%s\n" D_NO, estr);
         free(estr);
-
+#endif
         switch (fep->type) {
         case FUTER_E_REFRESH_REQUEST:
         case FUTER_E_REDRAW_REQUEST:
@@ -218,6 +220,8 @@ int futer_event_process(void) {
         case FUTER_E_EXPOSED:
         case FUTER_E_BUTTON_PRESS:
         case FUTER_E_BUTTON_RELEASE:
+        case FUTER_E_KEYDOWN:
+        case FUTER_E_KEYUP:
             fdp = (futer_drawable *) fep->target;
             if (fdp->process_event)
                 fdp->process_event(fdp, fep);

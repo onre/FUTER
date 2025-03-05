@@ -88,7 +88,7 @@ OTHER_TARGETS		:= uhaster hersheytest hersheybrowse
 
 .PHONY:		uvers.h clean wc compile_commands.json
 
-all:		$(TARGET_EXEC) FUTER $(U_EXEC)
+all:		kerningclub FUTER $(U_EXEC)
 
 # u could
 
@@ -206,5 +206,5 @@ clean:
 	$(ITH_OBJS)		$(CTH_OBJS)		$(UMTH_OBJS) \
 	$(ITH)			$(CTH)			$(UMTH) \
 	$(COLORS_TO_H)		$(COLORS_TO_H_OBJS)	hersheybrowse \
-	$(HERSHEY_CLASS_H)	$(HERSHEY_INDEX_H)	$(HERSHEY_UCMAP_H)
-
+	$(HERSHEY_CLASS_H)	$(HERSHEY_INDEX_H)	$(HERSHEY_UCMAP_H) \
+	$(FUTER_DEMO_DIR)/colorpicker	$(FUTER_DEMO_DIR)/colorpicker.o

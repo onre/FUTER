@@ -36,8 +36,8 @@ void futer_draw_drawinfo_on_xcb_drawable(futer_drawinfo *fdip,
         futer_clear_xcb_drawable(fdp, xcb_drawable);
 #endif
 
-    x = 0 + _XLUT16(xoff);
-    y = 0 + _YLUT16(yoff);
+    x = 0 + xoff;
+    y = 0 + yoff;
 
     for (int n = 0; n < fdip->primitives->nprimitives; n++) {
         if (!fdip->primitives->primitives[n])
@@ -58,8 +58,8 @@ void futer_draw_drawinfo_on_xcb_drawable(futer_drawinfo *fdip,
             pfp = (futer_polyfill *) fdip->primitives->primitives[n];
 
             for (int j = 0; j < pfp->npoints; j++) {
-                tline[j].x = pfp->points[j]->x + x;
-                tline[j].y = pfp->points[j]->y + y;
+                tline[j].x = _XLUT16(pfp->points[j]->x) + x;
+                tline[j].y = _YLUT16(pfp->points[j]->y) + y;
             }
             xcb_fill_poly(futer->screen->xcb_conn, xcb_drawable,
                           *pfp->pen, XCB_POLY_SHAPE_COMPLEX,
@@ -70,8 +70,8 @@ void futer_draw_drawinfo_on_xcb_drawable(futer_drawinfo *fdip,
             plp = (futer_polyline *) fdip->primitives->primitives[n];
 
             for (int j = 0; j < plp->npoints; j++) {
-                tline[j].x = plp->points[j]->x + x;
-                tline[j].y = plp->points[j]->y + y;
+                tline[j].x = _XLUT16(plp->points[j]->x) + x;
+                tline[j].y = _YLUT16(plp->points[j]->y) + y;
             }
             xcb_poly_line(futer->screen->xcb_conn,
                           XCB_COORD_MODE_ORIGIN, xcb_drawable,
@@ -82,10 +82,10 @@ void futer_draw_drawinfo_on_xcb_drawable(futer_drawinfo *fdip,
             prp = (futer_polyrect *) fdip->primitives->primitives[n];
 
             for (int j = 0; j < prp->nrects; j++) {
-                trect[j].x      = prp->rects[j]->x + x;
-                trect[j].y      = prp->rects[j]->y + y;
-                trect[j].width  = prp->rects[j]->width;
-                trect[j].height = prp->rects[j]->height;
+                trect[j].x      = _XLUT16(prp->rects[j]->x) + x;
+                trect[j].y      = _YLUT16(prp->rects[j]->y) + y;
+                trect[j].width  = _XLUT16(prp->rects[j]->width);
+                trect[j].height = _YLUT16(prp->rects[j]->height);
             }
             xcb_poly_rectangle(futer->screen->xcb_conn, xcb_drawable,
                                *prp->pen, prp->nrects, trect);
@@ -96,10 +96,10 @@ void futer_draw_drawinfo_on_xcb_drawable(futer_drawinfo *fdip,
                 (futer_polysegment *) fdip->primitives->primitives[n];
 
             for (int j = 0; j < psgp->nsegments; j++) {
-                tsegment[j].x1 = psgp->segments[j]->x1 + x;
-                tsegment[j].y1 = psgp->segments[j]->y1 + y;
-                tsegment[j].x2 = psgp->segments[j]->x2 + x;
-                tsegment[j].y2 = psgp->segments[j]->y2 + y;
+                tsegment[j].x1 = _XLUT16(psgp->segments[j]->x1) + x;
+                tsegment[j].y1 = _YLUT16(psgp->segments[j]->y1) + y;
+                tsegment[j].x2 = _XLUT16(psgp->segments[j]->x2) + x;
+                tsegment[j].y2 = _YLUT16(psgp->segments[j]->y2) + y;
             }
             xcb_poly_segment(futer->screen->xcb_conn, xcb_drawable,
                              *psgp->pen, psgp->nsegments, tsegment);

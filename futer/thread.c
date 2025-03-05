@@ -79,13 +79,12 @@ void futer_thread_runner_init(futer_thread_t *me) {
         me->name, me->thread_id);
 
     sigemptyset(&ignsigs);
-    sigaddset(&ignsigs, SIGINT);
     sigaddset(&ignsigs, SIGQUIT);
     sigaddset(&ignsigs, SIGSTOP);
 
     err = pthread_sigmask(SIG_BLOCK, &ignsigs, NULL);
     if (err)
-        NOPE("could not block INT, QUIT and STOP");
+        NOPE("could not block QUIT and STOP");
 
     sigemptyset(&me->sigset);
 }

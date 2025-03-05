@@ -510,7 +510,13 @@ static void hershey_create_classes(futer_fontdata_hershey_t *font) {
                             fonts[n]->name = strdup(namebuf);
                         }
 
-                        if (fonts[n]->uc)
+                        if (fonts[n]->uc->spec->size
+                            == HERSHEY_SIZE_PRINCIPAL)
+                            fonts[n]->em = 32;
+                        else if (fonts[n]->uc->spec->size
+                                 == HERSHEY_SIZE_INDEXICAL)
+                            fonts[n]->em = 21;
+                        else
                             fonts[n]->em =
                                 fonts[n]->uc->glyphs[12]->extent_width;
 

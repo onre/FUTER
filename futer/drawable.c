@@ -214,11 +214,13 @@ void futer_drawable_set_style(void *p, futer_style *fstp) {
     else
         futer_style_copy_values(fdp->style, fstp);
 
+#if 0
     fdp->state->draw = FUTER_S_NEED_RECALC;
 
     fep              = futer_event_new(FUTER_E_REFRESH_REQUEST);
     fep->target      = (futer_drawable *) fdp;
     futer_event_add(fep, p);
+#endif
 }
 
 void futer_drawable_set_pen(void *p, uint8_t index,
@@ -332,9 +334,18 @@ void futer_drawable_process_event(void *p, futer_event *fep) {
 
     switch (fep->type) {
     case FUTER_E_BUTTON_PRESS:
-        fdp->click(fdp, fep);
+        if (fdp->click)
+            fdp->click(fdp, fep);
     case FUTER_E_BUTTON_RELEASE:
         fdp->refresh(fdp);
+        break;
+    case FUTER_E_KEYUP:
+        if (fdp->keyup)
+            fdp->keyup(fdp, fep);
+        break;
+    case FUTER_E_KEYDOWN:
+        if (fdp->keydown)
+            fdp->keydown(fdp, fep);
         break;
     default:
         strp  = FUPRINT(fep);
@@ -344,6 +355,7 @@ void futer_drawable_process_event(void *p, futer_event *fep) {
         free(strp2);
         break;
     }
+    futer_event_destroy(fep);
 }
 
 void futer_drawable_add_frame(void *sp, void *p) {

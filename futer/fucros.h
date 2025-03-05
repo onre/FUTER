@@ -110,20 +110,21 @@ inline static void _IS_FU_DRAWABLE(futyped *p) {
 
 #define FUCHECK_PRIMITIVE(_p) (_IS_FU_PRIMITIVE((futyped *) _p))
 
-inline static void _IS_FU_PRIMITIVE(futyped *p) {
-    const futer_type primitives[] = FUTYPE_PRIMITIVES;
-    const futer_type *ftp;
-    if (!p)
-        NOPE("expected a primitive fubject, got NULL");
-
-    ftp = &primitives[0];
-    while (ftp)
-        if (*ftp == p->futype)
-            return;
-        else
-            ftp++;
-    NOPE("not primitive: %s", FUPRINT(p));
-}
+#define _IS_FU_PRIMITIVE(p)                                            \
+    {                                                                  \
+        const futer_type primitives[] = FUTYPE_PRIMITIVES;             \
+        int found                     = 0;                             \
+        futyped *pp                   = (futyped *) p;                 \
+        const int nprimitives =                                        \
+            sizeof primitives / sizeof(futer_type);                    \
+        if (!pp)                                                       \
+            NOPE("expected a primitive fubject, got NULL");            \
+        for (int i = 0; i < nprimitives; i++)                          \
+            if (primitives[i] == pp->futype)                           \
+                found = 1;                                             \
+        if (!found)                                                    \
+            NOPE("not a primitive: %s", FUPRINT(p));                   \
+    }
 
 #define OF_FUTYPE(_me, _type)                                          \
     do {                                                               \

@@ -20,83 +20,6 @@ static void futer_text_alloc_substrings(futer_text *ftp) {
     ftp->nsubstrings = 0;
 }
 
-void futer_text_make_fit(futer_text *ftp, futer_size_t *bbox) {
-    futer_string *substr;
-    futer_size_t *extents;
-    size_t lotto;
-    char *giveupp, *substrp, *og_substrp, *scanp;
-
-#if 0
-    extents = futer_render_text_get_extents(
-        ftp->string, ftp->style->font, ftp->scale);
-#endif
-
-    if (extents->width < bbox->width) {
-        ftp->substrings[0] = futer_string_copy(ftp->string);
-        ftp->nsubstrings   = 1;
-        free(extents);
-        return;
-    }
-
-    substr = futer_string_copy(ftp->string);
-
-    while (1) {
-        if (extents->width >= bbox->width) {
-            lotto = ((substr->len * 64)
-                     / ((extents->width * 64) / bbox->width));
-            free(extents);
-            scanp   = &substr->bytes[lotto];
-
-            giveupp = &substr->bytes[lotto / 2];
-
-            while (*scanp != ' ' && *scanp != '\n' && *scanp != '\t'
-                   && *scanp != '\n') {
-                scanp--;
-                if (scanp <= giveupp) { /* give up at halfway */
-                    scanp = &substr->bytes[lotto];
-                    break;
-                }
-            }
-            substrp = strndup(substr->bytes, scanp - substr->bytes);
-        } else {
-            free(extents);
-            substrp = strdup(substr->bytes);
-            futer_string_destroy(substr);
-            giveupp = NULL;
-        }
-        /* for free() later on */
-        og_substrp = substrp;
-
-        while (*substrp == ' ' || *substrp == '\n' || *substrp == '\t'
-               || *substrp == '\n')
-            substrp++;
-
-#if 0
-	futer_string_destroy(substr);
-#endif
-
-        substr = futer_string_new(scanp);
-
-        if (ftp->nsubstrings == ftp->asubstrings)
-            reallocarray_and_check(ftp->substrings,
-                                   (ftp->asubstrings *= 2),
-                                   sizeof(futer_string *));
-        ftp->substrings[ftp->nsubstrings] = futer_string_new(substrp);
-        ftp->nsubstrings++;
-
-        free(og_substrp);
-#if 0
-        if (!giveupp)
-            break;
-        else
-            extents = futer_render_text_get_extents(
-                substr, ftp->style->font, ftp->scale);
-#endif
-    };
-    if (substr)
-        futer_string_destroy(substr);
-}
-
 void futer_text_recalc(void *p) {
     futer_text *ftp;
     futer_extents *subextents, *prevextents;
@@ -133,9 +56,9 @@ void futer_text_recalc(void *p) {
 
     futer_text_alloc_substrings(ftp);
 
-    futer_text_make_fit(ftp, ftp->size);
+    ftp->substrings[0] = ftp->string;
 
-    subextents = futer_render_text_get_real_extents(
+    subextents         = futer_render_text_get_real_extents(
         ftp->substrings[0], ftp->style->font, ftp->scale);
 
     memcpy(ftp->extents, subextents, sizeof(futer_extents));
@@ -351,7 +274,9 @@ void futer_text_set_string(void *p, futer_string *fsp) {
 
     ftp->state->draw |= FUTER_S_NEED_RECALC;
 
+#if 0
     fep         = futer_event_new(FUTER_E_REFRESH_REQUEST);
     fep->target = (futer_drawable *) ftp;
     futer_event_add(fep, p);
+#endif
 }

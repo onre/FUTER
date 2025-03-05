@@ -3,6 +3,7 @@
 #include <xcb/xcb.h>
 #include <xcb/xproto.h>
 
+#include "debug.h"
 #include "os.h"
 
 #include "smallstamps.h"
@@ -278,6 +279,7 @@ typedef enum futer_colorname_enum {
     futer->screen->palette->pen(futer->prog->style->colormap->fg, 0)
 
 typedef struct futer_palette_entry_t {
+    uint8_t index;
     union {
         uint32_t rgb;
         uint8_t channels[4];
@@ -421,6 +423,10 @@ typedef struct futer_state {
 #define D_EM16THS(_fdp, _integer, _fraction)                           \
     (_fdp)->style->em16ths[((_integer & 0xf) << 4) + (_fraction & 0xf)]
 
+#define EMS(_integer, _fraction)                                       \
+    (futer->prog->style                                                \
+         ->em16ths[((_integer & 0xf) << 4) + (_fraction & 0xf)])
+
 #define _ftemindex(_integer, _fraction)                                \
     ((_integer & 0xf) << 4) + (_fraction & 0xf)
 #define _ftems(_integer, _fraction, _x)                                \
@@ -455,6 +461,7 @@ typedef struct futer_event {
     futer_event_type type;
     futer_millis when;
     futer_position_t *position;
+    uint8_t code;
     void *target;
     void *origin;
     void *data;
@@ -540,6 +547,9 @@ typedef struct futer_grid {
     /* current grid position */
     int32_t grid_x;
     int32_t grid_y;
+
+    uint16_t xstep;
+    uint16_t ystep;
 
     futer_grid_options grid_options;
 
@@ -744,6 +754,7 @@ typedef struct futer_t {
     futer_bindings_t *bindings;
     futer_screen *screen;
     futer_drawable *pressed;
+    futer_drawable *focused;
 
     futer_color_scheme_t *color_scheme;
 
@@ -877,6 +888,7 @@ futer_hitbox *futer_hitbox_new(futer_drawable *fdp, futer_size_t *fsp,
 
 void *futer_get_pressed(void);
 void futer_set_pressed(void *p);
+void futer_set_focused(void *p);
 futer_drawable *futer_unset_pressed(void);
 
 void futer_flush(void);
@@ -1082,7 +1094,9 @@ void futer_grid_recalc(void *p);
 void futer_grid_clear(futer_grid *gridp);
 void futer_grid_draw_on_grid(futer_grid *gridp,
                              futer_primitives *primp);
-
+void futer_grid_click(void *p, futer_event *fep);
+void futer_grid_keydown(void *p, futer_event *fep);
+void futer_grid_keyup(void *p, futer_event *fep);
 
 /**
  * drawstuff.c
@@ -1110,9 +1124,9 @@ void futer_init(char *progname);
 /**
  * colorpicker.c
  */
-futer_colorpicker *futer_colorpicker_new(futer_size_t *,
-                                         futer_position_t *,
-                                         uint32_t color);
+futer_colorpicker *futer_colorpicker_create(futer_size_t *,
+                                            futer_position_t *,
+                                            uint32_t color);
 void futer_colorpicker_recalc(void *p);
 void futer_colorpicker_click(void *p, futer_event *fep);
 futer_pixel_t *

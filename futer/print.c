@@ -219,6 +219,7 @@ char *futype_str(futyped *fp, int verbosity) {
             } else {
                 retp += sprintf(retp, "(NULL string?)");
             }
+            break;
         case FUTYPE_WINDOW:
             fwp = (futer_window *) fp;
             if (fwp->title && fwp->title->len) {

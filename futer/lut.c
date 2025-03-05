@@ -50,6 +50,9 @@ void *futer_lut_manager(uint8_t width, uint8_t factor,
             for (int i = 0; i < nint16luts; i++)
                 if (int16luts[i]->factor == factor)
                     return int16luts[i];
+            dprintf(D_HMM
+                    "int16_t LUT for factor %hhu initialized" D_ENDHMM,
+                    factor);
 
             return add_int16_lut(futer_int16_lut_init(factor));
         }
@@ -107,7 +110,7 @@ futer_int16_lut_state *futer_int16_lut_init(uint8_t factor) {
 
     f = (int32_t) factor;
 
-    for (int16_t i = -32768; i <= 32767; i++) {
+    for (int16_t i = -32768; i < 32767; i++) {
         int32_t a, c;
 
         a                           = (int32_t) i;

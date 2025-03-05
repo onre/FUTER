@@ -86,10 +86,10 @@ futer_extents *futer_render_text_get_real_extents(
     linepos   = 0;
 
     if (glyfpp[0]) {
-        ret->left  = glyfpp[0]->left;
-        ret->right = glyfpp[0]->right;
-        ret->up    = glyfpp[0]->up;
-        ret->down  = glyfpp[0]->down;
+        ret->left = glyfpp[0]->left;
+        lineright = ret->right = glyfpp[0]->right;
+        ret->up                = glyfpp[0]->up;
+        ret->down              = glyfpp[0]->down;
     }
 
     linepos++;
@@ -102,8 +102,9 @@ futer_extents *futer_render_text_get_real_extents(
             /* first position of something that's not the first line */
             linepos = 0;
             ret->down += font->lineheight;
-            if (lineright > ret->left)
-                ret->left = glyfpp[i]->left;
+            if (lineright > ret->right)
+                ret->right = lineright;
+            lineright = 0;
         } else if (linepos == 0) {
             linedown = glyfpp[i]->down;
             if (glyfpp[i]->left < ret->left)
@@ -122,6 +123,10 @@ futer_extents *futer_render_text_get_real_extents(
 
         linepos++;
     }
+
+    if (lineright > ret->right)
+        ret->right = lineright;
+
     ret->down += linedown;
 
     ret->up    = ret->up * scale / FUTER_BASE_SCALE;

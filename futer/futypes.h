@@ -85,6 +85,8 @@ typedef enum futer_event_type {
     FUTER_E_UNMAPPED        = (1 << 14),
     FUTER_E_EXPOSED         = (1 << 15),
     FUTER_E_RESIZED         = (1 << 16),
+    FUTER_E_KEYDOWN         = (1 << 17),
+    FUTER_E_KEYUP           = (1 << 18),
 } futer_event_type;
 
 
@@ -119,6 +121,8 @@ static const futer_event_str_t futer_event_str_map[] = {
     {FUTER_E_UNMAPPED, "Unmapped"},
     {FUTER_E_EXPOSED, "Exposed"},
     {FUTER_E_RESIZED, "Resized"},
+    {FUTER_E_KEYDOWN, "KeyDown"},
+    {FUTER_E_KEYUP, "KeyDown"},
 };
 
 static const int futer_event_str_count =
@@ -181,9 +185,9 @@ static const int futer_type_str_count =
 
 
 #define FUTYPE_PRIMITIVES                                              \
-    {FUTYPE_POLYFILL,    FUTYPE_POLYLINE, FUTYPE_POLYRECT,             \
-     FUTYPE_POLYSEGMENT, FUTYPE_SEGMENT,  FUTYPE_ARC,                  \
-     FUTYPE_NONE}
+    {FUTYPE_COPYAREA, FUTYPE_POLYFILL,    FUTYPE_POLYLINE,             \
+     FUTYPE_POLYRECT, FUTYPE_POLYSEGMENT, FUTYPE_SEGMENT,              \
+     FUTYPE_ARC,      FUTYPE_NONE}
 
 #define FUTYPE_DRAWABLES                                               \
     {                                                                  \
@@ -251,6 +255,7 @@ typedef enum futer_drawable_traits_enum {
     futer_drawable_traits_enum traits;                                 \
     futer_scale_factor scale;                                          \
     futer_pen_t pens[16];                                              \
+    uint32_t eventmask;                                                \
     void (*set_size)(void *, futer_size_t *);                          \
     void (*set_style)(void *, futer_style *);                          \
     void (*set_position)(void *, futer_position_t *);                  \

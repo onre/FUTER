@@ -130,9 +130,7 @@ void futer_button_recalc(void *p) {
 
         labelp = futer_render_text(
             fbp->label->text, fbp->style->font, pen, fbp->scale,
-            (fbp->size->width / 2)
-                - ((extents->right - extents->left) / 2) + extents->left
-                + off->xoff,
+            (fbp->size->width / 2) - (extents->right / 2) + off->xoff,
             (fbp->size->height / 2) + off->yoff);
 
         if (!labelp)
@@ -176,6 +174,9 @@ futer_button *futer_button_create(futer_widget_config *confp) {
                         futer_button_recalc, futer_drawable_draw);
 
     fbp->process_event = futer_drawable_process_event;
+    fbp->eventmask = FUTER_E_REDRAW_REQUEST | FUTER_E_REFRESH_REQUEST
+                     | FUTER_E_BUTTON_PRESS | FUTER_E_BUTTON_RELEASE;
+
 
     calloc_and_check(fbp->label, 1, sizeof(futer_label));
     memcpy(fbp->label, futer_get_default_label(), sizeof(futer_label));

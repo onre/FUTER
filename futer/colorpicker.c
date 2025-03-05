@@ -266,9 +266,9 @@ void futer_colorpicker_click(void *p, futer_event *fep) {
     }
 }
 
-futer_colorpicker *futer_colorpicker_new(futer_size_t *fszp,
-                                         futer_position_t *fpp,
-                                         uint32_t color) {
+futer_colorpicker *futer_colorpicker_create(futer_size_t *fszp,
+                                            futer_position_t *fpp,
+                                            uint32_t color) {
     futer_colorpicker *colorpickerp;
 
     calloc_and_check(colorpickerp, 1, sizeof(futer_colorpicker));
@@ -281,6 +281,10 @@ futer_colorpicker *futer_colorpicker_new(futer_size_t *fszp,
     futer_drawable_init((futer_drawable *) colorpickerp,
                         futer_drawable_refresh,
                         futer_colorpicker_recalc, futer_drawable_draw);
+
+    colorpickerp->eventmask =
+        FUTER_E_REDRAW_REQUEST | FUTER_E_REFRESH_REQUEST
+        | FUTER_E_BUTTON_PRESS | FUTER_E_BUTTON_RELEASE;
 
     colorpickerp->current_color = color;
     colorpickerp->color         = color;

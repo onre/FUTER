@@ -40,6 +40,8 @@ void futer_handle_pending_xcb_events(void) {
     xcb_button_press_event_t *pressevent;
     xcb_button_release_event_t *releaseevent;
     xcb_resize_request_event_t *resreq;
+    xcb_key_press_event_t *keypress;
+    xcb_key_release_event_t *keyrelease;
 #if 0
     xcb_reparent_notify_event_t *reparentnotify;
     xcb_visibility_notify_event_t *visnot;
@@ -169,6 +171,7 @@ void futer_handle_pending_xcb_events(void) {
         case XCB_BUTTON_PRESS:
             pressevent = (xcb_button_press_event_t *) e;
             fwp        = futer_get_window_by_xcb_id(pressevent->event);
+            dprintf(D_X "detail!!!1 %d\n", pressevent->detail);
             if (fwp) {
                 xcb_button_press_event_t *ne;
 
@@ -180,6 +183,7 @@ void futer_handle_pending_xcb_events(void) {
                 fep           = futer_event_new(FUTER_E_BUTTON_PRESS);
                 fep->data     = ne;
                 fep->datalen  = sizeof(xcb_button_press_event_t);
+                fep->code     = pressevent->detail;
                 fep->position = futer_position_new(pressevent->event_x,
                                                    pressevent->event_y);
                 fep->target   = fwp;
@@ -187,6 +191,30 @@ void futer_handle_pending_xcb_events(void) {
             } else {
                 dprintf(D_X "unknown window %d\n", pressevent->event);
             }
+            break;
+        case XCB_KEY_PRESS:
+            keypress  = (xcb_key_press_event_t *) e;
+
+            fep       = futer_event_new(FUTER_E_KEYDOWN);
+            fep->code = keypress->detail;
+            if (futer->focused)
+                fep->target = futer->focused;
+            else
+                fep->target =
+                    futer_get_window_by_xcb_id(keypress->event);
+            futer_event_add(fep, futer);
+            break;
+        case XCB_KEY_RELEASE:
+            keyrelease = (xcb_key_release_event_t *) e;
+
+            fep        = futer_event_new(FUTER_E_KEYUP);
+            fep->code  = keyrelease->detail;
+            if (futer->focused)
+                fep->target = futer->focused;
+            else
+                fep->target =
+                    futer_get_window_by_xcb_id(keyrelease->event);
+            futer_event_add(fep, futer);
             break;
         default:
             break;

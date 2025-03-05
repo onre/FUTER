@@ -249,6 +249,29 @@ void futer_set_pressed(void *p) {
         futer->pressed->surface->refresh(futer->pressed->surface);
 }
 
+void futer_set_focused(void *p) {
+    futer_drawable *prevfocused;
+    futer_drawable *fdp;
+
+    _p_to_fdp;
+
+    FUCHECK_DRAWABLE(fdp);
+    prevfocused = NULL;
+
+    if (futer->focused)
+        prevfocused = futer->focused;
+
+    futer->focused              = fdp;
+    futer->focused->state->draw = FUTER_S_NEED_RECALC;
+
+    if (!prevfocused)
+        return;
+    prevfocused->state->draw = FUTER_S_NEED_RECALC;
+    prevfocused->refresh(prevfocused);
+    if (prevfocused->surface)
+        prevfocused->surface->refresh(prevfocused->surface);
+}
+
 futer_drawable *futer_unset_pressed(void) {
     futer_drawable *ppressed;
 
@@ -275,8 +298,10 @@ void futer_print_stats(void) {
             futer->stats.xcbids);
     eprintf("                       %8ld threads kicked off\n",
             futer->stats.threads);
-    eprintf("                       %8ld XCB events processed\n",
+    eprintf("                       %8ld XCB events received\n",
             futer->stats.xcbevents);
+    eprintf("                       %8hu lookup tables calculated\n",
+            futer->stats.luts);
     eprintf("                       %8ld internal events processed\n",
             futer->stats.events);
     eprintf("                              0 fucks given\n");

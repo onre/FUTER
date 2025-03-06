@@ -144,8 +144,8 @@ void render_cb(void *p, futer_event *fep) {
     str = futer_string_new(
         "ABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n1234567890\n\nThe quick brown fox jumps\n over the lazy dog.\n\nAll work and no play\nmakes Jack a dull boy.\n\nLorem ipsum dolor sit amet,\nconsectetur adipisci elit,\nsed eiusmod tempor incidunt ut\nlabore et dolore magna aliqua.");
 
-    extents = futer_render_text_get_real_extents(str, s->font,
-                                                 FUTER_BASE_SCALE);
+    extents =
+        futer_render_text_get_real_extents(str, s->font, s->scale);
 
     /**
      * the draw_on_grid() function of the futer_grid drawable draws
@@ -194,6 +194,22 @@ void magnify_zero_cb(void *p, futer_event *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
 
     s->glyphgrid->zoom_initial(s->glyphgrid);
+    update(s);
+}
+
+void scale_minus_cb(void *p, futer_event *fep) {
+    kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
+
+    if (s->scale > 0xf)
+        s->scale -= 0x8;
+    update(s);
+}
+
+void scale_plus_cb(void *p, futer_event *fep) {
+    kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
+
+    if (s->scale < 0xf0)
+        s->scale += 0x8;
     update(s);
 }
 
@@ -272,6 +288,8 @@ int main(int argc, char **argv) {
     calloc_and_check(s, 1, sizeof(kerningclub_state_t));
 
     futer->prog->state = s;
+
+    s->scale           = FUTER_BASE_SCALE;
 
     /**
      * the EMS macro uses the em[1] value of the default font of the
@@ -451,6 +469,51 @@ int main(int argc, char **argv) {
     futer_button_set_label(s->linewidthminus,
                            futer_string_new("Line width -"));
     futer_window_add_child(mainwin, s->linewidthminus);
+    /**
+     * "Line width +" button
+     */
+
+    s->scale_plus = futer_button_create(NULL);
+    s->scale_plus->set_size(s->scale_plus,
+                            futer_size_new(buttonwidth, buttonheight));
+
+    s->scale_plus->set_position(
+        s->scale_plus,
+        futer_position_new(buttonoffset,
+                           buttonheight * 5 + EMS(2, 12)));
+
+    s->scale_plus->set_placement(
+        s->scale_plus,
+        futer_placement_new(FUTER_PLACEMENT_ABSOLUTE,
+                            FUTER_X_ORIGIN_LEFT, FUTER_Y_ORIGIN_TOP,
+                            FUTER_POS_H_ABS, FUTER_POS_V_ABS));
+    s->scale_plus->click = scale_plus_cb;
+
+    futer_button_set_label(s->scale_plus, futer_string_new("Scale +"));
+    futer_window_add_child(mainwin, s->scale_plus);
+
+    /**
+     * "Line width -" button
+     */
+
+    s->scale_minus = futer_button_create(NULL);
+    s->scale_minus->set_size(s->scale_minus,
+                             futer_size_new(buttonwidth, buttonheight));
+
+    s->scale_minus->set_position(
+        s->scale_minus,
+        futer_position_new(buttonoffset,
+                           buttonheight * 6 + EMS(2, 14)));
+
+    s->scale_minus->set_placement(
+        s->scale_minus,
+        futer_placement_new(FUTER_PLACEMENT_ABSOLUTE,
+                            FUTER_X_ORIGIN_LEFT, FUTER_Y_ORIGIN_TOP,
+                            FUTER_POS_H_ABS, FUTER_POS_V_ABS));
+    s->scale_minus->click = scale_minus_cb;
+
+    futer_button_set_label(s->scale_minus, futer_string_new("Scale -"));
+    futer_window_add_child(mainwin, s->scale_minus);
 
     /**
      * "Next font" button
@@ -461,8 +524,8 @@ int main(int argc, char **argv) {
                            futer_size_new(buttonwidth, buttonheight));
 
     s->next_font->set_position(
-        s->next_font, futer_position_new(
-                          buttonoffset, buttonheight * 5 + EMS(2, 12)));
+        s->next_font,
+        futer_position_new(buttonoffset, buttonheight * 7 + EMS(3, 0)));
 
     s->next_font->set_placement(
         s->next_font,
@@ -484,8 +547,7 @@ int main(int argc, char **argv) {
 
     s->previous_font->set_position(
         s->previous_font,
-        futer_position_new(buttonoffset,
-                           buttonheight * 6 + EMS(2, 14)));
+        futer_position_new(buttonoffset, buttonheight * 8 + EMS(3, 2)));
 
     s->previous_font->set_placement(
         s->previous_font,
@@ -503,12 +565,15 @@ int main(int argc, char **argv) {
      */
 
     s->glyphcanvas = futer_canvas_create(
-        futer_size_new(futer_fraction(3, 4, mainwin->size->width)
+        futer_size_new(futer_fraction(5, 6, mainwin->size->width)
                            - EMS(1, 0),
                        mainwin->size->height - EMS(6, 0)),
-        futer_position_new(futer_fraction(1, 4, mainwin->size->width)
+        futer_position_new(futer_fraction(1, 6, mainwin->size->width)
                                + EMS(1, 0),
                            EMS(2, 0)));
+
+    s->glyphcanvas->set_canvas_size(
+        s->glyphcanvas, futer_size_new(GRID_WIDTH, GRID_HEIGHT));
 
     s->glyphcanvas->set_placement(
         s->glyphcanvas,
@@ -529,7 +594,7 @@ int main(int argc, char **argv) {
     s->glyphgrid = futer_grid_create(
         GRID_WIDTH, GRID_HEIGHT, GRID_H_LINES, GRID_V_LINES,
         GRID_SUBDIV, INITIAL_ZOOM, FUTER_GRIDOPT_NONE);
-    s->glyphgrid->set_size(s->glyphgrid, s->glyphcanvas->size);
+    s->glyphgrid->set_size(s->glyphgrid, s->glyphcanvas->canvas_size);
     s->glyphgrid->set_position(s->glyphgrid, futer->zero_position);
     s->glyphgrid->set_placement(s->glyphgrid, futer->default_placement);
 

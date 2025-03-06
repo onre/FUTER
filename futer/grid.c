@@ -44,177 +44,156 @@ void futer_grid_draw_grid_to_gridpad(futer_grid *gridp) {
     gridp->grid_drawinfo->size    = futer_size_new(padwidth, padheight);
     gridp->drawpad_drawinfo->size = futer_size_new(padwidth, padheight);
 
-
+#if 0
     if (gridp->gridpads[gridp->zoom]) {
-        dprintf(D_YAY "cached gridpad used!\n");
         gridp->gridpad = gridp->gridpads[gridp->zoom];
     } else {
 
-#if 0
-        if (gridp->gridpad)
-            futer_drawable_destroy_scratchpad(gridp->gridpad);
+#else
+    if (gridp->gridpad)
+        futer_drawable_destroy_scratchpad(gridp->gridpad);
 #endif
-        if (gridp->drawpad)
-            futer_drawable_destroy_scratchpad(gridp->drawpad);
-        if (gridp->drawpadmask)
-            futer_drawable_destroy_scratchpad(gridp->drawpadmask);
+    if (gridp->drawpad)
+        futer_drawable_destroy_scratchpad(gridp->drawpad);
+    if (gridp->drawpadmask)
+        futer_drawable_destroy_scratchpad(gridp->drawpadmask);
 
-        gridp->gridpad = futer_drawable_create_scratchpad(
-            gridp, padwidth, padheight);
-        gridp->drawpad = futer_drawable_create_scratchpad(
-            gridp, padwidth, padheight);
+    gridp->gridpad =
+        futer_drawable_create_scratchpad(gridp, padwidth, padheight);
+    gridp->drawpad =
+        futer_drawable_create_scratchpad(gridp, padwidth, padheight);
+#if 0
         gridp->drawpadmask =
             futer_drawable_create_mask(gridp, padwidth, padheight);
+#endif
 
+    psgp = futer_polysegment_new(gridp->grid_x_lines
+                                 + gridp->grid_y_lines + 2);
 
-        psgp = futer_polysegment_new(gridp->grid_x_lines
-                                     + gridp->grid_y_lines + 2);
+    xlinestep =
+        gridp->xstep * (gridp->grid_x_len / gridp->grid_x_lines);
+    /* ylinestep = gridp->ystep * gridp->grid_y_lines; */
+    ylinestep = xlinestep;
 
-        xlinestep =
-            gridp->xstep * (gridp->grid_x_len / gridp->grid_x_lines);
-        /* ylinestep = gridp->ystep * gridp->grid_y_lines; */
-        ylinestep = xlinestep;
+    psgp->pen = gridp->gridpen;
 
-        psgp->pen = gridp->gridpen;
+    for (int xi = 0; xi <= gridp->grid_x_lines; xi++)
+        futer_polysegment_add_new_segment(psgp, xlinestep * xi, 0,
+                                          xlinestep * xi,
+                                          height * gridp->ystep);
+    for (int yi = 0; yi <= gridp->grid_y_lines; yi++)
+        futer_polysegment_add_new_segment(psgp, width * gridp->xstep,
+                                          ylinestep * yi, 0,
+                                          ylinestep * yi);
 
-        for (int xi = 0; xi <= gridp->grid_x_lines; xi++)
-            futer_polysegment_add_new_segment(psgp, xlinestep * xi, 0,
-                                              xlinestep * xi,
-                                              height * gridp->ystep);
-        for (int yi = 0; yi <= gridp->grid_y_lines; yi++)
-            futer_polysegment_add_new_segment(
-                psgp, width * gridp->xstep, ylinestep * yi, 0,
-                ylinestep * yi);
+    futer_drawinfo_add_primitive(gridp->grid_drawinfo,
+                                 (futer_primitive *) psgp);
+
+    /* basic grid drawn, whew */
+
+    xcorr = (gridp->grid_x_lines % 2) ? 1 : 0;
+    ycorr = (gridp->grid_y_lines % 2) ? 1 : 0;
+
+    if (gridp->grid_options & FUTER_GRIDOPT_HILIT_AXIS) {
+
+        psgp      = futer_polysegment_new(2);
+
+        psgp->pen = gridp->highlightpen;
+
+        futer_polysegment_add_new_segment(
+            psgp, xlinestep * ((gridp->grid_x_lines / 2) + xcorr), 0,
+            xlinestep * ((gridp->grid_x_lines / 2) + xcorr), height);
+
+        futer_polysegment_add_new_segment(
+            psgp, 0, ylinestep * ((gridp->grid_y_lines / 2) + ycorr),
+            width, ylinestep * ((gridp->grid_y_lines / 2) + ycorr));
 
         futer_drawinfo_add_primitive(gridp->grid_drawinfo,
                                      (futer_primitive *) psgp);
+    }
 
-        /* basic grid drawn, whew */
+    if (gridp->subdivisions) {
+        uint16_t nit, xsubstep, ysubstep, effxsubdivs, effysubdivs;
 
-        xcorr = (gridp->grid_x_lines % 2) ? 1 : 0;
-        ycorr = (gridp->grid_y_lines % 2) ? 1 : 0;
+        effxsubdivs = gridp->subdivisions;
+        effysubdivs = gridp->subdivisions;
 
-        if (gridp->grid_options & FUTER_GRIDOPT_HILIT_AXIS) {
+        xsubstep    = 0;
+        ysubstep    = 0;
 
-            psgp      = futer_polysegment_new(2);
+        while (1) {
+            xsubstep = xlinestep / effxsubdivs;
+            ysubstep = ylinestep / effysubdivs;
 
-            psgp->pen = gridp->highlightpen;
+            if (effxsubdivs > 1 && xsubstep < 10) {
+                effxsubdivs /= 2;
+            } else if (effysubdivs > 1 && ysubstep < 10) {
+                effysubdivs /= 2;
+            } else
+                break;
+        }
 
-            futer_polysegment_add_new_segment(
-                psgp, xlinestep * ((gridp->grid_x_lines / 2) + xcorr),
-                0, xlinestep * ((gridp->grid_x_lines / 2) + xcorr),
-                height);
+        if (effxsubdivs || effysubdivs) {
+            nit  = _ftems(0, 3, gridp->style);
 
-            futer_polysegment_add_new_segment(
-                psgp, 0,
-                ylinestep * ((gridp->grid_y_lines / 2) + ycorr), width,
-                ylinestep * ((gridp->grid_y_lines / 2) + ycorr));
+            psgp = futer_polysegment_new(
+                (gridp->subdivisions * gridp->grid_x_lines)
+                + (gridp->subdivisions * gridp->grid_y_lines));
+
+            if (gridp->grid_options & FUTER_GRIDOPT_HILIT_AXIS)
+                psgp->pen = gridp->subdivpen;
+            else
+                psgp->pen = gridp->gridpen;
+
+            for (int si = 0; si < effxsubdivs; si++) {
+                for (int xi = 0; xi < gridp->grid_x_lines; xi++) {
+                    futer_polysegment_add_new_segment(
+                        psgp, xi * xlinestep + si * xsubstep,
+                        ylinestep * (gridp->grid_y_lines / 2 + ycorr)
+                            + nit,
+                        xi * xlinestep + si * xsubstep,
+                        ylinestep * (gridp->grid_y_lines / 2 + ycorr)
+                            - nit);
+                }
+            }
+            for (int si = 0; si < effysubdivs; si++) {
+                for (int yi = 0; yi < gridp->grid_y_lines; yi++) {
+                    futer_polysegment_add_new_segment(
+                        psgp,
+                        xlinestep * (gridp->grid_x_lines / 2 + xcorr)
+                            + nit,
+                        yi * ylinestep + si * ysubstep,
+                        xlinestep * (gridp->grid_x_lines / 2 + xcorr)
+                            - nit,
+                        yi * ylinestep + si * ysubstep);
+                }
+            }
 
             futer_drawinfo_add_primitive(gridp->grid_drawinfo,
                                          (futer_primitive *) psgp);
         }
-
-        if (gridp->subdivisions) {
-            uint16_t nit, xsubstep, ysubstep, effxsubdivs, effysubdivs;
-
-            effxsubdivs = gridp->subdivisions;
-            effysubdivs = gridp->subdivisions;
-
-            xsubstep    = 0;
-            ysubstep    = 0;
-
-            while (1) {
-                xsubstep = xlinestep / effxsubdivs;
-                ysubstep = ylinestep / effysubdivs;
-
-                if (effxsubdivs > 1 && xsubstep < 10) {
-                    effxsubdivs /= 2;
-                } else if (effysubdivs > 1 && ysubstep < 10) {
-                    effysubdivs /= 2;
-                } else
-                    break;
-            }
-
-            if (effxsubdivs || effysubdivs) {
-                nit  = _ftems(0, 3, gridp->style);
-
-                psgp = futer_polysegment_new(
-                    (gridp->subdivisions * gridp->grid_x_lines)
-                    + (gridp->subdivisions * gridp->grid_y_lines));
-
-                if (gridp->grid_options & FUTER_GRIDOPT_HILIT_AXIS)
-                    psgp->pen = gridp->subdivpen;
-                else
-                    psgp->pen = gridp->gridpen;
-
-                for (int si = 0; si < effxsubdivs; si++) {
-                    for (int xi = 0; xi < gridp->grid_x_lines; xi++) {
-                        futer_polysegment_add_new_segment(
-                            psgp, xi * xlinestep + si * xsubstep,
-                            ylinestep
-                                    * (gridp->grid_y_lines / 2 + ycorr)
-                                + nit,
-                            xi * xlinestep + si * xsubstep,
-                            ylinestep
-                                    * (gridp->grid_y_lines / 2 + ycorr)
-                                - nit);
-                    }
-                }
-                for (int si = 0; si < effysubdivs; si++) {
-                    for (int yi = 0; yi < gridp->grid_y_lines; yi++) {
-                        futer_polysegment_add_new_segment(
-                            psgp,
-                            xlinestep
-                                    * (gridp->grid_x_lines / 2 + xcorr)
-                                + nit,
-                            yi * ylinestep + si * ysubstep,
-                            xlinestep
-                                    * (gridp->grid_x_lines / 2 + xcorr)
-                                - nit,
-                            yi * ylinestep + si * ysubstep);
-                    }
-                }
-
-                futer_drawinfo_add_primitive(gridp->grid_drawinfo,
-                                             (futer_primitive *) psgp);
-            }
-        }
+    }
 
 
-        futer_draw_drawinfo_on_xcb_drawable(
-            gridp->grid_drawinfo, gridp->gridpad, 0, 0, 0, 0, 0);
-
+    futer_draw_drawinfo_on_xcb_drawable(gridp->grid_drawinfo,
+                                        gridp->gridpad, 0, 0, 0, 0, 0);
+#if 0
         gridp->gridpads[gridp->zoom] = gridp->gridpad;
     }
+#endif
 }
 
 void futer_grid_draw_drawpad_to_gridpad(futer_grid *gridp) {
     futer_int16_lut_state *lut;
-    futer_pen_t asdf;
-    uint32_t mask, values[8];
 
     /* TODO: use drawpad */
     if (gridp->drawpad_drawinfo
         && gridp->drawpad_drawinfo->primitives->nprimitives) {
         lut = (futer_int16_lut_state *) futer_lut_manager(
             2, FUTER_OTHER_SCALE * gridp->xstep, FUTER_LUT_LIN);
-        mask      = XCB_GC_FOREGROUND | XCB_GC_GRAPHICS_EXPOSURES;
-
-        values[0] = 1;
-        values[1] = 0;
-
-        asdf      = xcb_generate_id(futer->screen->xcb_conn);
-
-        xcb_create_gc(futer->screen->xcb_conn, asdf, gridp->drawpadmask,
-                      mask, values);
 
         futer_draw_drawinfo_on_xcb_drawable(
-            gridp->drawpad_drawinfo, gridp->drawpadmask,
-            gridp->grid_x_len / 2 * gridp->xstep,
-            gridp->grid_y_len / 2 * gridp->ystep, lut, lut, asdf);
-
-        futer_draw_drawinfo_on_xcb_drawable(
-            gridp->drawpad_drawinfo, gridp->drawpad,
+            gridp->drawpad_drawinfo, gridp->gridpad,
             gridp->grid_x_len / 2 * gridp->xstep,
             gridp->grid_y_len / 2 * gridp->ystep, lut, lut, 0);
 
@@ -223,6 +202,11 @@ void futer_grid_draw_drawpad_to_gridpad(futer_grid *gridp) {
 }
 
 void futer_grid_clear(futer_grid *gridp) {
+    for (int i = 0; i < 0x100; i++)
+        if (gridp->gridpads[i])
+            xcb_free_pixmap(futer->screen->xcb_conn,
+                            gridp->gridpads[i]);
+
     futer_primitives_clear(gridp->drawpad_drawinfo->primitives);
 }
 
@@ -254,7 +238,6 @@ void futer_grid_recalc(void *p) {
     futer_copyarea *copyareap;
     futer_position_t *gridpos;
     futer_grid *gridp;
-    uint32_t mask, values[8];
 
     _p_to_gridp;
 
@@ -274,28 +257,10 @@ void futer_grid_recalc(void *p) {
     gridpos               = futer_grid_gridpad_position(gridp);
 
     gridp->drawpadcopypen = xcb_generate_id(futer->screen->xcb_conn);
-    mask = XCB_GC_GRAPHICS_EXPOSURES | XCB_GC_CLIP_ORIGIN_X
-           | XCB_GC_CLIP_ORIGIN_Y | XCB_GC_CLIP_MASK;
 
-    values[0] = 0;
-    values[1] = 0;
-    values[2] = 0;
-    values[3] = gridp->drawpadmask;
-
-    xcb_create_gc(futer->screen->xcb_conn, gridp->drawpadcopypen,
-                  gridp->drawpad, mask, values);
-
-#if 0
     futer_copy_area(gridp->_drawinfo->xcb_drawable, gridp->gridpad,
                     futer->zero_position, gridpos, gridp->size,
                     USE_ABS_XY, USE_ABS_XY);
-#endif
-
-    xcb_copy_area(futer->screen->xcb_conn, gridp->gridpad,
-                  gridp->_drawinfo->xcb_drawable, gridp->drawpadcopypen,
-                  gridpos->x, gridpos->y, 0, 0, gridp->size->width,
-                  gridp->size->height);
-    futer_check_xcb_error();
 
     copyareap = futer_copyarea_new(0, 0);
     futer_drawinfo_add_primitive(gridp->_drawinfo, copyareap);

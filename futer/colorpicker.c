@@ -2,10 +2,10 @@
 #include "futypes.h"
 #include "drawinfo.h"
 #include "fucros.h"
+#include "xcb.h"
+#include "os.h"
 
 #include "event.h"
-
-#include <xcb/xcb_image.h>
 
 #define PROWS  12
 #define PCOLS  18
@@ -74,7 +74,7 @@ int futer_colorpicker_find_index_by_rgb(uint32_t color) {
 void futer_colorpicker_recalc(void *p) {
     futer_colorpicker *colorpickerp;
     uint16_t xstep, ystep, x, y, selx, sely, selwidth, selheight,
-        xcorr1, xcorrn, eff_xstep;
+        xcorr1, xcorrn, eff_xstep, xcorr;
     futer_polyfill *pfp;
     int paletteindex, selindex;
 
@@ -89,8 +89,11 @@ void futer_colorpicker_recalc(void *p) {
     ystep = (colorpickerp->size->height - D_EM16THS(colorpickerp, 1, 0))
             / 14;
 
+#if 0
     xcorr1       = (colorpickerp->size->width - (xstep * 16)) / 2;
     xcorrn       = colorpickerp->size->width - (xstep * 16) - xcorr1;
+#endif
+    xcorr        = colorpickerp->size->width - (xstep * 16);
 
     paletteindex = 0;
 
@@ -101,11 +104,10 @@ void futer_colorpicker_recalc(void *p) {
     y           = 0;
 
     for (int i = 0; i < 16; i++) {
-        if (!i)
-            eff_xstep = xstep + xcorr1;
-        else if (i == 15)
-            eff_xstep = xstep + xcorrn;
-        else
+        if (xcorr && i % 2) {
+            eff_xstep = xstep + 1;
+            xcorr--;
+        } else
             eff_xstep = xstep;
 
         y   = 0;
@@ -218,7 +220,7 @@ void futer_colorpicker_recalc(void *p) {
                                 "no selection");
     }
 
-
+    colorpickerp->_drawinfo->flags |= FUTER_DRAWINFO_CLEAR;
     colorpickerp->state->draw |= FUTER_S_NEED_REDRAW;
 }
 
@@ -253,16 +255,11 @@ void futer_colorpicker_click(void *p, futer_event *fep) {
         colorpickerp->index =
             futer_colorpicker_find_index_by_rgb(new_color);
 
-        futer_event_destroy(fep);
-
         colorpickerp->recalc(colorpickerp);
 
         nfep         = futer_event_new(FUTER_E_REFRESH_REQUEST);
         nfep->target = colorpickerp->surface;
         futer_event_add(nfep, p);
-
-    } else {
-        futer_event_destroy(fep);
     }
 }
 

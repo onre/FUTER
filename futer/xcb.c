@@ -5,8 +5,6 @@
 #include "font.h"
 #include "xcb.h"
 
-#include "rgbpalette.h"
-
 #define FUTER_INITIAL_XIDS 8192
 
 static futer_xcb_id_usage_map_t *futer_xcb_id_usage_map;
@@ -53,17 +51,71 @@ futer_xcb_id_t *futer_get_xcb_id_owner(uint32_t xcb_id) {
     return NULL;
 }
 
+static void futer_palette_populate(futer_palette_t *palettep) {
+    const int rsteps[6] = {0x00, 0x5f, 0x87, 0xaf, 0xd7, 0xff};
+    const int gsteps[6] = {0x00, 0x5f, 0x87, 0xaf, 0xd7, 0xff};
+    const int bsteps[6] = {0x00, 0x5f, 0x87, 0xaf, 0xd7, 0xff};
+
+    FILE *fp;
+    char *line, *buf;
+    size_t len;
+    int cnt;
+
+    calloc_and_check(buf, 8, 1);
+
+    line = NULL;
+    cnt  = 0;
+    fp   = fopen(FUTER_DIR "/data/colors.txt", "r");
+
+    if (!fp) {
+        eprintf(
+            "-- can't open the ANSI X3.64 RGB palette colour list: ");
+        perror(FUTER_DIR "/data/ansi-colours.txt");
+        futer_quit(1);
+    }
+
+    while (getline(&line, &len, fp) != -1) {
+        if ((line[0] > 0x2f && line[0] < 0x3a)
+            || (line[0] > 0x40 && line[0] < 0x47)
+            || (line[0] > 0x60 && line[0] < 0x67)) {
+
+            memset(buf, 0, 6);
+            memcpy(buf, line, 6);
+            palettep->rgb[cnt] = strtol(buf, NULL, 16);
+            cnt++;
+        }
+    }
+    free(line);
+    free(buf);
+
+#if 0
+    for (int i = 16; i < 232; i++)
+        palettep->rgb[i] = (rsteps[(i % 6)] << 16)
+                           + (gsteps[(i % 6)] << 8)
+                           + bsteps[(i / 6 % 6)];
+#endif
+    for (int r = 0; r < 6; r++)
+        for (int g = 0; g < 6; g++)
+            for (int b = 0; b < 6; b++)
+                palettep->rgb[16 + r * 36 + g * 6 + b] =
+                    (rsteps[r] << 16) + (gsteps[g] << 8) + bsteps[b];
+
+    for (int i = 232; i < 256; i++)
+        palettep->rgb[i] = (((i - 231) * 0x0a) << 16)
+                           + (((i - 231) * 0x0a) << 8)
+                           + ((i - 231) * 0x0a);
+}
+
 static futer_palette_t *futer_palette_init(void) {
-    futer_palette_t *ret;
+    futer_palette_t *palettep;
 
-    calloc_and_check(ret, 1, sizeof(futer_palette_t));
+    calloc_and_check(palettep, 1, sizeof(futer_palette_t));
 
-    ONE_OF_FUTYPE(ret, FUTYPE_PALETTE);
+    ONE_OF_FUTYPE(palettep, FUTYPE_PALETTE);
 
-    for (uint32_t i = 0; i < _futer_rgb_values_count; i++)
-        ret->rgb[i] = _futer_rgb_values[i];
+    futer_palette_populate(palettep);
 
-    return ret;
+    return palettep;
 }
 
 void futer_palette_gc_init(futer_palette_t *palette,

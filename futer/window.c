@@ -154,13 +154,14 @@ void futer_window_refresh(void *p) {
     t_start = micros();
 #endif
 
+    for (int i = 0; i < fwp->nchildren; i++)
+        if (fwp->children[i]->state->draw & FUTER_S_NEED_REDRAW)
+            /* futer_window_draw_one(fwp, fwp->children[i]);*/
+            fwp->state->draw |= FUTER_S_NEED_REDRAW;
+
     if (fwp->state->draw & FUTER_S_RESIZED
         || fwp->state->draw & FUTER_S_NEED_RECALC)
         fwp->recalc(fwp);
-
-    for (int i = 0; i < fwp->nchildren; i++)
-        if (fwp->children[i]->state->draw & FUTER_S_NEED_REDRAW)
-            fwp->state->draw |= FUTER_S_NEED_REDRAW;
 
     if (fwp->state->draw & FUTER_S_NEED_REDRAW) {
         for (int i = 0; i < fwp->nchildren; i++) {
@@ -191,6 +192,7 @@ void futer_window_refresh(void *p) {
 
         futer_window_draw(fwp);
     }
+
 
 #ifdef FUTER_DEBUG_PERFORMANCE
     time_spent = micros() - t_start;

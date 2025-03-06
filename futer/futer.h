@@ -18,6 +18,8 @@
 #define FUTER_INITIAL_ANYTHING                  8
 #define FUTER_STRING_MAX                        1024
 
+#define FUTER_DIR                               "./futer"
+
 #define FUTER_HZ                                60
 #define FUTER_EVSYS_Q_LEN                       1024
 
@@ -536,6 +538,8 @@ typedef struct futer_canvas {
     FU_DRAWABLE;
 
     futer_size_t *canvas_size;
+
+    xcb_drawable_t canvas_drawable;
 
     void (*set_canvas_size)(futer_canvas *, futer_size_t *);
 

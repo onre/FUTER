@@ -68,7 +68,7 @@ int main(int argc, char **argv) {
         futer_placement_new(FUTER_PLACEMENT_GRAVITATIONAL, 0, 0,
                             FUTER_POS_H_CENTER, FUTER_POS_V_TOP);
 
-    colorpicker = futer_colorpicker_new(sizep, positionp, 0);
+    colorpicker = futer_colorpicker_create(sizep, positionp, 0);
     colorpicker->set_placement(colorpicker, placementp);
     futer_window_add_child(mainwin, colorpicker);
 

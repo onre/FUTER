@@ -41,6 +41,8 @@ typedef struct kerningclub_state_t {
     uint8_t font_index;
     futer_font_hershey_t *font;
 
+    uint8_t scale;
+
     futer_drawable_simpletext_t *info;
     futer_drawable_simpletext_t *font_name;
 } kerningclub_state_t;
@@ -53,3 +55,5 @@ void info_cb(void *p, futer_binding_t *bip);
 void next_font_cb(void *p, futer_event *fep);
 void previous_font_cb(void *p, futer_event *fep);
 void font_name_cb(void *p, futer_binding_t *bip);
+void scale_plus_cb(void *p, futer_event *fep);
+void scale_minus_cb(void *p, futer_event *fep);

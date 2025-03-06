@@ -404,13 +404,13 @@ void futer_drawable_process_event(void *p, futer_event *fep) {
             fdp->keydown(fdp, fep);
         break;
     default:
+#ifdef FUTER_DEBUG_EVENTS
         strp  = FUPRINT(fep);
         strp2 = FUPRINT(fdp);
-#ifdef FUTER_DEBUG_EVENTS
         dprintf(D_EV "%s received %s\n", strp2, strp);
-#endif
         free(strp);
         free(strp2);
+#endif
         break;
     }
     futer_event_destroy(fep);

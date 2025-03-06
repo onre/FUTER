@@ -14,7 +14,8 @@ void futer_draw_drawinfo_on_xcb_drawable(futer_drawinfo *fdip,
                                          xcb_drawable_t xcb_drawable,
                                          int16_t xoff, int16_t yoff,
                                          futer_int16_lut_state *xlut,
-                                         futer_int16_lut_state *ylut) {
+                                         futer_int16_lut_state *ylut,
+                                         futer_pen_t pen) {
     xcb_point_t tline[1024];
     xcb_rectangle_t trect[1024];
     xcb_segment_t tsegment[1024];
@@ -62,7 +63,7 @@ void futer_draw_drawinfo_on_xcb_drawable(futer_drawinfo *fdip,
                 tline[j].y = _YLUT16(pfp->points[j]->y) + y;
             }
             xcb_fill_poly(futer->screen->xcb_conn, xcb_drawable,
-                          *pfp->pen, XCB_POLY_SHAPE_COMPLEX,
+                          pen ? pen : *pfp->pen, XCB_POLY_SHAPE_COMPLEX,
                           XCB_COORD_MODE_ORIGIN, pfp->npoints, tline);
 
             break;
@@ -75,7 +76,7 @@ void futer_draw_drawinfo_on_xcb_drawable(futer_drawinfo *fdip,
             }
             xcb_poly_line(futer->screen->xcb_conn,
                           XCB_COORD_MODE_ORIGIN, xcb_drawable,
-                          *plp->pen, plp->npoints, tline);
+                          pen ? pen : *plp->pen, plp->npoints, tline);
 
             break;
         case FUTYPE_POLYRECT:
@@ -88,7 +89,8 @@ void futer_draw_drawinfo_on_xcb_drawable(futer_drawinfo *fdip,
                 trect[j].height = _YLUT16(prp->rects[j]->height);
             }
             xcb_poly_rectangle(futer->screen->xcb_conn, xcb_drawable,
-                               *prp->pen, prp->nrects, trect);
+                               pen ? pen : *prp->pen, prp->nrects,
+                               trect);
 
             break;
         case FUTYPE_POLYSEGMENT:
@@ -102,7 +104,8 @@ void futer_draw_drawinfo_on_xcb_drawable(futer_drawinfo *fdip,
                 tsegment[j].y2 = _YLUT16(psgp->segments[j]->y2) + y;
             }
             xcb_poly_segment(futer->screen->xcb_conn, xcb_drawable,
-                             *psgp->pen, psgp->nsegments, tsegment);
+                             pen ? pen : *psgp->pen, psgp->nsegments,
+                             tsegment);
 
             break;
         default:

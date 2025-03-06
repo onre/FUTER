@@ -129,4 +129,6 @@ void futer_layout_drawables_on_drawable(void *p, void *pp,
     dprintf(D_FUTER "layout: calculated %d/%d positions\n", cnt,
             nthings);
 #endif
+
+    canvasp->state->draw &= ~FUTER_S_NEED_LAYOUT;
 }

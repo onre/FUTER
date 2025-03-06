@@ -111,6 +111,9 @@ uhaster:	$(UHASTER_OBJS)
 
 # FUTER from here on
 
+
+$(FUTER_OBJS):		futer/futer.h futer/futypes.h futer/fucros.h futer/os.h futer/debug.h
+
 FUTER:		futer
 futer:		libfuter.a
 
@@ -142,7 +145,8 @@ $(TARGET_EXEC):	$(OBJS) $(HEADERS) libfuter.a $(FUTER_HEADERS)
 		$(CC) $(OBJS) libfuter.a \
 		$(XCB_LDFLAGS) $(TARGET_LDFLAGS) $(LDFLAGS) -o $@
 
-kerningclub:	libfuter.a kerningclub.o
+kerningclub.o:	kerningclub.h
+kerningclub:	libfuter.a kerningclub.o 
 		$(CC) kerningclub.o libfuter.a \
 		$(XCB_LDFLAGS) $(TARGET_LDFLAGS) $(LDFLAGS) \
 		-o $@

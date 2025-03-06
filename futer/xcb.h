@@ -33,4 +33,5 @@ void futer_draw_drawinfo_on_xcb_drawable(futer_drawinfo *fdip,
                                          xcb_drawable_t xcb_drawable,
                                          int16_t xoff, int16_t yoff,
                                          futer_int16_lut_state *xlut,
-                                         futer_int16_lut_state *ylut);
+                                         futer_int16_lut_state *ylut,
+                                         futer_pen_t pen);

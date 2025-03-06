@@ -191,6 +191,17 @@ typedef struct futer_placement_t {
 
 #define FUTER_INITIAL_DRAWABLES 16
 
+typedef struct futer_drawinfo_cache_entry_t {
+    uint64_t key;
+    futer_drawinfo *drawinfo;
+} futer_drawinfo_cache_entry_t;
+
+typedef struct futer_drawinfo_cache_t {
+    futer_drawinfo_cache_entry_t **entries;
+    uint16_t nentries;
+    uint16_t aentries;
+} futer_drawinfo_cache_t;
+
 typedef struct futer_drawinfo {
     FU_IDENTIFIABLE;
 
@@ -381,6 +392,7 @@ typedef enum futer_drawstate_t {
     FUTER_S_NEED_RECALC = (1 << 1),
     FUTER_S_REDRAWN     = (1 << 2),
     FUTER_S_RESIZED     = (1 << 3),
+    FUTER_S_NEED_LAYOUT = (1 << 4),
 } futer_drawstate_t;
 
 typedef enum futer_eventstate_t {
@@ -550,6 +562,8 @@ typedef struct futer_grid {
     uint8_t subdivisions;
 
     uint8_t zoom;
+    uint8_t initialzoom;
+    int8_t zoomstep;
 
     /* current grid position */
     int32_t grid_x;
@@ -567,8 +581,18 @@ typedef struct futer_grid {
     futer_drawinfo *grid_drawinfo;
     futer_drawinfo *drawpad_drawinfo;
 
+    /* futer_drawinfo_cache_t *gridcache; */
+
     xcb_drawable_t gridpad;
+    xcb_drawable_t gridpads[0x100];
+
     xcb_drawable_t drawpad;
+    xcb_drawable_t drawpadmask;
+    xcb_gcontext_t drawpadcopypen;
+
+    void (*zoom_plus)(void *);
+    void (*zoom_minus)(void *);
+    void (*zoom_initial)(void *);
 } futer_grid;
 
 typedef struct futer_drawstuff {
@@ -637,8 +661,10 @@ typedef struct futer_window {
         FUTER_W_XCB_CREATED           = (1 << 2),
         FUTER_W_MAPPED                = (1 << 3),
         FUTER_W_ICONIFIED             = (1 << 4),
+        FUTER_W_NEVER_MAPPED          = (1 << 5),
     } wstate;
     void (*map_callback)(void *, futer_event *);
+    void (*first_map_callback)(void *, futer_event *);
     void (*unmap_callback)(void *, futer_event *);
     futer_screen *screen;
     futer_palette_t *palette;
@@ -763,6 +789,9 @@ typedef struct futer_t {
     futer_drawable *pressed;
     futer_drawable *focused;
 
+    int16_t pointer_x;
+    int16_t pointer_y;
+
     futer_color_scheme_t *color_scheme;
 
     futer_event **event_q, **event_q_w, **event_q_r, **event_q_head,
@@ -798,6 +827,9 @@ typedef struct futer_t {
         uint64_t ticks;  /* times the interval routine has ran */
         uint64_t threads;
         uint16_t luts;
+        uint64_t cached_luts;
+        uint64_t dichits;
+        uint64_t dicmisses;
     } stats;
 
     sigset_t sigset;
@@ -1064,6 +1096,7 @@ void futer_drawable_setup_back_buffer(void *p);
 void futer_drawable_resize_to(void *p, uint16_t width, uint16_t height);
 void futer_drawable_check(void *p);
 void futer_drawable_request_refresh(void *p);
+void futer_drawable_request_redraw(void *p);
 void futer_drawable_process_event(void *p, futer_event *fep);
 void futer_drawable_add_frame(void *sp, void *p);
 futer_extents *futer_drawable_print(void *p, int16_t x, int16_t y,
@@ -1074,6 +1107,8 @@ futer_extents *futer_drawable_asprintf(void *p, int16_t x, int16_t y,
                                        const char *fmt, ...);
 xcb_drawable_t futer_drawable_create_scratchpad(void *p, uint16_t width,
                                                 uint16_t height);
+xcb_drawable_t futer_drawable_create_mask(void *p, uint16_t width,
+                                          uint16_t height);
 void futer_drawable_destroy_scratchpad(xcb_drawable_t scratchpad);
 
 /**
@@ -1103,6 +1138,10 @@ void futer_grid_draw_on_grid(futer_grid *gridp,
 void futer_grid_click(void *p, futer_event *fep);
 void futer_grid_keydown(void *p, futer_event *fep);
 void futer_grid_keyup(void *p, futer_event *fep);
+void futer_grid_zoom_plus(void *p);
+void futer_grid_zoom_minus(void *p);
+void futer_grid_zoom_initial(void *p);
+
 
 /**
  * drawstuff.c

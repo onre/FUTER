@@ -11,17 +11,28 @@ void futer_canvas_recalc(void *p) {
 
     _p_to_canvasp;
 
-    futer_layout_drawables_on_drawable(canvasp, canvasp->children,
-                                       canvasp->nchildren);
+    if (canvasp->state->draw & FUTER_S_NEED_LAYOUT) {
+        futer_layout_drawables_on_drawable(canvasp, canvasp->children,
+                                           canvasp->nchildren);
 
-    fwp = futer_find_window(canvasp);
+        fwp = futer_find_window(canvasp);
+
+        for (int i = 0; i < canvasp->nchildren; i++) {
+            canvasp->children[i]->state->draw = FUTER_S_NEED_RECALC;
+
+            fep         = futer_event_new(FUTER_E_REFRESH_REQUEST);
+            fep->target = p;
+            futer_event_add(fep, futer);
+
+            if (fwp
+                && canvasp->children[i]->traits
+                       & FUTER_TRAIT_WANT_HITBOX)
+                futer_window_update_hitbox(fwp, canvasp->children[i]);
+        }
+    }
 
     for (int i = 0; i < canvasp->nchildren; i++) {
-        canvasp->children[i]->state->draw = FUTER_S_NEED_RECALC;
-
-        fep         = futer_event_new(FUTER_E_REFRESH_REQUEST);
-        fep->target = p;
-        futer_event_add(fep, futer);
+        fwp = futer_find_window(canvasp);
 
         if (fwp
             && canvasp->children[i]->traits & FUTER_TRAIT_WANT_HITBOX)
@@ -42,7 +53,7 @@ void futer_canvas_draw(void *p) {
     _p_to_canvasp;
 
     futer_clear_xcb_drawable_by_size(
-        canvasp->size, canvasp->xcb_drawable,
+        canvasp->size, canvasp->_drawinfo->xcb_drawable,
         futer_gimme_pen(FUTER_COLPURP_BG, canvasp)[1]);
 
     for (int i = 0; i < canvasp->nchildren; i++) {
@@ -78,6 +89,8 @@ futer_canvas *futer_canvas_create(futer_size_t *fszp,
     canvasp->traits = FUTER_TRAIT_WANT_FRAME | FUTER_TRAIT_PARENT;
 
     canvasp->set_canvas_size = futer_canvas_set_canvas_size;
+
+    canvasp->state->draw |= FUTER_S_NEED_LAYOUT;
 
     return canvasp;
 }

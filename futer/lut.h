@@ -17,8 +17,14 @@ typedef struct futer_int16_lut_state {
     int16_t values[0x10000];
 } futer_int16_lut_state;
 
+typedef struct futer_int32_lut_state {
+    uint8_t factor;
+    int32_t **values;
+} futer_int32_lut_state;
+
 futer_uint8_lut_state *futer_uint8_lut_init(uint8_t factor);
 futer_int16_lut_state *futer_int16_lut_init(uint8_t factor);
+futer_int32_lut_state *futer_int32_lut_init(uint8_t factor);
 void futer_uint8_lut_print(futer_uint8_lut_state *state);
 void *futer_lut_manager(uint8_t width, uint8_t factor,
                         futer_lut_type_enum type);

@@ -124,6 +124,41 @@ void futer_drawable_resize_to(void *p, uint16_t width,
         futer_drawable_resized(fdp);
 }
 
+xcb_drawable_t futer_drawable_create_mask(void *p, uint16_t width,
+                                          uint16_t height) {
+    xcb_drawable_t drawable;
+    futer_size_t *sizep;
+    futer_drawable *fdp;
+    xcb_gcontext_t maskpen;
+    uint32_t mask;
+    uint32_t values[4];
+
+    _p_to_fdp;
+
+    drawable = futer_get_xcb_id(fdp, FUTER_XI_PIXMAP);
+
+    xcb_create_pixmap(futer->screen->xcb_conn, 1, drawable,
+                      futer->screen->xcb_screen->root, width, height);
+
+    maskpen   = xcb_generate_id(futer->screen->xcb_conn);
+
+    /* bg 1 fg 0 -> jotain tapahtuu ... tää kai täyttää maskin siis ykkösillä ja jep*/
+    mask      = XCB_GC_FOREGROUND | XCB_GC_GRAPHICS_EXPOSURES;
+    values[0] = 0;
+    values[1] = 0;
+
+    xcb_create_gc(futer->screen->xcb_conn, maskpen, drawable, mask,
+                  values);
+
+    sizep = futer_size_new(width, height);
+
+    futer_clear_xcb_drawable_by_size(sizep, drawable, maskpen);
+
+    futer_check_xcb_error();
+
+    return drawable;
+}
+
 xcb_drawable_t futer_drawable_create_scratchpad(void *p, uint16_t width,
                                                 uint16_t height) {
     xcb_drawable_t drawable;
@@ -142,6 +177,8 @@ xcb_drawable_t futer_drawable_create_scratchpad(void *p, uint16_t width,
 
     futer_clear_xcb_drawable_by_size(
         sizep, drawable, futer_gimme_pen(FUTER_COLPURP_BG, fdp)[1]);
+
+    free(sizep);
 
     return drawable;
 }
@@ -280,6 +317,19 @@ void futer_drawable_request_refresh(void *p) {
     fdp->state->draw |= FUTER_S_NEED_RECALC;
 
     fep         = futer_event_new(FUTER_E_REFRESH_REQUEST);
+    fep->target = fdp->surface;
+    futer_event_add(fep, p);
+}
+
+void futer_drawable_request_redraw(void *p) {
+    futer_drawable *fdp;
+    futer_event *fep;
+
+    _p_to_fdp;
+
+    fdp->state->draw |= FUTER_S_NEED_REDRAW;
+
+    fep         = futer_event_new(FUTER_E_REDRAW_REQUEST);
     fep->target = fdp->surface;
     futer_event_add(fep, p);
 }

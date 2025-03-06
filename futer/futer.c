@@ -302,6 +302,15 @@ void futer_print_stats(void) {
             futer->stats.xcbevents);
     eprintf("                       %8hu lookup tables calculated\n",
             futer->stats.luts);
+    eprintf(
+        "                       %8ld lookup tables served from cache\n",
+        futer->stats.cached_luts);
+#if 0
+    eprintf("                       %8ld drawinfo cache hits\n",
+            futer->stats.dichits);
+    eprintf("                       %8ld drawinfo cache misses\n",
+            futer->stats.dicmisses);
+#endif
     eprintf("                       %8ld internal events processed\n",
             futer->stats.events);
     eprintf("                              0 fucks given\n");

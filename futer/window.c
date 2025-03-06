@@ -33,8 +33,9 @@ void futer_window_recalc(void *p) {
     h   = fwp->size->height;
     cnt = 0;
 
-    futer_layout_drawables_on_drawable(fwp, fwp->children,
-                                       fwp->nchildren);
+    if (fwp->state->draw & FUTER_S_NEED_LAYOUT)
+        futer_layout_drawables_on_drawable(fwp, fwp->children,
+                                           fwp->nchildren);
 
     for (int i = 0; i < fwp->nchildren; i++) {
         if ((fdp = fwp->children[i]) && !fdp->state->error
@@ -79,6 +80,30 @@ void futer_window_recalc(void *p) {
     fwp->state->draw &= ~FUTER_S_NEED_RECALC;
     fwp->state->draw &= ~FUTER_S_RESIZED;
     fwp->state->draw |= FUTER_S_NEED_REDRAW;
+}
+
+
+void futer_window_draw_one(void *p, void *pp) {
+    futer_window *fwp;
+    futer_drawable *drawablep;
+
+    _p_to_fwp;
+
+    C();
+
+    drawablep = (futer_drawable *) pp;
+
+    FUCHECK_DRAWABLE(drawablep);
+
+    futer_clear_xcb_drawable(drawablep, fwp->xcb_drawable);
+
+    futer_copy_area(fwp->xcb_drawable, drawablep->xcb_drawable,
+                    drawablep->position, futer->zero_position,
+                    drawablep->size, USE_EFF_XY, USE_ABS_XY);
+
+    xcb_copy_area(futer->screen->xcb_conn, fwp->xcb_drawable,
+                  fwp->xcb_window, futer->screen->copyarea_gc, 0, 0, 0,
+                  0, fwp->size->width, fwp->size->height);
 }
 
 
@@ -198,14 +223,17 @@ void futer_window_process_event(void *p, futer_event *fep) {
     switch (fep->type) {
     case FUTER_E_EXPOSED:
     case FUTER_E_REFRESH_REQUEST:
-        targetp->refresh(targetp);
-    case FUTER_E_REDRAW_REQUEST:
-        if (targetp->redraw)
-            targetp->redraw(targetp);
+        if (targetp != (futer_drawable *) fwp)
+            targetp->refresh(targetp);
         else
-            dprintf(D_LOL
-                    "refresh/redraw request but no redraw func\n");
-        /* futer_draw((futer_drawable **) &targetp, 1); */
+            futer_window_refresh(fwp);
+    case FUTER_E_REDRAW_REQUEST:
+        if (targetp != (futer_drawable *) fwp && targetp->redraw) {
+            targetp->redraw(targetp);
+            futer_window_draw_one(fwp, targetp);
+        } else
+            futer_window_draw(fwp);
+
         break;
     case FUTER_E_BUTTON_PRESS:
         for (int i = 0; i < fwp->nhitboxes; i++) {
@@ -370,6 +398,12 @@ void futer_window_map_callback(void *p, futer_event *fep) {
 
     _p_to_fwp;
 
+    if (fwp->wstate & FUTER_W_NEVER_MAPPED) {
+        if (fwp->first_map_callback)
+            fwp->first_map_callback(fwp, fep);
+        fwp->wstate &= ~FUTER_W_NEVER_MAPPED;
+    }
+
     fwp->wstate |= FUTER_W_MAPPED;
 
     if (fwp->map_callback)
@@ -436,9 +470,7 @@ futer_window *futer_window_create(futer_size_t *fszp,
                                   futer_position_t *fpp) {
     futer_window *fwp;
 
-    fwp = calloc(1, sizeof(futer_window));
-    if (!fwp)
-        NOPE("calloc");
+    calloc_and_check(fwp, 1, sizeof(futer_window));
 
     OF_FUTYPE(fwp, FUTYPE_WINDOW);
 
@@ -448,10 +480,9 @@ futer_window *futer_window_create(futer_size_t *fszp,
 
     fwp->process_event = futer_window_process_event;
 
-    fwp->children =
-        calloc(FUTER_INITIAL_CHILDREN, sizeof(futer_generic *));
-    if (!fwp->children)
-        NOPE("calloc");
+    calloc_and_check(fwp->children, FUTER_INITIAL_CHILDREN,
+                     sizeof(futer_generic *));
+
     fwp->achildren   = FUTER_INITIAL_CHILDREN;
 
     fwp->style       = futer->prog->style;
@@ -459,8 +490,8 @@ futer_window *futer_window_create(futer_size_t *fszp,
 
     fwp->surface     = (futer_drawable *) fwp;
 
-    fwp->wstate      = FUTER_W_INITIALIZED;
-    fwp->state->draw = FUTER_S_ALL_GOOD;
+    fwp->wstate      = FUTER_W_INITIALIZED | FUTER_W_NEVER_MAPPED;
+    fwp->state->draw = FUTER_S_NEED_LAYOUT;
 
     fwp->traits      = FUTER_TRAIT_PARENT;
 
@@ -476,8 +507,7 @@ futer_window *futer_window_create(futer_size_t *fszp,
 
     futer_add_window(fwp);
 
-    if (!(fwp->wstate & FUTER_W_XCB_CREATED))
-        futer_window_xcb_create(fwp);
+    futer_window_xcb_create(fwp);
 
     return fwp;
 }

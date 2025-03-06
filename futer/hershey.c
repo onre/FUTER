@@ -312,37 +312,6 @@ futer_font_hershey_subclass_t *futer_font_hershey_get_class_by_spec(
     return ret;
 }
 
-#if 0
-futer_font_hershey_t **futer_font_hershey_get_classes_by_spec(
-    const hershey_subclass_specifier_t *spec) {
-    futer_font_hershey_t **ret;
-    size_t n;
-
-    calloc_and_check(ret, nfonts, sizeof(futer_font_hershey_t *));
-    n = 0;
-
-    for (int i = 0; i < nfonts; i++) {
-        if (spec->character_class
-            && fonts[i]->spec->cfont != spec->cfont)
-            continue;
-        if (spec->family && fonts[i]->spec->family != spec->family)
-            continue;
-        if (spec->script && fonts[i]->spec->script != spec->script)
-            continue;
-        if (spec->size && fonts[i]->spec->size != spec->size)
-            continue;
-        ret[n] = fonts[i];
-        n++;
-    }
-
-    classes[n] = NULL;
-
-    reallocarray_and_check(ret, n, sizeof(futer_font_hershey_class *));
-
-    return ret;
-}
-#endif
-
 uint16_t futer_font_get_index_max(void) { return nfonts; }
 
 futer_font_hershey_t *futer_font_get_by_index(uint16_t n) {

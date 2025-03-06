@@ -23,12 +23,6 @@ void *futer_interval_thread_run(void *arg) {
 
     me = (futer_thread_t *) arg;
 
-#ifdef FUTER_DEBUG_PERFORMANCE
-    uint64_t t_start, time_spent;
-
-    t_start = micros();
-#endif
-
     futer_thread_runner_init(me);
 
 #ifdef _GNU_SOURCE
@@ -55,14 +49,6 @@ void *futer_interval_thread_run(void *arg) {
             continue;
 
         futer_binding_interval_handler(sig);
-
-#ifdef FUTER_DEBUG_PERFORMANCE
-        time_spent = micros() - t_start;
-
-        dprintf(D_PROF "iv handler: %ld.%06ld seconds\n",
-                time_spent / (uint64_t) 1000000,
-                (time_spent % 1000000));
-#endif
 
         futer->stats.ticks++;
 

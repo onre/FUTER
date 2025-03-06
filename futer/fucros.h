@@ -81,6 +81,7 @@
         exit(-1);                                                      \
     } while (0)
 
+#ifdef FUTER_DEBUG_CALLED_HERE
 #define C()                                                            \
     do {                                                               \
         futer_millis _now = millis();                                  \
@@ -95,7 +96,10 @@
         dprintf(D_BL " -=-HERE-=- " D_NO_BL " %s:%d %s()\n", __FILE__, \
                 __LINE__, __FUNCTION__);                               \
     } while (0)
-
+#else
+#define C()
+#define HERE()
+#endif
 
 #define FUCHECK_DRAWABLE(_p) (_IS_FU_DRAWABLE((futyped *) _p))
 

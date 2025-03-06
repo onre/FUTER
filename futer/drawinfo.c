@@ -129,3 +129,70 @@ void futer_drawinfo_reallocate_primitives(futer_drawinfo *fdip,
     futer_drawinfo_clear_primitives(fdip);
 }
 #endif
+
+void futer_drawinfo_cache_add(futer_drawinfo_cache_t *cache,
+                              uint64_t key, futer_drawinfo *fdip) {
+    futer_drawinfo_cache_entry_t *entryp;
+    if (cache->nentries == cache->aentries)
+        reallocarray_and_check(cache->entries, (cache->aentries *= 2),
+                               sizeof(futer_drawinfo_cache_entry_t *));
+
+    calloc_and_check(entryp, 1, sizeof(futer_drawinfo_cache_entry_t));
+    entryp->key                     = key;
+    entryp->drawinfo                = fdip;
+
+    cache->entries[cache->nentries] = entryp;
+    cache->nentries++;
+}
+
+futer_drawinfo *futer_drawinfo_cache_get(futer_drawinfo_cache_t *cache,
+                                         uint64_t key) {
+    for (int i = 0; i < cache->nentries; i++)
+        if (cache->entries[i]->key == key
+            && cache->entries[i]->drawinfo) {
+            INCSTAT(dichits);
+            return cache->entries[i]->drawinfo;
+        }
+    INCSTAT(dicmisses);
+
+    return NULL;
+}
+
+void futer_drawinfo_cache_clear(futer_drawinfo_cache_t *cache) {
+    for (int i = 0; i < cache->nentries; i++) {
+        futer_drawinfo_clear_primitives(cache->entries[i]->drawinfo);
+        futer_drawinfo_stroy(cache->entries[i]->drawinfo);
+    }
+}
+
+void futer_drawinfo_cache_destroy(futer_drawinfo_cache_t *cache) {
+    for (int i = 0; i < cache->nentries; i++) {
+        if (cache->entries[i]->drawinfo) {
+            futer_drawinfo_clear_primitives(
+                cache->entries[i]->drawinfo);
+            futer_drawinfo_stroy(cache->entries[i]->drawinfo);
+        }
+        free(cache->entries[i]);
+    }
+    free(cache->entries);
+    free(cache);
+}
+
+
+futer_drawinfo_cache_t *futer_drawinfo_cache_new(uint16_t n) {
+    futer_drawinfo_cache_t *cache;
+
+    calloc_and_check(cache, 1, sizeof(futer_drawinfo_cache_t));
+
+    if (n) {
+        calloc_and_check(cache->entries, n,
+                         sizeof(futer_drawinfo_cache_entry_t *));
+        cache->aentries = n;
+    } else {
+        calloc_and_check(cache->entries, FUTER_INITIAL_ANYTHING,
+                         sizeof(futer_drawinfo_cache_entry_t *));
+        cache->aentries = FUTER_INITIAL_ANYTHING;
+    }
+
+    return cache;
+}

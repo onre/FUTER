@@ -42,6 +42,7 @@ void futer_handle_pending_xcb_events(void) {
     xcb_resize_request_event_t *resreq;
     xcb_key_press_event_t *keypress;
     xcb_key_release_event_t *keyrelease;
+    xcb_motion_notify_event_t *motionnotify;
 #if 0
     xcb_reparent_notify_event_t *reparentnotify;
     xcb_visibility_notify_event_t *visnot;
@@ -60,6 +61,13 @@ void futer_handle_pending_xcb_events(void) {
 #endif
 
         switch (e->response_type & ~0x80) {
+#if 0
+        case XCB_MOTION_NOTIFY:
+            motionnotify     = (xcb_motion_notify_event_t *) e;
+            futer->pointer_x = motionnotify->event_x;
+            futer->pointer_y = motionnotify->event_y;
+            break;
+#endif
         case XCB_MAP_NOTIFY:
             mapnotify = (xcb_map_notify_event_t *) e;
 

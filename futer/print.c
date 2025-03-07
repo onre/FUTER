@@ -20,7 +20,7 @@ static const char *futype_to_str(futer_type type) {
 }
 
 char *futype_str(futyped *fp, int verbosity) {
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
     futer_generic *fgp;
     futer_string *fsp;
     futer_drawable_simpletext_t *simpletextp;
@@ -56,7 +56,7 @@ char *futype_str(futyped *fp, int verbosity) {
             case FUTYPE_GRID:
             case FUTYPE_DRAWSTUFF:
             case FUTYPE_CANVAS:
-                fdp = (futer_drawable *) fp;
+                fdp = (futer_drawable_t *) fp;
                 retp +=
                     sprintf(ret, "%s[%d]:", futype_to_str(fdp->futype),
                             fdp->futid);
@@ -218,7 +218,7 @@ char *futype_str(futyped *fp, int verbosity) {
     case FUTYPE_GRID:
     case FUTYPE_DRAWSTUFF:
     case FUTYPE_CANVAS:
-        fdp = (futer_drawable *) fp;
+        fdp = (futer_drawable_t *) fp;
         retp += sprintf(retp, "[%d]", fdp->futid);
         switch (fdp->futype) {
         case FUTYPE_BUTTON:

@@ -5,16 +5,16 @@
 
 void futer_layout_drawables_on_drawable(void *p, void *pp,
                                         int nthings) {
-    futer_drawable *canvasp;
-    futer_drawable **itemsp;
-    futer_drawable *fdp;
+    futer_drawable_t *canvasp;
+    futer_drawable_t **itemsp;
+    futer_drawable_t *fdp;
     futer_event *fep;
     uint16_t w, h, cnt;
 
     FUCHECK_DRAWABLE(p);
 
-    canvasp = (futer_drawable *) p;
-    itemsp  = (futer_drawable **) pp;
+    canvasp = (futer_drawable_t *) p;
+    itemsp  = (futer_drawable_t **) pp;
 
     w       = canvasp->size->width;
     h       = canvasp->size->height;
@@ -117,7 +117,7 @@ void futer_layout_drawables_on_drawable(void *p, void *pp,
             if (fdp->traits & FUTER_TRAIT_WANT_FRAME)
                 futer_drawable_add_frame(canvasp, fdp);
 
-            fdp->state->draw = FUTER_S_NEED_RECALC;
+            fdp->state->draw = FUTER_S_MUST_RECALC;
             cnt++;
         } else {
             dprintf(D_FUTER
@@ -130,5 +130,5 @@ void futer_layout_drawables_on_drawable(void *p, void *pp,
             nthings);
 #endif
 
-    canvasp->state->draw &= ~FUTER_S_NEED_LAYOUT;
+    canvasp->state->draw &= ~FUTER_S_MUST_RELAYOUT;
 }

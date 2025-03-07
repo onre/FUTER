@@ -23,7 +23,6 @@ int main(int argc, char **argv) {
             || (line[0] > 0x40 && line[0] < 0x47)
             || (line[0] > 0x60 && line[0] < 0x67))
             cnt++;
-
     printf("#pragma once\n\n");
     printf("static const uint32_t _futer_rgb_values_count    = %d;\n",
            cnt);

@@ -15,3 +15,5 @@ void futer_event_destroy(futer_event *fep);
 int futer_event_process(void);
 void futer_event_thread_init(void);
 void *futer_event_thread_run(void *arg);
+int futer_event_thread_iterate(void);
+void futer_event_thread_wakeup_handler(int signum);

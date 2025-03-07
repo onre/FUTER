@@ -13,9 +13,6 @@ static enum futer_interval_state {
     FUTER_INTERVAL_PAUSED,
 } futer_interval_state;
 
-/* void futer_interval_handler(int signum) */
-
-
 void *futer_interval_thread_run(void *arg) {
     futer_thread_t *me;
     int sig;
@@ -24,10 +21,6 @@ void *futer_interval_thread_run(void *arg) {
     me = (futer_thread_t *) arg;
 
     futer_thread_runner_init(me);
-
-#ifdef _GNU_SOURCE
-    pthread_setname_np(me->thread_id, "1n73rv4lz");
-#endif
 
     sigaddset(&me->sigset, SIGALRM);
 

@@ -27,18 +27,38 @@ void futer_event_thread_init(void) {
                         "i'm a robot, beep, boop -[8)][==]");
 }
 
+void futer_event_thread_wakeup_handler(int signum) {
+    INCSTAT(eventrunnerwakeups);
+    futer_event_thread_iterate();
+}
+
+void futer_event_wakeup(void) {
+    if (futer->even7runner
+        && pthread_self() != futer->even7runner->thread_id)
+        pthread_sigqueue(futer->even7runner->thread_id, SIGUSR1,
+                         (union sigval) 0);
+}
+
 void *futer_event_thread_run(void *arg) {
+    struct sigaction usr1act;
     futer_thread_t *me;
 
     me = (futer_thread_t *) arg;
 
     futer_thread_runner_init(me);
 
-    dprintf(D_EV "run, ${EVENT_RUNNER}, run\n");
+    memset(&usr1act, 0, sizeof(struct sigaction));
 
-#ifdef _GNU_SOURCE
-    pthread_setname_np(me->thread_id, "3v3n7runn3r");
-#endif
+    sigemptyset(&usr1act.sa_mask);
+    sigaddset(&usr1act.sa_mask, SIGINT);
+    usr1act.sa_handler = futer_event_thread_wakeup_handler;
+
+    if (sigaction(SIGHUP, &usr1act, NULL) == -1)
+        NOPE("can't set SIGINT handler");
+
+    pthread_mutex_lock(&futer->mutex.eventq);
+    futer->event_system_state = FUTER_EVSYS_INITIALIZED;
+    pthread_mutex_unlock(&futer->mutex.eventq);
 
     do {
         futer_lifecycle_phase_enum lcp;
@@ -51,11 +71,16 @@ void *futer_event_thread_run(void *arg) {
         usleep((1000 / FUTER_HZ) * 1000);
     } while (1);
 
-    while (1) {
-        futer_flush();
-        if (!futer_event_process())
+    while (1)
+        if (!futer_event_thread_iterate())
             usleep((1000 / FUTER_HZ) * 1000);
-    }
+
+    __builtin_unreachable();
+}
+
+int futer_event_thread_iterate(void) {
+    /* futer_flush(); */
+    return futer_event_process();
 }
 
 void futer_event_destroy(futer_event *fep) {
@@ -114,13 +139,11 @@ void futer_event_init(size_t qlen) {
     calloc_and_check(futer->event_q, futer->event_q_len,
                      sizeof(futer_event *));
 
-    futer->event_q_head       = &futer->event_q[0];
-    futer->event_q_tail       = &futer->event_q[futer->event_q_len - 1];
+    futer->event_q_head = &futer->event_q[0];
+    futer->event_q_tail = &futer->event_q[futer->event_q_len - 1];
 
-    futer->event_q_w          = futer->event_q_head;
-    futer->event_q_r          = futer->event_q_head;
-
-    futer->event_system_state = FUTER_EVSYS_INITIALIZED;
+    futer->event_q_w    = futer->event_q_head;
+    futer->event_q_r    = futer->event_q_head;
 
     futer_event_thread_init();
 }
@@ -148,7 +171,7 @@ void futer_event_add(futer_event *e, void *origin) {
         return;
     }
 
-    /*    mtx_lock(&futer->mtx.eventq); */
+    pthread_mutex_lock(&futer->mutex.eventq);
 
     e->origin         = origin;
 
@@ -169,7 +192,8 @@ void futer_event_add(futer_event *e, void *origin) {
             futer->event_q_w++;
         }
     }
-    /*     mtx_unlock(&futer->mtx.eventq);*/
+    pthread_mutex_unlock(&futer->mutex.eventq);
+    futer_event_wakeup();
 }
 
 futer_event *futer_event_get(void) {
@@ -182,6 +206,7 @@ futer_event *futer_event_get(void) {
     if (futer->event_q_r == futer->event_q_w)
         return NULL;
 
+    pthread_mutex_lock(&futer->mutex.eventq);
     ret = *futer->event_q_r;
 
     if (futer->event_q_r == futer->event_q_tail)
@@ -191,6 +216,7 @@ futer_event *futer_event_get(void) {
 
     if (futer->event_system_state == FUTER_EVSYS_FULL)
         futer->event_system_state = FUTER_EVSYS_READY;
+    pthread_mutex_unlock(&futer->mutex.eventq);
 
     return ret;
 }
@@ -205,11 +231,11 @@ int futer_event_process(void) {
     fep = futer_event_get();
 
     if (fep) {
-        futer_drawable *fdp;
+        futer_drawable_t *fdp;
 #ifdef FUTER_DEBUG_PRINT_EVENTS
         char *estr = FUPRINT(fep);
 
-        dprintf(D_WHITE D_EV "%s\n" D_NO, estr);
+        dprintf(D_EV "%s\n" D_NO, estr);
         free(estr);
 #endif
         switch (fep->type) {
@@ -222,7 +248,7 @@ int futer_event_process(void) {
         case FUTER_E_BUTTON_RELEASE:
         case FUTER_E_KEYDOWN:
         case FUTER_E_KEYUP:
-            fdp = (futer_drawable *) fep->target;
+            fdp = (futer_drawable_t *) fep->target;
             if (fdp->process_event)
                 fdp->process_event(fdp, fep);
             break;

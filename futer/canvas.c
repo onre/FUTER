@@ -11,25 +11,29 @@ void futer_canvas_recalc(void *p) {
 
     _p_to_canvasp;
 
-    if (canvasp->state->draw & FUTER_S_NEED_LAYOUT) {
-        futer_layout_drawables_on_drawable(canvasp, canvasp->children,
-                                           canvasp->nchildren);
+    if (!canvasp->canvas_drawable)
 
-        fwp = futer_find_window(canvasp);
 
-        for (int i = 0; i < canvasp->nchildren; i++) {
-            canvasp->children[i]->state->draw = FUTER_S_NEED_RECALC;
+        if (canvasp->state->draw & FUTER_S_MUST_RELAYOUT) {
+            futer_layout_drawables_on_drawable(
+                canvasp, canvasp->children, canvasp->nchildren);
 
-            fep         = futer_event_new(FUTER_E_REFRESH_REQUEST);
-            fep->target = p;
-            futer_event_add(fep, futer);
+            fwp = futer_find_window(canvasp);
 
-            if (fwp
-                && canvasp->children[i]->traits
-                       & FUTER_TRAIT_WANT_HITBOX)
-                futer_window_update_hitbox(fwp, canvasp->children[i]);
+            for (int i = 0; i < canvasp->nchildren; i++) {
+                canvasp->children[i]->state->draw = FUTER_S_MUST_RECALC;
+
+                fep         = futer_event_new(FUTER_E_REFRESH_REQUEST);
+                fep->target = p;
+                futer_event_add(fep, futer);
+
+                if (fwp
+                    && canvasp->children[i]->traits
+                           & FUTER_TRAIT_WANT_HITBOX)
+                    futer_window_update_hitbox(fwp,
+                                               canvasp->children[i]);
+            }
         }
-    }
 
     for (int i = 0; i < canvasp->nchildren; i++) {
         fwp = futer_find_window(canvasp);
@@ -43,8 +47,8 @@ void futer_canvas_recalc(void *p) {
         canvasp->size, canvasp->xcb_drawable,
         futer_gimme_pen(FUTER_COLPURP_BG, canvasp)[1]);
 
-    canvasp->state->draw |= FUTER_S_NEED_REDRAW;
-    canvasp->state->draw &= ~FUTER_S_NEED_RECALC;
+    canvasp->state->draw |= FUTER_S_MUST_REDRAW;
+    canvasp->state->draw &= ~FUTER_S_MUST_RECALC;
 }
 
 void futer_canvas_draw(void *p) {
@@ -61,7 +65,7 @@ void futer_canvas_draw(void *p) {
         futer_copy_area(
             canvasp->xcb_drawable, canvasp->children[i]->xcb_drawable,
             canvasp->children[i]->position, futer->zero_position,
-            canvasp->children[i]->size, USE_EFF_XY, USE_ABS_XY);
+            canvasp->children[i]->size, 1, 0);
     }
 
     futer_drawable_draw(p);
@@ -76,10 +80,10 @@ futer_canvas *futer_canvas_create(futer_size_t *fszp,
     ONE_OF_FUTYPE(canvasp, FUTYPE_CANVAS);
 
     calloc_and_check(canvasp->children, FUTER_INITIAL_ANYTHING,
-                     sizeof(futer_drawable *));
+                     sizeof(futer_drawable_t *));
     canvasp->achildren = FUTER_INITIAL_ANYTHING;
 
-    futer_drawable_init((futer_drawable *) canvasp,
+    futer_drawable_init((futer_drawable_t *) canvasp,
                         futer_drawable_refresh, futer_canvas_recalc,
                         futer_canvas_draw);
 
@@ -90,13 +94,13 @@ futer_canvas *futer_canvas_create(futer_size_t *fszp,
 
     canvasp->set_canvas_size = futer_canvas_set_canvas_size;
 
-    canvasp->state->draw |= FUTER_S_NEED_LAYOUT;
+    canvasp->state->draw |= FUTER_S_MUST_RELAYOUT;
 
     return canvasp;
 }
 
 void futer_canvas_add_child(futer_canvas *canvasp, void *p) {
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
 
     FUCHECK(canvasp, FUTYPE_CANVAS);
 
@@ -105,12 +109,12 @@ void futer_canvas_add_child(futer_canvas *canvasp, void *p) {
     if (canvasp->achildren == canvasp->nchildren)
         reallocarray_and_check(canvasp->children,
                                (canvasp->achildren *= 2),
-                               sizeof(futer_drawable *));
+                               sizeof(futer_drawable_t *));
 
     futer_drawable_check(fdp);
 
     canvasp->children[canvasp->nchildren] = fdp;
-    fdp->surface                          = (futer_drawable *) canvasp;
+    fdp->surface = (futer_drawable_t *) canvasp;
 
     fdp->set_style(fdp, canvasp->style);
 

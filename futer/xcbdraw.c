@@ -113,6 +113,8 @@ void futer_draw_drawinfo_on_xcb_drawable(futer_drawinfo *fdip,
                  fdip->primitives->primitives[n]->futype);
         };
     }
+
+    futer_flush();
 }
 
 void futer_draw_one_on_xcb_drawable(void *p,
@@ -122,7 +124,7 @@ void futer_draw_one_on_xcb_drawable(void *p,
     xcb_rectangle_t trect[1024];
     xcb_segment_t tsegment[1024];
 
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
 
     futer_polyfill *pfp;
     futer_polyline *plp;
@@ -240,9 +242,10 @@ void futer_draw_one_on_xcb_drawable(void *p,
                  fdp->_drawinfo->primitives->primitives[n]->futype);
         };
     }
+    futer_flush();
 }
 
-void futer_draw_on_xcb_drawable(futer_drawable **fdpp, size_t n,
+void futer_draw_on_xcb_drawable(futer_drawable_t **fdpp, size_t n,
                                 xcb_drawable_t xcb_drawable) {
     if (!fdpp || !n)
         return;
@@ -299,7 +302,7 @@ void futer_clear_xcb_drawable_by_size(futer_size_t *szp,
 /* uses effective xy */
 void futer_clear_xcb_drawable(void *p, xcb_drawable_t xcb_drawable) {
     xcb_rectangle_t rect;
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
     _p_to_fdp;
 
     FUCHECK_DRAWABLE(fdp);
@@ -318,11 +321,12 @@ void futer_clear_xcb_drawable(void *p, xcb_drawable_t xcb_drawable) {
     xcb_poly_fill_rectangle(futer->screen->xcb_conn, xcb_drawable,
                             futer_gimme_pen(FUTER_COLPURP_BG, fdp)[1],
                             1, &rect);
+    futer_flush();
 }
 
 /* uses effective xy */
 void futer_clear(void *p, xcb_drawable_t xcb_drawable) {
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
 
     _p_to_fdp;
 
@@ -331,6 +335,7 @@ void futer_clear(void *p, xcb_drawable_t xcb_drawable) {
     xcb_clear_area(futer->screen->xcb_conn, 0, xcb_drawable,
                    fdp->position->eff_x, fdp->position->eff_y,
                    fdp->size->width, fdp->size->height);
+    futer_flush();
 }
 
 xcb_pixmap_t futer_create_pixmap(uint16_t width, uint16_t height) {
@@ -348,7 +353,7 @@ xcb_pixmap_t futer_create_pixmap(uint16_t width, uint16_t height) {
                                 futer->prog->style->colormap->bg, 1),
                             1, &rect);
 
-    futer_check_xcb_error();
+    futer_flush();
 
     return pixmap_id;
 }
@@ -389,6 +394,7 @@ void futer_copy_area(xcb_drawable_t dst, xcb_drawable_t src,
     xcb_copy_area(futer->screen->xcb_conn, src, dst,
                   futer->screen->copyarea_gc, srcx, srcy, dstx, dsty,
                   fszp->width, fszp->height);
+    futer_flush();
 }
 
 void futer_flush(void) {

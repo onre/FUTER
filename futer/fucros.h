@@ -3,10 +3,60 @@
 #include "futypes.h"
 #include "print.h"
 
-#pragma once
-
+#include <stdio.h>
+#include <stdlib.h>
 #include <signal.h>
 
+#define D_ANGSTA      "      d:(   "
+#define D_BREAD       " _/\\_/\\_/\\_ "
+#define D_DOPE        " ,--<LLLL-| "
+#define D_DRAW        "     __/~__ "
+#define D_ENDHMM      " )\n"
+#define D_ERR         "        :'( "
+#define D_EV          " -<>-<>-<>- "
+#define D_FONT        "     ...xyz "
+#define D_FUTER       "  F U T E R "
+#define D_GANGSTA     "      d:)   "
+#define D_GANGSTALOL  "      dxD   "
+#define D_HAPPY       "        <|) "
+#define D_HMM         "       .oO( "
+#define D_HOORAY      "\\o/ \\ö/ \\o/ "
+#define D_LOL         "       \":D\" "
+#define D_MEGADOPE    " " D_BL "o" D_NO_BL "--<LLLL-| "
+#define D_MEH         "_ö_ _o_ _o_ "
+#define D_MISC        "        .oO "
+#define D_PLZ         "        X_x "
+#define D_PROF        "         <> "
+#define D_THREAD      "  -=<X>=--=<"
+#define D_WHEE        "\\o_ \\o/ _o/ "
+#define D_WHY         "       ~><~ "
+#define D_WOW         "_o/ \\o/ \\ö_ "
+#define D_WTF         "        o_0 "
+#define D_X           "         >< "
+#define D_YAY         "\\o_ _o/ _ö/ "
+
+#define D_PAD         "                  "
+
+#define D_B           "\033[1m"
+#define D_NO_B        "\033[22m"
+#define D_I           "\033[3m"
+#define D_NO_I        "\033[23m"
+#define D_U           "\033[4m"
+#define D_NO_U        "\033[24m"
+#define D_BL          "\033[5m"
+#define D_NO_BL       "\033[25m"
+#define D_INV         "\033[7m"
+#define D_NO_INV      "\033[27m"
+#define D_NO          "\033[0m"
+#define D_WHITE       "\033[1;97m"
+
+#define D_EVEN7RUNNER "\033[1;36m" /* cyan */
+#define D_XCBEVENT    "\033[1;35m" /* magenta */
+#define D_INTERVALZ   "\033[0;33m" /* piss */
+#define D_OTHERS      "\033[1;31m" /* bright-ish red */
+
+
+const char *futer_thread_debug_prefix_get(void);
 /**
         size_t _tot = (size_t) nmemb * (size_t) size;                  \
         dprintf(D_WTF "%s reallocated %ld %s\n", __FUNCTION__,         \
@@ -50,7 +100,11 @@
 
 #define eprintf(...)                                                   \
     do {                                                               \
+        const char *_d_prefix = futer_thread_debug_prefix_get();       \
+        if (_d_prefix)                                                 \
+            fprintf(stderr, "%s", _d_prefix);                          \
         fprintf(stderr, __VA_ARGS__);                                  \
+        fprintf(stderr, D_NO);                                         \
         fflush(stderr);                                                \
     } while (0)
 
@@ -158,7 +212,25 @@ inline static void _IS_FU_DRAWABLE(futyped *p) {
 #define _p_to_fdp                                                      \
     do {                                                               \
         FUCHECK_DRAWABLE(p);                                           \
-        fdp = (futer_drawable *) p;                                    \
+        fdp = (futer_drawable_t *) p;                                  \
+    } while (0)
+
+#define _p_to_surfacep                                                 \
+    do {                                                               \
+        FUCHECK_DRAWABLE(p);                                           \
+        surfacep = (futer_surface_t *) p;                              \
+    } while (0)
+
+#define _p_to_subp                                                     \
+    do {                                                               \
+        FUCHECK_DRAWABLE(p);                                           \
+        subp = (futer_drawable_t *) p;                                 \
+    } while (0)
+
+#define _s_to_subp                                                     \
+    do {                                                               \
+        FUCHECK_DRAWABLE(s);                                           \
+        subp = (futer_drawable_t *) s;                                 \
     } while (0)
 
 #define _p_to_simpletextp                                              \

@@ -19,10 +19,10 @@ futer_color_scheme_t *futer_create_default_color_scheme(void) {
         &futer->screen->palette->entries[17];
 
     schemep->entries[FUTER_COLPURP_FG] =
-        &futer->screen->palette->entries[45];
+        &futer->screen->palette->entries[51];
 
     schemep->entries[FUTER_COLPURP_EMPHASIS] =
-        &futer->screen->palette->entries[15];
+        &futer->screen->palette->entries[255];
 
     schemep->entries[FUTER_COLPURP_TEXTBG] =
         &futer->screen->palette->entries[FUTER_WHITE];
@@ -57,8 +57,8 @@ futer_colormap_t *futer_create_default_colormap(void) {
 
     calloc_and_check(colormapp, 1, sizeof(futer_colormap_t));
 
-    colormapp->bg  = 17;
-    colormapp->fg  = 45;
+    colormapp->bg  = 0;
+    colormapp->fg  = 0;
 
     colormapp->ooh = 238;
     colormapp->wow = 248;

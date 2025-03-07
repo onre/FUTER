@@ -41,7 +41,7 @@ void futer_binding_interval_handler(int signum) {
 void futer_binding_add(void *p, void *watch, uint8_t width,
                        void (*callback)(void *p, futer_binding_t *bip),
                        void *data) {
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
     futer_binding_t *binding;
 
     _p_to_fdp;

@@ -193,6 +193,11 @@ static futer_font_hershey_glyph_t *hershey_process_line(char *line,
     /* fingers crossed.
      */
     hershey_calc_polylines(glyfdata);
+
+    for (int i = 0; i < glyfdata->nverts; i++)
+        free(glyfdata->verts[i]);
+    free(glyfdata->verts);
+    free(glyfdata->seglens);
     free(glyfdata);
 
     return glyfp;

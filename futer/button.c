@@ -30,7 +30,7 @@ void futer_button_recalc(void *p) {
     if (!off)
         off = futer_offset_new(0, 0);
 
-    if (futer->pressed == (futer_drawable *) fbp) {
+    if (futer->pressed == (futer_drawable_t *) fbp) {
         bgpen = &futer_gimme_pen(FUTER_COLPURP_BG, fbp)[1];
 
         topleftpen =
@@ -79,7 +79,7 @@ void futer_button_recalc(void *p) {
     futer_drawinfo_add_primitive(fbp->_drawinfo,
                                  (futer_primitive *) plp);
 
-    if (futer->pressed == (futer_drawable *) fbp) {
+    if (futer->pressed == (futer_drawable_t *) fbp) {
         pfp = futer_polyfill_new(4);
         futer_polyfill_add_point(pfp, zerocorr + onecorr,
                                  fbp->size->height - zerocorr
@@ -148,8 +148,8 @@ void futer_button_recalc(void *p) {
 
     fbp->_drawinfo->flags |= FUTER_DRAWINFO_CLEAR;
 
-    fbp->state->draw &= ~FUTER_S_NEED_RECALC;
-    fbp->state->draw |= FUTER_S_NEED_REDRAW;
+    fbp->state->draw &= ~FUTER_S_MUST_RECALC;
+    fbp->state->draw |= FUTER_S_MUST_REDRAW;
 }
 
 static void futer_button_default_action(void *p, futer_event *e) {

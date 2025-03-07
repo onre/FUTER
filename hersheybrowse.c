@@ -19,7 +19,7 @@ static futer_colorpicker *colorpicker;
 
 void quit(void *p, futer_event *e) { futer_quit(0); }
 
-void glyphname_cb(futer_drawable *fdp, futer_binding_t *bip) {
+void glyphname_cb(futer_drawable_t *fdp, futer_binding_t *bip) {
     futer_font_hershey_t *fontp;
     futer_text *ftp;
 
@@ -37,7 +37,7 @@ void glyphname_cb(futer_drawable *fdp, futer_binding_t *bip) {
     }
 }
 
-void em_cb(futer_drawable *fdp, futer_binding_t *bip) {
+void em_cb(futer_drawable_t *fdp, futer_binding_t *bip) {
     futer_font_hershey_t *fontp;
     futer_string *fsp;
     futer_text *ftp;
@@ -53,7 +53,7 @@ void em_cb(futer_drawable *fdp, futer_binding_t *bip) {
     futer_string_destroy(fsp);
 }
 
-void extent_cb(futer_drawable *fdp, futer_binding_t *bip) {
+void extent_cb(futer_drawable_t *fdp, futer_binding_t *bip) {
     futer_string *fsp;
     futer_text *ftp;
 
@@ -296,8 +296,8 @@ void next_gi(futer_generic *p, futer_event *e) {
 
         futer_drawstuff_clear(drawstuffp);
         render_glyphs();
-        futer_drawable_request_refresh((futer_drawable *) grid);
-        futer_drawable_request_refresh((futer_drawable *) drawstuffp);
+        futer_drawable_request_refresh((futer_drawable_t *) grid);
+        futer_drawable_request_refresh((futer_drawable_t *) drawstuffp);
     }
 }
 
@@ -307,8 +307,8 @@ void prev_gi(futer_generic *p, futer_event *e) {
 
         futer_drawstuff_clear(drawstuffp);
         render_glyphs();
-        futer_drawable_request_refresh((futer_drawable *) grid);
-        futer_drawable_request_refresh((futer_drawable *) drawstuffp);
+        futer_drawable_request_refresh((futer_drawable_t *) grid);
+        futer_drawable_request_refresh((futer_drawable_t *) drawstuffp);
     }
 }
 
@@ -329,30 +329,30 @@ int main(int argc, char **argv) {
     quit_button = futer_button_create(NULL);
 
     futer_button_set_label(quit_button, futer_string_new("Quit"));
-    quit_button->set_size((futer_drawable *) quit_button,
+    quit_button->set_size((futer_drawable_t *) quit_button,
                           futer_size_new(128, 48));
     quit_button->set_position(
-        (futer_drawable *) quit_button,
+        (futer_drawable_t *) quit_button,
         futer_position_new(0, 0, FUTER_X_ORIGIN_LEFT,
                            FUTER_Y_ORIGIN_TOP, FUTER_POS_H_RIGHT,
                            FUTER_POS_V_BOTTOM));
 
-    futer_window_add_child(mainwin, (futer_drawable *) quit_button);
+    futer_window_add_child(mainwin, (futer_drawable_t *) quit_button);
 
     quit_button->click = quit;
 
     ok_button          = futer_button_create(NULL);
 
     futer_button_set_label(ok_button, futer_string_new("OK"));
-    ok_button->set_size((futer_drawable *) ok_button,
+    ok_button->set_size((futer_drawable_t *) ok_button,
                         futer_size_new(128, 48));
     ok_button->set_position(
-        (futer_drawable *) ok_button,
+        (futer_drawable_t *) ok_button,
         futer_position_new(0, 0, FUTER_X_ORIGIN_LEFT,
                            FUTER_Y_ORIGIN_TOP, FUTER_POS_H_LEFT,
                            FUTER_POS_V_BOTTOM));
 
-    futer_window_add_child(mainwin, (futer_drawable *) ok_button);
+    futer_window_add_child(mainwin, (futer_drawable_t *) ok_button);
 
     /* ok_button->click = ok; */
 

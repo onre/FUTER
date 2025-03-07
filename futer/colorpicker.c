@@ -32,7 +32,7 @@ void futer_colorpicker_mark_selected(futer_colorpicker *colorpickerp,
     uint16_t corr, linewidth;
 
     corr      = D_EM16THS(colorpickerp, 0, 1);
-    linewidth = D_EM16THS(colorpickerp, 0, 3);
+    linewidth = D_EM16THS(colorpickerp, 0, 2);
 
     x         = x + corr;
     y         = y + corr;
@@ -221,7 +221,7 @@ void futer_colorpicker_recalc(void *p) {
     }
 
     colorpickerp->_drawinfo->flags |= FUTER_DRAWINFO_CLEAR;
-    colorpickerp->state->draw |= FUTER_S_NEED_REDRAW;
+    colorpickerp->state->draw |= FUTER_S_MUST_REDRAW;
 }
 
 void futer_colorpicker_click(void *p, futer_event *fep) {
@@ -275,7 +275,7 @@ futer_colorpicker *futer_colorpicker_create(futer_size_t *fszp,
     colorpickerp->traits =
         FUTER_TRAIT_WANT_HITBOX | FUTER_TRAIT_WANT_FRAME;
 
-    futer_drawable_init((futer_drawable *) colorpickerp,
+    futer_drawable_init((futer_drawable_t *) colorpickerp,
                         futer_drawable_refresh,
                         futer_colorpicker_recalc, futer_drawable_draw);
 
@@ -289,12 +289,12 @@ futer_colorpicker *futer_colorpicker_create(futer_size_t *fszp,
 
     if (fszp) {
         FUCHECK(fszp, FUTYPE_SIZE);
-        colorpickerp->set_size((futer_drawable *) colorpickerp, fszp);
+        colorpickerp->set_size((futer_drawable_t *) colorpickerp, fszp);
     }
 
     if (fpp) {
         FUCHECK(fpp, FUTYPE_POSITION);
-        colorpickerp->set_position((futer_drawable *) colorpickerp,
+        colorpickerp->set_position((futer_drawable_t *) colorpickerp,
                                    fpp);
     }
 

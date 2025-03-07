@@ -42,5 +42,7 @@ futer_window *futer_window_xcb_create(futer_window *fwp) {
 
     futer_palette_gc_init(fwp->screen->palette, fwp);
 
+    futer_flush();
+
     return fwp;
 }

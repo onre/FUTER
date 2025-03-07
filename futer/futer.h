@@ -27,49 +27,6 @@
 #define FUTER_LINE_MEDIUM                       2
 #define FUTER_LINE_THICK                        4
 
-#define D_FONT                                  "     ...xyz "
-#define D_FUTER                                 "  F U T E R "
-#define D_EV                                    " -<>-<>-<>- "
-#define D_X                                     "         >< "
-#define D_THREAD                                " _/\\_/\\_/\\_ "
-#define D_MISC                                  "        .oO "
-#define D_HAPPY                                 "        <|) "
-#define D_PROF                                  "         <> "
-#define D_WTF                                   "        o_0 "
-#define D_DOPE                                  " ,--<LLLL-| "
-#define D_WHY                                   "       ~><~ "
-#define D_MEGADOPE                              " " D_BL "o" D_NO_BL "--<LLLL-| "
-#define D_GANGSTALOL                            "      dxD   "
-#define D_GANGSTA                               "      d:)   "
-#define D_ANGSTA                                "      d:(   "
-#define D_PLZ                                   "        X_x "
-#define D_WOW                                   "_o/ \\o/ \\ö_ "
-#define D_HOORAY                                "\\o/ \\ö/ \\o/ "
-#define D_WHEE                                  "\\o_ \\o/ _o/ "
-#define D_MEH                                   "_ö_ _o_ _o_ "
-#define D_ERR                                   "        :'( "
-#define D_YAY                                   "\\o_ _o/ _ö/ "
-#define D_DRAW                                  "     __/~__ "
-#define D_HMM                                   "       .oO( "
-#define D_ENDHMM                                " )\n"
-#define D_LOL                                   "       \":D\" "
-
-#define D_PAD                                   "                  "
-
-#define D_B                                     "\033[1m"
-#define D_NO_B                                  "\033[22m"
-#define D_I                                     "\033[3m"
-#define D_NO_I                                  "\033[23m"
-#define D_U                                     "\033[4m"
-#define D_NO_U                                  "\033[24m"
-#define D_BL                                    "\033[5m"
-#define D_NO_BL                                 "\033[25m"
-#define D_INV                                   "\033[7m"
-#define D_NO_INV                                "\033[27m"
-#define D_NO                                    "\033[0m"
-#define D_WHITE                                 "\033[1;97m"
-
-
 #define FUTER_DEFAULT_STYLE_BUTTON_BORDER_WIDTH 4
 #define FUTER_DEFAULT_STYLE_BORDER_WIDTH        2
 #define FUTER_DEFAULT_STYLE_MARGIN              8
@@ -389,17 +346,49 @@ typedef enum futer_pointerstate_t {
 } futer_pointerstate_t;
 
 typedef enum futer_drawstate_t {
-    FUTER_S_ALL_GOOD    = 0,
-    FUTER_S_NEED_REDRAW = 1,
-    FUTER_S_NEED_RECALC = (1 << 1),
-    FUTER_S_REDRAWN     = (1 << 2),
-    FUTER_S_RESIZED     = (1 << 3),
-    FUTER_S_NEED_LAYOUT = (1 << 4),
+    /* the drawable is fine.
+     */
+    FUTER_S_ALL_GOOD      = 0,
+
+    /* the drawable must redraw itself prior to any buffer copying. the redraw
+     * operation should suffice for UI state changes such as button press/release
+     * etc.
+     */
+    FUTER_S_MUST_REDRAW   = 1,
+
+    /* the drawable must recalculate its contents because of various reasons and
+     * won't be copied prior to this being done.
+     */
+    FUTER_S_MUST_RECALC   = (1 << 1),
+
+    /* the drawable must update its contents by, say, reprinting the displayed
+     * string as its value has changed.
+     */
+    FUTER_S_MUST_UPDATE   = (1 << 2),
+
+    /* the drawable has completed the redraw operation and the frontbuf should
+     * be copied to the surface.
+     */
+    FUTER_S_REDRAWN       = (1 << 3),
+
+    /* the drawable has been resized. can be cleared once bufs etc are of right
+     * size.
+     */
+    FUTER_S_RESIZED       = (1 << 4),
+
+    /* the drawable needs to be laid out prior to any buffer operations.
+     */
+    FUTER_S_MUST_RELAYOUT = (1 << 5),
 } futer_drawstate_t;
 
 typedef enum futer_eventstate_t {
-    FUTER_S_NOTHING,
-    FUTER_S_EVENT_PENDING,
+    /* the drawable is willing to accept events.
+     */
+    FUTER_S_NORMAL_EVENTSTATE,
+
+    /* the drawable requests all events directed to itself to be dropped.
+     */
+    FUTER_S_DROP_EVENTS,
 } futer_eventstate_t;
 
 typedef enum futer_errorstate_t {
@@ -481,7 +470,7 @@ typedef struct futer_event {
 
 typedef struct futer_hitbox {
     FU_IDENTIFIABLE;
-    futer_drawable *owner;
+    futer_drawable_t *owner;
     futer_size_t *size;
     futer_position_t *position;
     int16_t z;
@@ -536,6 +525,7 @@ typedef struct futer_button {
 typedef struct futer_canvas futer_canvas;
 typedef struct futer_canvas {
     FU_DRAWABLE;
+    FU_SURFACE;
 
     futer_size_t *canvas_size;
 
@@ -545,7 +535,7 @@ typedef struct futer_canvas {
 
     uint16_t nchildren;
     uint16_t achildren;
-    futer_drawable **children;
+    futer_drawable_t **children;
 } futer_canvas;
 
 typedef enum futer_grid_options {
@@ -652,10 +642,11 @@ typedef struct futer_screen {
 
 typedef struct futer_window {
     FU_DRAWABLE;
+    FU_SURFACE;
 
     uint16_t nchildren;
     uint16_t achildren;
-    futer_drawable **children;
+    futer_drawable_t **children;
 
     futer_string *title;
 
@@ -689,7 +680,7 @@ typedef struct futer_widget_config {
 
 typedef struct futer_binding_t futer_binding_t;
 typedef struct futer_binding_t {
-    futer_drawable *drawable;
+    futer_drawable_t *drawable;
     void (*callback)(void *p, futer_binding_t *binding);
 
     uint8_t width;
@@ -790,8 +781,8 @@ typedef struct futer_t {
     futer_prog_t *prog;
     futer_bindings_t *bindings;
     futer_screen *screen;
-    futer_drawable *pressed;
-    futer_drawable *focused;
+    futer_drawable_t *pressed;
+    futer_drawable_t *focused;
 
     int16_t pointer_x;
     int16_t pointer_y;
@@ -808,6 +799,8 @@ typedef struct futer_t {
     futer_thread_t **threads;
     uint8_t nthreads;
     uint8_t athreads;
+
+    futer_thread_t *even7runner;
 
     futer_thread_type_enum systhreads;
 
@@ -834,6 +827,7 @@ typedef struct futer_t {
         uint64_t cached_luts;
         uint64_t dichits;
         uint64_t dicmisses;
+        uint64_t eventrunnerwakeups;
     } stats;
 
     sigset_t sigset;
@@ -892,12 +886,13 @@ futer_color_scheme_t *futer_color_scheme_copy(futer_color_scheme_t *);
 futer_style *futer_get_default_style(void);
 futer_label *futer_get_default_label(void);
 
-#define USE_ABS_XY 0
-#define USE_EFF_XY 1
+#define FUTER_COPY_AREA_USE_ABS_XY 0
+#define FUTER_COPY_AREA_USE_EFF_XY 1
 
 void futer_copy_area(xcb_drawable_t dst, xcb_drawable_t src,
                      futer_position_t *dstpos, futer_position_t *srcpos,
-                     futer_size_t *fszp, int dst_eff, int src_eff);
+                     futer_size_t *sizep, int use_dst_eff_xy,
+                     int use_src_eff_xy);
 
 futer_pen_t *futer_gimme_pen(futer_color_purpose_enum, void *);
 futer_window *futer_find_window(void *p);
@@ -907,11 +902,11 @@ futer_position_t *futer_position_relative_to(void *p, void *p2);
 /**
  * draw all on a predetermined surface
  */
-void futer_draw(futer_drawable **fdpp, size_t n);
+void futer_draw(futer_drawable_t **fdpp, size_t n);
 /**
  * draw all n items in fdpp to xcb_drawable
  */
-void futer_draw_on_xcb_drawable(futer_drawable **fdpp, size_t n,
+void futer_draw_on_xcb_drawable(futer_drawable_t **fdpp, size_t n,
                                 xcb_drawable_t xcb_drawable);
 /**
  * draw p on xcb_drawable at position pp
@@ -926,13 +921,13 @@ void futer_add_window(futer_window *fwp);
 void futer_recalc_all_windows(void);
 void futer_draw_all_windows(void);
 
-futer_hitbox *futer_hitbox_new(futer_drawable *fdp, futer_size_t *fsp,
+futer_hitbox *futer_hitbox_new(futer_drawable_t *fdp, futer_size_t *fsp,
                                futer_position_t *fpp, int16_t z);
 
 void *futer_get_pressed(void);
 void futer_set_pressed(void *p);
 void futer_set_focused(void *p);
-futer_drawable *futer_unset_pressed(void);
+futer_drawable_t *futer_unset_pressed(void);
 
 void futer_flush(void);
 void futer_sync(void);
@@ -942,7 +937,7 @@ void futer_quit(int retval);
 futer_style *futer_style_new(futer_style *copy_from);
 void futer_style_copy_values(futer_style *dst, futer_style *src);
 void futer_style_calculate_em16ths(futer_style *dst, uint8_t scale);
-void futer_drawable_set_font(futer_drawable *fdp,
+void futer_drawable_set_font(futer_drawable_t *fdp,
                              futer_font_hershey_t *font);
 /* copyarea primitive op. takes source x and source y. */
 futer_copyarea *futer_copyarea_new(int16_t srcx, int16_t srcy);
@@ -997,7 +992,7 @@ void futer_window_resize_to(futer_window *fwp, uint16_t width,
                             uint16_t height);
 void futer_window_recalc(void *);
 void futer_window_refresh(void *);
-int futer_window_has_hitbox(futer_window *fwp, futer_drawable *fdp);
+int futer_window_has_hitbox(futer_window *fwp, futer_drawable_t *fdp);
 void futer_window_process_event(void *p, futer_event *fep);
 void futer_window_setup_back_buffer(futer_window *fwp);
 void futer_window_draw(void *p);
@@ -1191,6 +1186,8 @@ void futer_thread_create(futer_thread_type_enum type, void *owner,
 /* initialize me->sigset, block most signals etc */
 void futer_thread_runner_init(futer_thread_t *me);
 
+const char *futer_thread_debug_prefix_get(void);
+
 /**
  * signal.c
  */
@@ -1209,3 +1206,10 @@ futer_drawable_simpletext_t *
 futer_drawable_simpletext_create(char *str, futer_pen_t *pen,
                                  futer_font_hershey_t *font);
 void futer_drawable_simpletext_set_string(void *p, futer_string *fsp);
+
+/**
+ * surface.c
+ */
+void futer_surface_clear_sub_rect(void *p, void *s);
+void futer_surface_copy_sub(void *p, void *s);
+void futer_surface_add_sub(void *p, void *s);

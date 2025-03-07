@@ -42,14 +42,14 @@ void futer_recalc_all_windows(void) {
     dprintf(D_WTF "WHY\n");
     for (int i = 0; i < futer->screen->nwindows; i++)
         futer_window_recalc(
-            (futer_drawable *) futer->screen->windows[i]);
+            (futer_drawable_t *) futer->screen->windows[i]);
 }
 
 void futer_draw_all_windows(void) {
     dprintf(D_WTF "WHY\n");
     for (int i = 0; i < futer->screen->nwindows; i++)
         futer_window_refresh(
-            (futer_drawable *) futer->screen->windows[i]);
+            (futer_drawable_t *) futer->screen->windows[i]);
 }
 
 futer_screen *futer_get_screen(void) { return futer->screen; }
@@ -102,7 +102,7 @@ futer_size_t *futer_size_new(uint16_t width, uint16_t height) {
     return ret;
 }
 
-void futer_draw(futer_drawable **fdpp, size_t n) {
+void futer_draw(futer_drawable_t **fdpp, size_t n) {
     if (!fdpp || !n)
         return;
 
@@ -206,7 +206,8 @@ futer_position_t *futer_position_new(int16_t x, int16_t y) {
     return positionp;
 }
 
-futer_hitbox *futer_hitbox_new(futer_drawable *fdp, futer_size_t *fszp,
+futer_hitbox *futer_hitbox_new(futer_drawable_t *fdp,
+                               futer_size_t *fszp,
                                futer_position_t *fpp, int16_t z) {
     futer_hitbox *hitboxp;
 
@@ -236,22 +237,22 @@ futer_hitbox *futer_hitbox_new(futer_drawable *fdp, futer_size_t *fszp,
 }
 
 void futer_set_pressed(void *p) {
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
 
     _p_to_fdp;
 
     FUCHECK_DRAWABLE(fdp);
 
     futer->pressed              = fdp;
-    futer->pressed->state->draw = FUTER_S_NEED_RECALC;
+    futer->pressed->state->draw = FUTER_S_MUST_RECALC;
     futer->pressed->refresh(futer->pressed);
     if (futer->pressed->surface)
         futer->pressed->surface->refresh(futer->pressed->surface);
 }
 
 void futer_set_focused(void *p) {
-    futer_drawable *prevfocused;
-    futer_drawable *fdp;
+    futer_drawable_t *prevfocused;
+    futer_drawable_t *fdp;
 
     _p_to_fdp;
 
@@ -262,83 +263,29 @@ void futer_set_focused(void *p) {
         prevfocused = futer->focused;
 
     futer->focused              = fdp;
-    futer->focused->state->draw = FUTER_S_NEED_RECALC;
+    futer->focused->state->draw = FUTER_S_MUST_RECALC;
 
     if (!prevfocused)
         return;
-    prevfocused->state->draw = FUTER_S_NEED_RECALC;
+    prevfocused->state->draw = FUTER_S_MUST_RECALC;
     prevfocused->refresh(prevfocused);
     if (prevfocused->surface)
         prevfocused->surface->refresh(prevfocused->surface);
 }
 
-futer_drawable *futer_unset_pressed(void) {
-    futer_drawable *ppressed;
+futer_drawable_t *futer_unset_pressed(void) {
+    futer_drawable_t *ppressed;
 
     ppressed       = futer->pressed;
     futer->pressed = NULL;
     if (!ppressed)
         return NULL;
     FUCHECK_DRAWABLE(ppressed);
-    ppressed->state->draw = FUTER_S_NEED_RECALC;
+    ppressed->state->draw = FUTER_S_MUST_RECALC;
     ppressed->refresh(ppressed);
     if (ppressed->surface)
         ppressed->surface->refresh(ppressed->surface);
     return ppressed;
-}
-
-void futer_print_stats(void) {
-    eprintf("\n  ...so, all in all,\n");
-    eprintf("    in the %ld seconds of glory,\n",
-            time(NULL) - futer->started);
-    eprintf("        the following took place:\n\n");
-    eprintf("                       %8ld ticks tocked\n",
-            futer->stats.ticks);
-    eprintf("                       %8ld XCB ids generated\n",
-            futer->stats.xcbids);
-    eprintf("                       %8ld threads kicked off\n",
-            futer->stats.threads);
-    eprintf("                       %8ld XCB events received\n",
-            futer->stats.xcbevents);
-    eprintf("                       %8hu lookup tables calculated\n",
-            futer->stats.luts);
-    eprintf(
-        "                       %8ld lookup tables served from cache\n",
-        futer->stats.cached_luts);
-#if 0
-    eprintf("                       %8ld drawinfo cache hits\n",
-            futer->stats.dichits);
-    eprintf("                       %8ld drawinfo cache misses\n",
-            futer->stats.dicmisses);
-#endif
-    eprintf("                       %8ld internal events processed\n",
-            futer->stats.events);
-    eprintf("                              0 fucks given\n");
-}
-
-void futer_panic(char *why) {
-    eprintf("\n\nSuddenly, the dungeon collapses!\n");
-    eprintf("Do you want your posssessions identified? \n\n");
-    eprintf(" a ........ %s\n", why);
-    eprintf("\n\n");
-
-    exit(254);
-    __builtin_unreachable();
-}
-
-void futer_quit(int retval) {
-    for (int i = 0; i < futer->screen->nwindows; i++) {
-        xcb_unmap_window(futer->screen->xcb_conn,
-                         futer->screen->windows[i]->xcb_window);
-    }
-    xcb_disconnect(futer->screen->xcb_conn);
-
-    futer_print_stats();
-
-    dprintf("\n\t\t" D_WOW "kthxbai " D_WOW "\n\n");
-
-    exit(retval);
-    __builtin_unreachable();
 }
 
 futer_copyarea *futer_copyarea_new(int16_t srcx, int16_t srcy) {
@@ -357,7 +304,7 @@ futer_copyarea *futer_copyarea_new(int16_t srcx, int16_t srcy) {
 
 xcb_gcontext_t *futer_gimme_pen(futer_color_purpose_enum purpose,
                                 void *p) {
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
 
     if (p) {
         FUCHECK_DRAWABLE(p);
@@ -415,7 +362,7 @@ futer_color_scheme_copy(futer_color_scheme_t *srcschemep) {
 }
 
 futer_window *futer_find_window(void *p) {
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
 
     _p_to_fdp;
 
@@ -429,13 +376,13 @@ futer_window *futer_find_window(void *p) {
 
 futer_position_t *futer_position_relative_to(void *p, void *p2) {
     futer_position_t *positionp;
-    futer_drawable *surfacep;
-    futer_drawable *searchp;
-    futer_drawable *fdp;
+    futer_drawable_t *surfacep;
+    futer_drawable_t *searchp;
+    futer_drawable_t *fdp;
 
     _p_to_fdp;
 
-    surfacep = (futer_drawable *) p2;
+    surfacep = (futer_drawable_t *) p2;
     FUCHECK_DRAWABLE(surfacep);
 
     positionp = futer_position_copy(fdp->position);

@@ -38,6 +38,7 @@ void futer_text_recalc(void *p) {
     if (!ftp->string)
         return;
 
+#ifdef DEBUG_BOUNDING_BOX
     if (!ftp->pens[5]) {
         ftp->pens[5] = futer->screen->palette->pen(FUTER_WHITE, 1);
         ftp->pens[7] = futer->screen->palette->pen(FUTER_GRAY, 1);
@@ -53,6 +54,7 @@ void futer_text_recalc(void *p) {
         xcb_change_gc(futer->screen->xcb_conn, ftp->pens[7], mask,
                       values);
     }
+#endif
 
     futer_text_alloc_substrings(ftp);
 
@@ -124,9 +126,10 @@ void futer_text_recalc(void *p) {
     futer_primitives_clear(ftp->_drawinfo->primitives);
 
     for (int i = 0; i < ftp->nsubstrings; i++) {
-        renderedp =
-            futer_render_text(ftp->substrings[i], ftp->style->font,
-                              &ftp->pens[5], ftp->scale, x, y);
+        renderedp = futer_render_text(
+            ftp->substrings[i], ftp->style->font,
+            &futer_gimme_pen(FUTER_COLPURP_TEXTFG, ftp)[1], ftp->scale,
+            x, y);
 
         y += lineheight;
 
@@ -139,7 +142,6 @@ void futer_text_recalc(void *p) {
     }
 
 
-#undef DEBUG_BOUNDING_BOX
 #ifdef DEBUG_BOUNDING_BOX
 
     plp      = futer_polyline_new(5);
@@ -178,11 +180,11 @@ void futer_text_recalc(void *p) {
             futer_create_pixmap(pixmapw, pixmaph);
     } else {
         dprintf(D_PLZ "%s: recycling xcb_drawable\n", FUPR(ftp));
-        futer_clear_xcb_drawable((futer_drawable *) ftp,
+        futer_clear_xcb_drawable((futer_drawable_t *) ftp,
                                  ftp->_drawinfo->xcb_drawable);
     }
 
-    futer_draw_one_on_xcb_drawable((futer_drawable *) ftp,
+    futer_draw_one_on_xcb_drawable((futer_drawable_t *) ftp,
                                    ftp->_drawinfo->xcb_drawable,
                                    futer->zero_position);
 
@@ -196,7 +198,7 @@ void futer_text_recalc(void *p) {
     ftp->_drawinfo->flags =
         FUTER_DRAWINFO_CLEAR | FUTER_DRAWINFO_NO_BACK_BUFFER;
 
-    ftp->state->draw |= FUTER_S_NEED_REDRAW;
+    ftp->state->draw |= FUTER_S_MUST_REDRAW;
 }
 
 futer_text *futer_text_create(char *str) {
@@ -207,8 +209,9 @@ futer_text *futer_text_create(char *str) {
 
     ONE_OF_FUTYPE(ftp, FUTYPE_TEXT);
 
-    futer_drawable_init((futer_drawable *) ftp, futer_drawable_refresh,
-                        futer_text_recalc, futer_drawable_draw);
+    futer_drawable_init((futer_drawable_t *) ftp,
+                        futer_drawable_refresh, futer_text_recalc,
+                        futer_drawable_draw);
 
     futer_text_alloc_substrings(ftp);
 
@@ -272,7 +275,7 @@ void futer_text_set_string(void *p, futer_string *fsp) {
 
     ftp->string = futer_string_copy(fsp);
 
-    ftp->state->draw |= FUTER_S_NEED_RECALC;
+    ftp->state->draw |= FUTER_S_MUST_RECALC;
 
 #if 0
     fep         = futer_event_new(FUTER_E_REFRESH_REQUEST);

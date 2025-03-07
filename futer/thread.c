@@ -5,6 +5,22 @@
 
 #define FUTER_INITIAL_THREADS 8
 
+static pthread_key_t _debug_prefix;
+static pthread_key_t _millis_spent;
+
+static pthread_once_t _debug_prefix_once = PTHREAD_ONCE_INIT;
+static pthread_once_t _millis_spent_once = PTHREAD_ONCE_INIT;
+
+const static char *_even7runner_colour   = D_EVEN7RUNNER;
+const static char *_xcbevent_colour      = D_XCBEVENT;
+const static char *_intervalz_colour     = D_INTERVALZ;
+const static char *_others_colour        = D_OTHERS;
+const static char *_no_colour            = D_NO;
+
+static void futer_thread_millis_spent_key_alloc(void);
+static void futer_thread_debug_prefix_key_alloc(void);
+static void futer_thread_generic_specific_destroy(void *buf);
+
 void futer_thread_init(void) {
     calloc_and_check(futer->threads, FUTER_INITIAL_THREADS,
                      sizeof(futer_thread_t));
@@ -62,6 +78,20 @@ void futer_thread_create(futer_thread_type_enum type, void *owner,
 
     futer->systhreads &= type;
 
+    if (type == FUTER_THREAD_FUEVENT)
+        futer->even7runner = threadp;
+
+    switch (type) {
+    case FUTER_THREAD_FUEVENT:
+        break;
+    case FUTER_THREAD_XCBEVENT:
+        break;
+    case FUTER_THREAD_INTERVAL:
+        break;
+    case FUTER_THREAD_OTHER:
+        break;
+    }
+
     INCSTAT(threads);
 
     pthread_mutex_unlock(&futer->mutex.threadmgmt);
@@ -72,6 +102,34 @@ void futer_thread_create(futer_thread_type_enum type, void *owner,
 void futer_thread_runner_init(futer_thread_t *me) {
     sigset_t ignsigs;
     int err;
+
+#ifndef _GNU_SOURCE
+#define pthread_setname_np()
+#endif
+
+    pthread_once(&_debug_prefix_once,
+                 futer_thread_debug_prefix_key_alloc);
+    pthread_once(&_millis_spent_once,
+                 futer_thread_millis_spent_key_alloc);
+
+    switch (me->type) {
+    case FUTER_THREAD_FUEVENT:
+        pthread_setspecific(_debug_prefix, _even7runner_colour);
+        pthread_setname_np(me->thread_id, "even7runner");
+        break;
+    case FUTER_THREAD_XCBEVENT:
+        pthread_setspecific(_debug_prefix, _xcbevent_colour);
+        pthread_setname_np(me->thread_id, "xcbevent");
+        break;
+    case FUTER_THREAD_INTERVAL:
+        pthread_setspecific(_debug_prefix, _intervalz_colour);
+        pthread_setname_np(me->thread_id, "interval");
+        break;
+    default:
+        pthread_setspecific(_debug_prefix, _others_colour);
+        pthread_setname_np(me->thread_id, "other");
+        break;
+    }
 
 #ifdef FUTER_DEBUG_ANNOUNCE_THREADS
     dprintf(
@@ -88,5 +146,27 @@ void futer_thread_runner_init(futer_thread_t *me) {
     if (err)
         NOPE("could not block QUIT and STOP");
 
+
+
     sigemptyset(&me->sigset);
 }
+
+const char *futer_thread_debug_prefix_get(void) {
+    return (const char *) pthread_getspecific(_debug_prefix);
+}
+
+static void futer_thread_debug_prefix_key_alloc(void) {
+    pthread_key_create(&_debug_prefix,
+                       futer_thread_generic_specific_destroy);
+}
+
+uint64_t *futer_thread_millis_spent_get(void) {
+    return (uint64_t *) pthread_getspecific(_debug_prefix);
+}
+
+static void futer_thread_millis_spent_key_alloc(void) {
+    pthread_key_create(&_millis_spent,
+                       futer_thread_generic_specific_destroy);
+}
+
+static void futer_thread_generic_specific_destroy(void *p) { free(p); }

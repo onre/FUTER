@@ -9,7 +9,7 @@
 void futer_drawable_init(void *p, FUTER_DRAWABLE_REFRESH_F,
                          FUTER_DRAWABLE_RECALC_F,
                          FUTER_DRAWABLE_REDRAW_F) {
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
 
     _p_to_fdp;
 
@@ -18,7 +18,7 @@ void futer_drawable_init(void *p, FUTER_DRAWABLE_REFRESH_F,
     fdp->_drawinfo         = futer_drawinfo_new(0);
 
     fdp->style             = futer_get_default_style();
-    fdp->state->draw       = FUTER_S_NEED_RECALC | FUTER_S_RESIZED;
+    fdp->state->draw       = FUTER_S_MUST_RECALC | FUTER_S_RESIZED;
     fdp->state->visibility = FUTER_V_VISIBLE;
 
     fdp->scale             = FUTER_BASE_SCALE;
@@ -39,7 +39,7 @@ void futer_drawable_init(void *p, FUTER_DRAWABLE_REFRESH_F,
 }
 
 void futer_drawable_refresh(void *p) {
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
 
     _p_to_fdp;
 
@@ -51,12 +51,12 @@ void futer_drawable_refresh(void *p) {
         return;
     }
 
-    if (fdp->state->draw & FUTER_S_NEED_RECALC)
+    if (fdp->state->draw & FUTER_S_MUST_RECALC)
         fdp->recalc(p);
 }
 
 void futer_drawable_set_position(void *p, futer_position_t *positionp) {
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
 
     _p_to_fdp;
 
@@ -67,7 +67,7 @@ void futer_drawable_set_position(void *p, futer_position_t *positionp) {
 
 void futer_drawable_set_placement(void *p,
                                   futer_placement_t *placementp) {
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
 
     _p_to_fdp;
 
@@ -78,7 +78,7 @@ void futer_drawable_set_placement(void *p,
 
 void futer_drawable_set_size(void *p, futer_size_t *sizep) {
     uint16_t owidth, oheight;
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
 
     _p_to_fdp;
 
@@ -99,7 +99,7 @@ void futer_drawable_set_size(void *p, futer_size_t *sizep) {
 }
 
 void futer_drawable_resized(void *p) {
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
 
     _p_to_fdp;
 
@@ -108,7 +108,7 @@ void futer_drawable_resized(void *p) {
 
 void futer_drawable_resize_to(void *p, uint16_t width,
                               uint16_t height) {
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
     int changed;
 
     _p_to_fdp;
@@ -128,7 +128,7 @@ xcb_drawable_t futer_drawable_create_mask(void *p, uint16_t width,
                                           uint16_t height) {
     xcb_drawable_t drawable;
     futer_size_t *sizep;
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
     xcb_gcontext_t maskpen;
     uint32_t mask;
     uint32_t values[4];
@@ -163,7 +163,7 @@ xcb_drawable_t futer_drawable_create_scratchpad(void *p, uint16_t width,
                                                 uint16_t height) {
     xcb_drawable_t drawable;
     futer_size_t *sizep;
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
 
     _p_to_fdp;
 
@@ -188,7 +188,7 @@ void futer_drawable_destroy_scratchpad(xcb_drawable_t scratchpad) {
 }
 
 void futer_drawable_setup_back_buffer(void *p) {
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
 #ifdef FUTER_DEBUG_BACK_BUFFER_ALLOC
     char *t;
 #endif
@@ -242,15 +242,14 @@ void futer_drawable_setup_back_buffer(void *p) {
 }
 
 void futer_drawable_set_style(void *p, futer_style *fstp) {
-    futer_drawable *fdp;
-    futer_event *fep;
+    futer_drawable_t *fdp;
 
     _p_to_fdp;
 
     if (!fstp)
         fstp = futer_get_default_style();
-
-    FUCHECK(fstp, FUTYPE_STYLE);
+    else
+        FUCHECK(fstp, FUTYPE_STYLE);
 
     if (fdp->style == futer_get_default_style())
         fdp->style = futer_style_new(fstp);
@@ -266,9 +265,10 @@ void futer_drawable_set_style(void *p, futer_style *fstp) {
 #endif
 }
 
+#if 0
 void futer_drawable_set_pen(void *p, uint8_t index,
                             xcb_gcontext_t *pen) {
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
 
     _p_to_fdp;
 
@@ -281,9 +281,10 @@ void futer_drawable_set_pen(void *p, uint8_t index,
 
     fdp->pens[index] = *pen;
 }
+#endif
 
 void futer_drawable_check(void *p) {
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
 
     _p_to_fdp;
 
@@ -309,12 +310,12 @@ void futer_drawable_check(void *p) {
 }
 
 void futer_drawable_request_refresh(void *p) {
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
     futer_event *fep;
 
     _p_to_fdp;
 
-    fdp->state->draw |= FUTER_S_NEED_RECALC;
+    fdp->state->draw |= FUTER_S_MUST_RECALC;
 
     fep         = futer_event_new(FUTER_E_REFRESH_REQUEST);
     fep->target = fdp->surface;
@@ -322,23 +323,52 @@ void futer_drawable_request_refresh(void *p) {
 }
 
 void futer_drawable_request_redraw(void *p) {
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
     futer_event *fep;
 
     _p_to_fdp;
 
-    fdp->state->draw |= FUTER_S_NEED_REDRAW;
+    fdp->state->draw |= FUTER_S_MUST_REDRAW;
 
     fep         = futer_event_new(FUTER_E_REDRAW_REQUEST);
     fep->target = fdp->surface;
     futer_event_add(fep, p);
 }
 
+void futer_drawable_draw_sub(void *p, void *s) {
+    futer_surface_t *surfacep;
+    futer_drawable_t *subp;
+
+    _p_to_surfacep;
+    _s_to_subp;
+
+    /* TODO: implementation, probably in actual objects */
+    _wtf_drawable((futer_drawable_t *) surfacep,
+                  "called this method for no reason\n");
+    _wtf_drawable(subp, "and this one is not any better\n");
+}
+
+void futer_drawable_back_to_front(void *p) {
+    futer_drawable_t *fdp;
+
+    _p_to_fdp;
+
+    if (!fdp->frontbuf || !fdp->backbuf) {
+        char *fdpstr = FUPR(fdp);
+        dprintf(D_WTF "%s called back_to_front but is missing either\n",
+                fdpstr);
+        free(fdpstr);
+    }
+
+    futer_copy_area(fdp->frontbuf, fdp->backbuf, futer->zero_position,
+                    futer->zero_position, fdp->size, 0, 0);
+}
+
 /**
  * causes the drawable to draw itself on its xcb_drawable
  */
 void futer_drawable_draw(void *p) {
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
 
     _p_to_fdp;
 
@@ -356,7 +386,7 @@ void futer_drawable_draw(void *p) {
     if (!fdp->xcb_drawable || !fdp->_drawinfo->xcb_drawable)
         futer_drawable_setup_back_buffer(fdp);
 
-    if (fdp->state->draw & FUTER_S_NEED_RECALC)
+    if (fdp->state->draw & FUTER_S_MUST_RECALC)
         fdp->recalc(fdp);
 
     if (fdp->_drawinfo->flags & FUTER_DRAWINFO_CLEAR)
@@ -364,12 +394,15 @@ void futer_drawable_draw(void *p) {
             fdp->size, fdp->xcb_drawable,
             futer_gimme_pen(FUTER_COLPURP_BG, fdp)[1]);
 
-    futer_draw_one_on_xcb_drawable(fdp, fdp->xcb_drawable,
-                                   futer->zero_position);
+    if (fdp->traits & FUTER_TRAIT_USES_BACKBUF)
+        futer_drawable_back_to_front(fdp);
+    else
+        futer_draw_one_on_xcb_drawable(fdp, fdp->xcb_drawable,
+                                       futer->zero_position);
     fdp->state->draw = FUTER_S_REDRAWN;
 }
 
-void futer_drawable_set_font(futer_drawable *fdp,
+void futer_drawable_set_font(futer_drawable_t *fdp,
                              futer_font_hershey_t *font) {
     FUCHECK_DRAWABLE(fdp);
     FUCHECK(fdp->style, FUTYPE_STYLE);
@@ -383,7 +416,7 @@ void futer_drawable_set_font(futer_drawable *fdp,
 
 /* calls event handlers such as click et al */
 void futer_drawable_process_event(void *p, futer_event *fep) {
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
     char *strp, *strp2;
 
     _p_to_fdp;
@@ -418,15 +451,15 @@ void futer_drawable_process_event(void *p, futer_event *fep) {
 
 void futer_drawable_add_frame(void *sp, void *p) {
     futer_polyline *plp;
-    futer_drawable *surfacep;
-    futer_drawable *fdp;
+    futer_drawable_t *surfacep;
+    futer_drawable_t *fdp;
 
     int16_t corr_x, corr_y, corr_w, corr_h, corr;
 
     _p_to_fdp;
 
     FUCHECK_DRAWABLE(sp);
-    surfacep = (futer_drawable *) sp;
+    surfacep = (futer_drawable_t *) sp;
 
 #ifdef FUTER_DEBUG_DRAWING
     dprintf(
@@ -468,7 +501,7 @@ void futer_drawable_add_frame(void *sp, void *p) {
 futer_extents *futer_drawable_print(void *p, int16_t x, int16_t y,
                                     futer_scale_factor scale,
                                     futer_string *fsp) {
-    futer_drawable *fdp;
+    futer_drawable_t *fdp;
     futer_extents *fexp;
 
     _p_to_fdp;

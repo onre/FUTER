@@ -52,9 +52,10 @@ futer_xcb_id_t *futer_get_xcb_id_owner(uint32_t xcb_id) {
 }
 
 static void futer_palette_populate(futer_palette_t *palettep) {
-    const int rsteps[6] = {0x00, 0x5f, 0x87, 0xaf, 0xd7, 0xff};
-    const int gsteps[6] = {0x00, 0x5f, 0x87, 0xaf, 0xd7, 0xff};
-    const int bsteps[6] = {0x00, 0x5f, 0x87, 0xaf, 0xd7, 0xff};
+    /* original: 0x00, 0x5f, 0x87, 0xaf, 0xd7, 0xff */
+    const int rsteps[6] = {0x08, 0x3f, 0x77, 0xa0, 0xc8, 0xf0};
+    const int gsteps[6] = {0x08, 0x3f, 0x77, 0xa0, 0xc8, 0xf0};
+    const int bsteps[6] = {0x08, 0x3f, 0x77, 0xa0, 0xc8, 0xf0};
 
     FILE *fp;
     char *line, *buf;
@@ -88,12 +89,6 @@ static void futer_palette_populate(futer_palette_t *palettep) {
     free(line);
     free(buf);
 
-#if 0
-    for (int i = 16; i < 232; i++)
-        palettep->rgb[i] = (rsteps[(i % 6)] << 16)
-                           + (gsteps[(i % 6)] << 8)
-                           + bsteps[(i / 6 % 6)];
-#endif
     for (int r = 0; r < 6; r++)
         for (int g = 0; g < 6; g++)
             for (int b = 0; b < 6; b++)
@@ -245,10 +240,11 @@ void futer_send_event_to_window_by_xcb_id(xcb_window_t xcb_id,
     }
     fep = futer_event_new(evtype);
     FUCHECK(fep, FUTYPE_EVENT);
-    fep->target = (futer_drawable *) fwp;
+    fep->target = (futer_drawable_t *) fwp;
     if (data)
         fep->data = data;
-    futer_event_add(fep, futer);
+    /* futer_event_add(fep, futer); */
+    fwp->process_event(fwp, fep);
 }
 
 futer_pixel_t *

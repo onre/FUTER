@@ -21,12 +21,12 @@ void futer_drawstuff_recalc(void *p) {
          i++) {
         if (!drawstuffp->_drawinfo->primitives->primitives[i]->pen) {
             drawstuffp->_drawinfo->primitives->primitives[i]->pen =
-                &drawstuffp->pens[0];
+                &futer_gimme_pen(FUTER_COLPURP_FG, drawstuffp)[1];
             dprintf(".");
         } else if (!*drawstuffp->_drawinfo->primitives->primitives[i]
                          ->pen) {
             *drawstuffp->_drawinfo->primitives->primitives[i]->pen =
-                drawstuffp->pens[0];
+                futer_gimme_pen(FUTER_COLPURP_FG, drawstuffp)[1];
             dprintf(
                 D_HMM
                 "never mind the soap, just don't drop the pen" D_ENDHMM);
@@ -37,7 +37,7 @@ void futer_drawstuff_recalc(void *p) {
 
     drawstuffp->_drawinfo->flags |= FUTER_DRAWINFO_CLEAR;
 
-    drawstuffp->state->draw |= FUTER_S_NEED_REDRAW;
+    drawstuffp->state->draw |= FUTER_S_MUST_REDRAW;
 }
 
 void futer_drawstuff_clear(futer_drawstuff *drawstuffp) {
@@ -66,20 +66,18 @@ futer_drawstuff *futer_drawstuff_new(futer_size_t *fszp,
 
     ONE_OF_FUTYPE(ret, FUTYPE_DRAWSTUFF);
 
-    futer_drawable_init((futer_drawable *) ret, futer_drawable_refresh,
-                        futer_drawstuff_recalc, futer_drawable_draw);
-
-    ret->pens[0] = futer->screen->palette->pen(FUTER_GREEN, 1);
-    ret->pens[1] = futer->screen->palette->pen(FUTER_LTGREEN, 1);
+    futer_drawable_init((futer_drawable_t *) ret,
+                        futer_drawable_refresh, futer_drawstuff_recalc,
+                        futer_drawable_draw);
 
     if (fszp) {
         FUCHECK(fszp, FUTYPE_SIZE);
-        ret->set_size((futer_drawable *) ret, fszp);
+        ret->set_size((futer_drawable_t *) ret, fszp);
     }
 
     if (fpp) {
         FUCHECK(fpp, FUTYPE_POSITION);
-        ret->set_position((futer_drawable *) ret, fpp);
+        ret->set_position((futer_drawable_t *) ret, fpp);
     }
 
     return ret;

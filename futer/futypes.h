@@ -214,7 +214,7 @@ typedef struct futer_generic {
     FU_IDENTIFIABLE;
 } futer_generic;
 
-typedef struct futer_drawable futer_drawable;
+typedef struct futer_drawable_t futer_drawable_t;
 typedef struct futer_drawinfo futer_drawinfo;
 typedef struct futer_window futer_window;
 typedef struct futer_state futer_state;
@@ -239,10 +239,11 @@ typedef struct futer_hitbox futer_hitbox;
 typedef struct futer_event futer_event;
 
 typedef enum futer_drawable_traits_enum {
-    FUTER_TRAIT_NONE        = 0,
-    FUTER_TRAIT_WANT_HITBOX = 1,
-    FUTER_TRAIT_WANT_FRAME  = (1 << 1),
-    FUTER_TRAIT_PARENT      = (1 << 2), /* can *_add_child() */
+    FUTER_TRAIT_NONE         = 0,
+    FUTER_TRAIT_WANT_HITBOX  = 1,
+    FUTER_TRAIT_WANT_FRAME   = (1 << 1),
+    FUTER_TRAIT_PARENT       = (1 << 2), /* can *_add_child() */
+    FUTER_TRAIT_USES_BACKBUF = (1 << 3),
 } futer_drawable_traits_enum;
 
 #define FU_DRAWABLE                                                    \
@@ -252,28 +253,43 @@ typedef enum futer_drawable_traits_enum {
     futer_size_t *size;                                                \
     futer_position_t *position;                                        \
     futer_placement_t *placement;                                      \
-    futer_drawable *surface;                                           \
+    futer_drawable_t *surface;                                         \
     xcb_drawable_t xcb_drawable;                                       \
+    xcb_drawable_t frontbuf;                                           \
+    xcb_drawable_t backbuf;                                            \
     futer_drawinfo *_drawinfo;                                         \
     futer_drawable_traits_enum traits;                                 \
     futer_scale_factor scale;                                          \
-    futer_pen_t pens[16];                                              \
     uint32_t eventmask;                                                \
     void (*set_size)(void *, futer_size_t *);                          \
     void (*set_style)(void *, futer_style *);                          \
     void (*set_position)(void *, futer_position_t *);                  \
     void (*set_placement)(void *, futer_placement_t *);                \
-    void (*refresh)(void *);                                           \
+    void (*update)(void *);                                            \
+    void (*refresh)(void *); /* LEGACY */                              \
     void (*recalc)(void *);                                            \
-    void (*redraw)(void *);                                            \
+    void (*redraw)(void *);  /* LEGACY */                              \
     void (*process_event)(void *, futer_event *);                      \
     void (*click)(void *, futer_event *e);                             \
     void (*keydown)(void *, futer_event *e);                           \
     void (*keyup)(void *, futer_event *e);
 
-typedef struct futer_drawable {
+#define FU_SURFACE                                                     \
+    futer_drawable_t **subs;                                           \
+    uint16_t nsubs;                                                    \
+    uint16_t asubs;                                                    \
+    void (*copy_sub)(void *, void *);                                  \
+    void (*add_sub)(void *, void *);
+
+
+typedef struct futer_drawable_t {
     FU_DRAWABLE;
-} futer_drawable;
+} futer_drawable_t;
+
+typedef struct futer_surface_t {
+    FU_DRAWABLE;
+    FU_SURFACE;
+} futer_surface_t;
 
 /**
  * coordinates'n'stuff

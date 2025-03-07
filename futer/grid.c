@@ -259,16 +259,15 @@ void futer_grid_recalc(void *p) {
     gridp->drawpadcopypen = xcb_generate_id(futer->screen->xcb_conn);
 
     futer_copy_area(gridp->_drawinfo->xcb_drawable, gridp->gridpad,
-                    futer->zero_position, gridpos, gridp->size,
-                    USE_ABS_XY, USE_ABS_XY);
+                    futer->zero_position, gridpos, gridp->size, 0, 0);
 
     copyareap = futer_copyarea_new(0, 0);
     futer_drawinfo_add_primitive(gridp->_drawinfo, copyareap);
 
     gridp->_drawinfo->flags = FUTER_DRAWINFO_CLEAR;
 
-    gridp->state->draw &= ~FUTER_S_NEED_RECALC;
-    gridp->state->draw |= FUTER_S_NEED_REDRAW;
+    gridp->state->draw &= ~FUTER_S_MUST_RECALC;
+    gridp->state->draw |= FUTER_S_MUST_REDRAW;
 }
 
 /**
@@ -293,7 +292,7 @@ futer_grid *futer_grid_create(uint32_t grid_x_len, uint32_t grid_y_len,
 
     ONE_OF_FUTYPE(gridp, FUTYPE_GRID);
 
-    futer_drawable_init((futer_drawable *) gridp,
+    futer_drawable_init((futer_drawable_t *) gridp,
                         futer_drawable_refresh, futer_grid_recalc,
                         futer_drawable_draw);
 
@@ -408,7 +407,7 @@ void futer_grid_keydown(void *p, futer_event *fep) {
         return;
     }
 
-    gridp->state->draw |= FUTER_S_NEED_RECALC;
+    gridp->state->draw |= FUTER_S_MUST_RECALC;
 
     futer_drawable_request_refresh(futer_find_window(gridp));
 }
@@ -460,7 +459,7 @@ void futer_grid_click(void *p, futer_event *fep) {
         return;
     };
 
-    gridp->state->draw |= FUTER_S_NEED_RECALC;
+    gridp->state->draw |= FUTER_S_MUST_RECALC;
 
     futer_drawable_request_refresh(futer_find_window(gridp));
 

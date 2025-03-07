@@ -29,8 +29,8 @@ void futer_drawable_simpletext_recalc(void *p) {
 
     simpletextp->_drawinfo->flags = FUTER_DRAWINFO_CLEAR;
 
-    simpletextp->state->draw &= ~FUTER_S_NEED_RECALC;
-    simpletextp->state->draw |= FUTER_S_NEED_REDRAW;
+    simpletextp->state->draw &= ~FUTER_S_MUST_RECALC;
+    simpletextp->state->draw |= FUTER_S_MUST_REDRAW;
 }
 
 futer_drawable_simpletext_t *
@@ -44,7 +44,7 @@ futer_drawable_simpletext_create(char *str, futer_pen_t *pen,
     ONE_OF_FUTYPE(simpletextp, FUTYPE_SIMPLETEXT);
 
     futer_drawable_init(
-        (futer_drawable *) simpletextp, futer_drawable_refresh,
+        (futer_drawable_t *) simpletextp, futer_drawable_refresh,
         futer_drawable_simpletext_recalc, futer_drawable_draw);
 
     simpletextp->set_string = futer_drawable_simpletext_set_string;
@@ -84,5 +84,5 @@ void futer_drawable_simpletext_set_string(void *p, futer_string *fsp) {
 
     simpletextp->string = futer_string_copy(fsp);
 
-    simpletextp->state->draw |= FUTER_S_NEED_RECALC;
+    simpletextp->state->draw |= FUTER_S_MUST_RECALC;
 }

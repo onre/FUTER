@@ -215,6 +215,12 @@ inline static void _IS_FU_DRAWABLE(futyped *p) {
         fdp = (futer_drawable_t *) p;                                  \
     } while (0)
 
+#define _p_to_drawablep                                                \
+    do {                                                               \
+        FUCHECK_DRAWABLE(p);                                           \
+        drawablep = (futer_drawable_t *) p;                            \
+    } while (0)
+
 #define _p_to_surfacep                                                 \
     do {                                                               \
         FUCHECK_DRAWABLE(p);                                           \

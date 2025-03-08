@@ -1,5 +1,6 @@
 #include "futer.h"
 #include "fucros.h"
+#include "os.h"
 
 #include "event.h"
 #include "smallstamps.h"

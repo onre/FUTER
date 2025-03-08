@@ -1079,9 +1079,9 @@ futer_choice_t *futer_choice_new(uint64_t value, futer_string *string);
 /**
  * drawable.c
  */
-void futer_drawable_init(void *p, FUTER_DRAWABLE_REFRESH_F,
-                         FUTER_DRAWABLE_RECALC_F,
-                         FUTER_DRAWABLE_REDRAW_F);
+void futer_drawable_init(void *p, void (*refresh)(void *),
+                         void (*recalc)(void *),
+                         void (*redraw)(void *));
 void futer_drawable_draw(void *p);
 void futer_drawable_refresh(void *p);
 void futer_drawable_set_position(void *p, futer_position_t *positionp);
@@ -1109,6 +1109,12 @@ xcb_drawable_t futer_drawable_create_scratchpad(void *p, uint16_t width,
 xcb_drawable_t futer_drawable_create_mask(void *p, uint16_t width,
                                           uint16_t height);
 void futer_drawable_destroy_scratchpad(xcb_drawable_t scratchpad);
+
+
+void futer_drawable_back_to_front(void *p);
+void futer_drawable_draw_sub(void *p, void *s);
+void futer_drawable_allocate_buffers(void *p);
+void futer_drawable_update(void *p);
 
 /**
  * canvas.c
@@ -1168,9 +1174,7 @@ void futer_init(char *progname);
 /**
  * colorpicker.c
  */
-futer_colorpicker *futer_colorpicker_create(futer_size_t *,
-                                            futer_position_t *,
-                                            uint32_t color);
+futer_colorpicker *futer_colorpicker_create(uint32_t color);
 void futer_colorpicker_recalc(void *p);
 void futer_colorpicker_click(void *p, futer_event *fep);
 futer_pixel_t *
@@ -1181,6 +1185,7 @@ futer_get_pixel_from_xcb_drawable(xcb_drawable_t xcb_drawable,
  * thread.c
  */
 void futer_thread_init(void);
+void futer_thread_quit(void);
 void futer_thread_create(futer_thread_type_enum type, void *owner,
                          void *(*func)(void *), char *name);
 /* initialize me->sigset, block most signals etc */

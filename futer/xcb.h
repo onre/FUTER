@@ -16,6 +16,12 @@ int futer_thread_xcbevent_run(void *arg);
 uint32_t futer_get_xcb_id(void *owner, futer_xcb_id_usage_enum usage);
 futer_xcb_id_t *futer_get_xcb_id_owner(uint32_t xcb_id);
 void futer_palette_gc_init(futer_palette_t *palette, futer_window *fwp);
+
+futer_palette_entry_t *
+futer_palette_check_gcs(futer_palette_entry_t *entryp);
+futer_palette_entry_t *
+futer_palette_get_entry_by_index(const futer_palette_t *palette,
+                                 uint16_t paletteindex);
 void futer_xcb_init(void);
 /* use for non-windows */
 void futer_clear_xcb_drawable_by_size(futer_size_t *szp,

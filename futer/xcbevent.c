@@ -48,10 +48,12 @@ void futer_handle_pending_xcb_events(void) {
 
     while ((e = xcb_wait_for_event(futer->screen->xcb_conn))) {
 
-        fep = NULL;
-
         if (!(e->response_type & ~0x80))
             continue;
+
+        fep = NULL;
+        fwp = NULL;
+
         INCSTAT(xcbevents);
 #ifdef FUTER_DEBUG_PRINT_EVENTS
         if (e->response_type != XCB_MOTION_NOTIFY)

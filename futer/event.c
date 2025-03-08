@@ -27,11 +27,6 @@ void futer_event_thread_init(void) {
                         "i'm a robot, beep, boop -[8)][==]");
 }
 
-void futer_event_thread_wakeup_handler(int signum) {
-    INCSTAT(eventrunnerwakeups);
-    futer_event_thread_iterate();
-}
-
 void futer_event_wakeup(void) {
     if (futer->even7runner
         && pthread_self() != futer->even7runner->thread_id)
@@ -40,21 +35,14 @@ void futer_event_wakeup(void) {
 }
 
 void *futer_event_thread_run(void *arg) {
-    struct sigaction usr1act;
     futer_thread_t *me;
+    int sig;
 
     me = (futer_thread_t *) arg;
 
     futer_thread_runner_init(me);
 
-    memset(&usr1act, 0, sizeof(struct sigaction));
-
-    sigemptyset(&usr1act.sa_mask);
-    sigaddset(&usr1act.sa_mask, SIGINT);
-    usr1act.sa_handler = futer_event_thread_wakeup_handler;
-
-    if (sigaction(SIGHUP, &usr1act, NULL) == -1)
-        NOPE("can't set SIGINT handler");
+    sigaddset(&me->sigset, SIGUSR1);
 
     pthread_mutex_lock(&futer->mutex.eventq);
     futer->event_system_state = FUTER_EVSYS_INITIALIZED;
@@ -71,17 +59,19 @@ void *futer_event_thread_run(void *arg) {
         usleep((1000 / FUTER_HZ) * 1000);
     } while (1);
 
-    while (1)
-        if (!futer_event_thread_iterate())
-            usleep((1000 / FUTER_HZ) * 1000);
+    while (1) {
+        if (sigwait(&me->sigset, &sig))
+            NOPE("sigwait fail?");
+
+        INCSTAT(eventrunnerwakeups);
+
+        futer_event_thread_iterate();
+    }
 
     __builtin_unreachable();
 }
 
-int futer_event_thread_iterate(void) {
-    /* futer_flush(); */
-    return futer_event_process();
-}
+int futer_event_thread_iterate(void) { return futer_event_process(); }
 
 void futer_event_destroy(futer_event *fep) {
     if (fep->position)

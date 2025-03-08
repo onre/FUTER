@@ -27,7 +27,7 @@ int main(int argc, char **argv) {
     mainwin = futer_window_create(
         /* futer_size_new(X_SQUARES * 144 + 32, Y_SQUARES * 160 + 128), */
         futer_size_new(400, 400), futer_position_new(0, 0));
-
+#if 0
     quit_button = futer_button_create(NULL);
 
     futer_button_set_label(quit_button, futer_string_new("Quit"));
@@ -62,13 +62,16 @@ int main(int argc, char **argv) {
 
     /* ok_button->click = ok; */
 
+#endif
     sizep     = futer_size_new(PCOLS * PXSTEP, (PROWS + 3) * PYSTEP);
     positionp = futer_position_new(0, 0);
     placementp =
         futer_placement_new(FUTER_PLACEMENT_GRAVITATIONAL, 0, 0,
                             FUTER_POS_H_CENTER, FUTER_POS_V_TOP);
 
-    colorpicker = futer_colorpicker_create(sizep, positionp, 0);
+    colorpicker = futer_colorpicker_create(0);
+    colorpicker->set_size(colorpicker, sizep);
+    colorpicker->set_position(colorpicker, positionp);
     colorpicker->set_placement(colorpicker, placementp);
     futer_window_add_child(mainwin, colorpicker);
 

@@ -88,6 +88,7 @@ typedef enum futer_event_type {
     FUTER_E_RESIZED         = (1 << 16),
     FUTER_E_KEYDOWN         = (1 << 17),
     FUTER_E_KEYUP           = (1 << 18),
+    FUTER_E_STATE_CHANGE    = (1 << 19),
 } futer_event_type;
 
 
@@ -124,6 +125,7 @@ static const futer_event_str_t futer_event_str_map[] = {
     {FUTER_E_RESIZED, "Resized"},
     {FUTER_E_KEYDOWN, "KeyDown"},
     {FUTER_E_KEYUP, "KeyDown"},
+    {FUTER_E_KEYUP, "StateChange"},
 };
 
 static const int futer_event_str_count =
@@ -225,10 +227,6 @@ typedef struct futer_placement_t futer_placement_t;
 typedef struct futer_point futer_point;
 typedef struct futer_hitbox futer_hitbox;
 
-#define FUTER_DRAWABLE_REFRESH_F void (*refresh)(void *)
-#define FUTER_DRAWABLE_RECALC_F  void (*recalc)(void *)
-#define FUTER_DRAWABLE_REDRAW_F  void (*redraw)(void *)
-
 /**
  * draw to xcb_drawable by default
  * use _drawinfo->xcb_drawable as scratchpad
@@ -243,7 +241,8 @@ typedef enum futer_drawable_traits_enum {
     FUTER_TRAIT_WANT_HITBOX  = 1,
     FUTER_TRAIT_WANT_FRAME   = (1 << 1),
     FUTER_TRAIT_PARENT       = (1 << 2), /* can *_add_child() */
-    FUTER_TRAIT_USES_BACKBUF = (1 << 3),
+    FUTER_TRAIT_WANT_BACKBUF = (1 << 3),
+    FUTER_TRAIT_WANT_MASK    = (1 << 4), /* 1bpp clip/plane mask */
 } futer_drawable_traits_enum;
 
 #define FU_DRAWABLE                                                    \
@@ -271,6 +270,7 @@ typedef enum futer_drawable_traits_enum {
     void (*redraw)(void *);  /* LEGACY */                              \
     void (*process_event)(void *, futer_event *);                      \
     void (*click)(void *, futer_event *e);                             \
+    void (*unclick)(void *, futer_event *e);                           \
     void (*keydown)(void *, futer_event *e);                           \
     void (*keyup)(void *, futer_event *e);
 
@@ -279,7 +279,8 @@ typedef enum futer_drawable_traits_enum {
     uint16_t nsubs;                                                    \
     uint16_t asubs;                                                    \
     void (*copy_sub)(void *, void *);                                  \
-    void (*add_sub)(void *, void *);
+    void (*add_sub)(void *, void *);                                   \
+    void (*draw_sub)(void *, void *);
 
 
 typedef struct futer_drawable_t {

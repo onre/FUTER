@@ -74,7 +74,7 @@ int futer_colorpicker_find_index_by_rgb(uint32_t color) {
 void futer_colorpicker_recalc(void *p) {
     futer_colorpicker *colorpickerp;
     uint16_t xstep, ystep, x, y, selx, sely, selwidth, selheight,
-        xcorr1, xcorrn, eff_xstep, xcorr;
+        eff_xstep, xcorr;
     futer_polyfill *pfp;
     int paletteindex, selindex;
 
@@ -89,10 +89,6 @@ void futer_colorpicker_recalc(void *p) {
     ystep = (colorpickerp->size->height - D_EM16THS(colorpickerp, 1, 0))
             / 14;
 
-#if 0
-    xcorr1       = (colorpickerp->size->width - (xstep * 16)) / 2;
-    xcorrn       = colorpickerp->size->width - (xstep * 16) - xcorr1;
-#endif
     xcorr        = colorpickerp->size->width - (xstep * 16);
 
     paletteindex = 0;
@@ -221,6 +217,7 @@ void futer_colorpicker_recalc(void *p) {
     }
 
     colorpickerp->_drawinfo->flags |= FUTER_DRAWINFO_CLEAR;
+    colorpickerp->state->draw &= ~FUTER_S_MUST_RECALC;
     colorpickerp->state->draw |= FUTER_S_MUST_REDRAW;
 }
 
@@ -238,8 +235,8 @@ void futer_colorpicker_click(void *p, futer_event *fep) {
         y     = fep->position->y - colorpickerp->position->eff_y;
 
         pixel = futer_get_pixel_from_xcb_drawable(
-            colorpickerp->xcb_drawable, FUTER_PIXEL_SOURCE_XCB_DRAWABLE,
-            x, y);
+            colorpickerp->frontbuf, FUTER_PIXEL_SOURCE_XCB_DRAWABLE, x,
+            y);
 
         new_color = pixel->value & ~(0xff << 24);
 
@@ -257,15 +254,13 @@ void futer_colorpicker_click(void *p, futer_event *fep) {
 
         colorpickerp->recalc(colorpickerp);
 
-        nfep         = futer_event_new(FUTER_E_REFRESH_REQUEST);
-        nfep->target = colorpickerp->surface;
-        futer_event_add(nfep, p);
+        ((futer_surface_t *) colorpickerp->surface)
+            ->draw_sub(((futer_surface_t *) colorpickerp->surface),
+                       colorpickerp);
     }
 }
 
-futer_colorpicker *futer_colorpicker_create(futer_size_t *fszp,
-                                            futer_position_t *fpp,
-                                            uint32_t color) {
+futer_colorpicker *futer_colorpicker_create(uint32_t color) {
     futer_colorpicker *colorpickerp;
 
     calloc_and_check(colorpickerp, 1, sizeof(futer_colorpicker));
@@ -286,17 +281,6 @@ futer_colorpicker *futer_colorpicker_create(futer_size_t *fszp,
     colorpickerp->current_color = color;
     colorpickerp->color         = color;
     colorpickerp->click         = futer_colorpicker_click;
-
-    if (fszp) {
-        FUCHECK(fszp, FUTYPE_SIZE);
-        colorpickerp->set_size((futer_drawable_t *) colorpickerp, fszp);
-    }
-
-    if (fpp) {
-        FUCHECK(fpp, FUTYPE_POSITION);
-        colorpickerp->set_position((futer_drawable_t *) colorpickerp,
-                                   fpp);
-    }
 
     return colorpickerp;
 }

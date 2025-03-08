@@ -24,6 +24,7 @@ futer_window *futer_window_xcb_create(futer_window *fwp) {
         NOPE("fwp not FUTER_W_INITIIALIZED");
 
     fwp->xcb_window = futer_get_xcb_id(fwp, FUTER_XI_WINDOW);
+    fwp->frontbuf   = fwp->xcb_window;
 
     xcb_create_window(
         fwp->screen->xcb_conn,         /* connection */
@@ -39,8 +40,6 @@ futer_window *futer_window_xcb_create(futer_window *fwp) {
         fwp->screen->xcb_screen->root_visual, mask, values);
 
     fwp->wstate |= FUTER_W_XCB_CREATED;
-
-    futer_palette_gc_init(fwp->screen->palette, fwp);
 
     futer_flush();
 

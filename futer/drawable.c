@@ -6,36 +6,48 @@
 #include "event.h"
 #include "xcb.h"
 
-void futer_drawable_init(void *p, FUTER_DRAWABLE_REFRESH_F,
-                         FUTER_DRAWABLE_RECALC_F,
-                         FUTER_DRAWABLE_REDRAW_F) {
-    futer_drawable_t *fdp;
+void futer_drawable_init(void *p, void (*refresh)(void *),
+                         void (*recalc)(void *),
+                         void (*redraw)(void *)) {
+    futer_drawable_t *drawablep;
 
-    _p_to_fdp;
+    _p_to_drawablep;
 
-    fdp->state             = futer_state_new();
+    drawablep->state             = futer_state_new();
 
-    fdp->_drawinfo         = futer_drawinfo_new(0);
+    drawablep->_drawinfo         = futer_drawinfo_new(0);
 
-    fdp->style             = futer_get_default_style();
-    fdp->state->draw       = FUTER_S_MUST_RECALC | FUTER_S_RESIZED;
-    fdp->state->visibility = FUTER_V_VISIBLE;
+    drawablep->style             = futer_get_default_style();
+    drawablep->state->draw       = FUTER_S_MUST_RECALC;
 
-    fdp->scale             = FUTER_BASE_SCALE;
+    drawablep->state->visibility = FUTER_V_VISIBLE;
+
+    drawablep->scale             = FUTER_BASE_SCALE;
 
     if (refresh != NULL)
-        fdp->refresh = refresh;
+        drawablep->refresh = refresh;
     if (recalc != NULL)
-        fdp->recalc = recalc;
+        drawablep->recalc = recalc;
     if (redraw != NULL)
-        fdp->redraw = redraw;
+        drawablep->redraw = redraw;
 
-    fdp->set_size      = futer_drawable_set_size;
-    fdp->set_position  = futer_drawable_set_position;
-    fdp->set_placement = futer_drawable_set_placement;
-    fdp->set_style     = futer_drawable_set_style;
-    if (fdp->traits & FUTER_TRAIT_WANT_HITBOX)
-        fdp->process_event = futer_drawable_process_event;
+    drawablep->set_size      = futer_drawable_set_size;
+    drawablep->set_position  = futer_drawable_set_position;
+    drawablep->set_placement = futer_drawable_set_placement;
+    drawablep->set_style     = futer_drawable_set_style;
+    if (drawablep->traits & FUTER_TRAIT_WANT_HITBOX)
+        drawablep->process_event = futer_drawable_process_event;
+}
+
+void futer_drawable_update(void *p) {
+    futer_drawable_t *drawablep;
+
+    _p_to_drawablep;
+
+    _wtf_drawable(
+        drawablep,
+        "default update function called, redirecting to refresh()\n");
+    drawablep->refresh(p);
 }
 
 void futer_drawable_refresh(void *p) {
@@ -53,6 +65,8 @@ void futer_drawable_refresh(void *p) {
 
     if (fdp->state->draw & FUTER_S_MUST_RECALC)
         fdp->recalc(p);
+    if (fdp->state->draw & FUTER_S_MUST_REDRAW)
+        fdp->redraw(p);
 }
 
 void futer_drawable_set_position(void *p, futer_position_t *positionp) {
@@ -186,6 +200,44 @@ xcb_drawable_t futer_drawable_create_scratchpad(void *p, uint16_t width,
 void futer_drawable_destroy_scratchpad(xcb_drawable_t scratchpad) {
     xcb_free_pixmap(futer->screen->xcb_conn, scratchpad);
 }
+
+void futer_drawable_allocate_buffers(void *p) {
+    futer_drawable_t *drawablep;
+
+    _p_to_drawablep;
+
+    if (drawablep->frontbuf)
+        futer_destroy_pixmap(drawablep->frontbuf);
+    if (drawablep->backbuf)
+        futer_destroy_pixmap(drawablep->backbuf);
+
+    drawablep->frontbuf =
+        futer_get_xcb_id(p, FUTER_XI_DRAWINFO_DRAWABLE);
+
+    xcb_create_pixmap(futer->screen->xcb_conn,
+                      futer->screen->root_depth, drawablep->frontbuf,
+                      futer->screen->xcb_screen->root,
+                      drawablep->size->width, drawablep->size->height);
+
+    futer_clear_xcb_drawable_by_size(
+        drawablep->size, drawablep->frontbuf,
+        futer_gimme_pen(FUTER_COLPURP_BG, drawablep)[1]);
+
+    if (drawablep->traits & FUTER_TRAIT_WANT_BACKBUF) {
+        drawablep->backbuf =
+            futer_get_xcb_id(p, FUTER_XI_DRAWINFO_DRAWABLE);
+
+        xcb_create_pixmap(
+            futer->screen->xcb_conn, futer->screen->root_depth,
+            drawablep->backbuf, futer->screen->xcb_screen->root,
+            drawablep->size->width, drawablep->size->height);
+
+        futer_clear_xcb_drawable_by_size(
+            drawablep->size, drawablep->backbuf,
+            futer_gimme_pen(FUTER_COLPURP_BG, drawablep)[1]);
+    }
+}
+
 
 void futer_drawable_setup_back_buffer(void *p) {
     futer_drawable_t *fdp;
@@ -342,10 +394,10 @@ void futer_drawable_draw_sub(void *p, void *s) {
     _p_to_surfacep;
     _s_to_subp;
 
-    /* TODO: implementation, probably in actual objects */
-    _wtf_drawable((futer_drawable_t *) surfacep,
-                  "called this method for no reason\n");
-    _wtf_drawable(subp, "and this one is not any better\n");
+    futer_surface_clear_sub_rect(surfacep, subp);
+    futer_surface_copy_sub(surfacep, subp);
+
+    /* TODO: pester surface about redrawing itself? */
 }
 
 void futer_drawable_back_to_front(void *p) {
@@ -364,6 +416,7 @@ void futer_drawable_back_to_front(void *p) {
                     futer->zero_position, fdp->size, 0, 0);
 }
 
+#if 0
 /**
  * causes the drawable to draw itself on its xcb_drawable
  */
@@ -394,12 +447,66 @@ void futer_drawable_draw(void *p) {
             fdp->size, fdp->xcb_drawable,
             futer_gimme_pen(FUTER_COLPURP_BG, fdp)[1]);
 
-    if (fdp->traits & FUTER_TRAIT_USES_BACKBUF)
+    if (fdp->traits & FUTER_TRAIT_WANT_BACKBUF)
         futer_drawable_back_to_front(fdp);
     else
         futer_draw_one_on_xcb_drawable(fdp, fdp->xcb_drawable,
                                        futer->zero_position);
     fdp->state->draw = FUTER_S_REDRAWN;
+}
+#endif
+
+void futer_drawable_draw(void *p) {
+    futer_drawable_t *drawablep;
+
+    _p_to_drawablep;
+
+    if (drawablep->state->visibility != FUTER_V_VISIBLE)
+        return;
+
+    if ((drawablep->state->draw & FUTER_S_RESIZED)
+        || !drawablep->frontbuf
+        || (!drawablep->backbuf
+            && (drawablep->traits & FUTER_TRAIT_WANT_BACKBUF))) {
+        futer_drawable_allocate_buffers(drawablep);
+        drawablep->state->draw &= ~FUTER_S_RESIZED;
+    }
+
+    /**
+     * recalc is only in drawable.
+     */
+    if (drawablep->state->draw & FUTER_S_MUST_RECALC)
+        drawablep->recalc(drawablep);
+
+    if (drawablep->_drawinfo->flags & FUTER_DRAWINFO_CLEAR)
+        futer_clear_xcb_drawable_by_size(
+            drawablep->size, drawablep->frontbuf,
+            futer_gimme_pen(FUTER_COLPURP_BG, drawablep)[1]);
+
+    /**
+     * here the drawable's draw function is called and it does whatever
+     * is necessary. first we check for a terrible footgun.
+     */
+    if (drawablep->redraw != futer_drawable_draw)
+        drawablep->redraw(drawablep);
+    drawablep->state->draw &= ~FUTER_S_MUST_REDRAW;
+
+    /**
+     * at this point there is no excuse for not having one.
+     */
+    if (drawablep->_drawinfo)
+        _wtf_drawable(drawablep, "can't draw, no drawinfo\n");
+
+    if (drawablep->traits & FUTER_TRAIT_WANT_BACKBUF)
+        futer_drawable_back_to_front(drawablep);
+    else
+        futer_draw_one_on_xcb_drawable(drawablep, drawablep->frontbuf,
+                                       futer->zero_position);
+
+    drawablep->state->draw |= FUTER_S_REDRAWN;
+
+    futer_drawable_draw_sub((futer_surface_t *) drawablep->surface,
+                            drawablep);
 }
 
 void futer_drawable_set_font(futer_drawable_t *fdp,
@@ -416,33 +523,37 @@ void futer_drawable_set_font(futer_drawable_t *fdp,
 
 /* calls event handlers such as click et al */
 void futer_drawable_process_event(void *p, futer_event *fep) {
-    futer_drawable_t *fdp;
-    char *strp, *strp2;
+    futer_drawable_t *drawablep;
 
-    _p_to_fdp;
+    _p_to_drawablep;
 
     switch (fep->type) {
     case FUTER_E_BUTTON_PRESS:
-        if (fdp->click)
-            fdp->click(fdp, fep);
+        if (drawablep->click)
+            drawablep->click(drawablep, fep);
+        break;
     case FUTER_E_BUTTON_RELEASE:
-        fdp->refresh(fdp);
+        if (drawablep->unclick)
+            drawablep->unclick(drawablep, fep);
         break;
     case FUTER_E_KEYUP:
-        if (fdp->keyup)
-            fdp->keyup(fdp, fep);
+        if (drawablep->keyup)
+            drawablep->keyup(drawablep, fep);
         break;
     case FUTER_E_KEYDOWN:
-        if (fdp->keydown)
-            fdp->keydown(fdp, fep);
+        if (drawablep->keydown)
+            drawablep->keydown(drawablep, fep);
         break;
     default:
 #ifdef FUTER_DEBUG_EVENTS
-        strp  = FUPRINT(fep);
-        strp2 = FUPRINT(fdp);
-        dprintf(D_EV "%s received %s\n", strp2, strp);
-        free(strp);
-        free(strp2);
+        {
+            char *eventstrp, *drawablestrp;
+            eventstrp    = FUPRINT(fep);
+            drawablestrp = FUPRINT(drawablep);
+            dprintf(D_EV "%s received %s\n", drawablestrp, eventstrp);
+            free(eventstrp);
+            free(drawablestrp);
+        }
 #endif
         break;
     }
@@ -477,7 +588,7 @@ void futer_drawable_add_frame(void *sp, void *p) {
 
     plp      = futer_polyline_new(3);
 
-    plp->pen = &_DEFAULT_OOH_GC;
+    plp->pen = &futer_gimme_pen(FUTER_COLPURP_TOPLEFT, fdp)[0];
 
     /* lower left -> upper left -> upper right */
     futer_polyline_add_point(plp, corr_x, corr_y + corr_h);
@@ -488,7 +599,7 @@ void futer_drawable_add_frame(void *sp, void *p) {
 
     plp      = futer_polyline_new(3);
 
-    plp->pen = &_DEFAULT_WOW_GC;
+    plp->pen = &futer_gimme_pen(FUTER_COLPURP_BOTTOMRIGHT, fdp)[0];
 
     futer_polyline_add_point(plp, corr_x + corr_w, corr_y);
     futer_polyline_add_point(plp, corr_x + corr_w, corr_y + corr_h);

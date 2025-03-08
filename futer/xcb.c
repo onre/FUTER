@@ -113,6 +113,42 @@ static futer_palette_t *futer_palette_init(void) {
     return palettep;
 }
 
+futer_palette_entry_t *
+futer_palette_check_gcs(futer_palette_entry_t *entryp) {
+    uint32_t mask;
+    uint32_t values[2];
+
+    if (!entryp)
+        return NULL;
+
+    mask = XCB_GC_FOREGROUND | XCB_GC_LINE_WIDTH;
+
+    if (!entryp->gc[0]) {
+        for (int i = 0; i < FUTER_LINE_WEIGHTS; i++) {
+            entryp->gc[i] = futer_get_xcb_id(entryp, FUTER_XI_PEN_GC);
+
+            values[0]     = entryp->rgb;
+            values[1]     = i;
+
+            xcb_create_gc(futer->screen->xcb_conn, entryp->gc[i],
+                          futer->screen->xcb_screen->root, mask,
+                          values);
+        }
+    }
+
+    return entryp;
+}
+
+futer_palette_entry_t *
+futer_palette_get_entry_by_index(const futer_palette_t *palette,
+                                 uint16_t paletteindex) {
+    if (paletteindex >= FUTER_PALETTE_COLOURS)
+        return NULL;
+    else
+        return futer_palette_check_gcs(
+            (futer_palette_entry_t *) &palette->entries[paletteindex]);
+}
+
 void futer_palette_gc_init(futer_palette_t *palette,
                            futer_window *fwp) {
     uint32_t mask;

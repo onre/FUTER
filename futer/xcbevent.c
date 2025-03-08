@@ -214,7 +214,7 @@ void futer_handle_pending_xcb_events(void) {
             else
                 fep->target =
                     futer_get_window_by_xcb_id(keypress->event);
-            fwp->process_event(fwp, fep);
+            /* fwp->process_event(fwp, fep);*/
             break;
         case XCB_KEY_RELEASE:
             keyrelease = (xcb_key_release_event_t *) e;
@@ -226,7 +226,7 @@ void futer_handle_pending_xcb_events(void) {
             else
                 fep->target =
                     futer_get_window_by_xcb_id(keyrelease->event);
-            fwp->process_event(fwp, fep);
+            /*fwp->process_event(fwp, fep); */
             break;
         default:
             break;

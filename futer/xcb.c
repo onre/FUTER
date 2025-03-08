@@ -236,9 +236,9 @@ void futer_xcb_init(void) {
 
     futer->screen->palette  = futer_palette_init();
 
-    dprintf(D_MISC "screen %d: %d x %d pixels, %d bpp\n",
-            futer->screen->xcb_screen->root, futer->screen->width,
-            futer->screen->height, futer->screen->root_depth);
+    debugprintf(D_MISC "screen %d: %d x %d pixels, %d bpp\n",
+                futer->screen->xcb_screen->root, futer->screen->width,
+                futer->screen->height, futer->screen->root_depth);
 
     futer_copyarea_gc_init();
 }
@@ -262,14 +262,15 @@ void futer_send_event_to_window_by_xcb_id(xcb_window_t xcb_id,
     fwp = futer_get_window_by_xcb_id(xcb_id);
 
     if (!fwp) {
-        dprintf(D_X "unknown window %d\n", xcb_id);
+        debugprintf(D_X "unknown window %d\n", xcb_id);
         return;
     }
 
     if (drawstate) {
         if (fwp->state->draw & drawstate) {
-            dprintf(D_DRAW
-                    "not sending an event for already-pending state\n");
+            debugprintf(
+                D_DRAW
+                "not sending an event for already-pending state\n");
             return;
         }
         fwp->state->draw |= drawstate;
@@ -296,13 +297,13 @@ futer_get_pixel_from_xcb_drawable(xcb_drawable_t xcb_drawable,
                               y, 1, 1, FUTER_XCB_PLANE_MASK_ALL,
                               XCB_IMAGE_FORMAT_Z_PIXMAP);
 
-    if (!xcb_image)
-        return NULL;
+    if (!xcb_image) {
+        pixelp->error = 1;
+    } else {
+        pixelp->source = source;
+        pixelp->value  = xcb_image_get_pixel(xcb_image, 0, 0);
 
-    pixelp->source = source;
-    pixelp->value  = xcb_image_get_pixel(xcb_image, 0, 0);
-
-    xcb_image_destroy(xcb_image);
-
+        xcb_image_destroy(xcb_image);
+    }
     return pixelp;
 }

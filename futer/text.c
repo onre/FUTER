@@ -179,7 +179,7 @@ void futer_text_recalc(void *p) {
         ftp->_drawinfo->xcb_drawable =
             futer_create_pixmap(pixmapw, pixmaph);
     } else {
-        dprintf(D_PLZ "%s: recycling xcb_drawable\n", FUPR(ftp));
+        debugprintf(D_PLZ "%s: recycling xcb_drawable\n", FUPR(ftp));
         futer_clear_xcb_drawable((futer_drawable_t *) ftp,
                                  ftp->_drawinfo->xcb_drawable);
     }

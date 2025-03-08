@@ -111,7 +111,7 @@ void futer_button_recalc(void *p) {
         while ((extents->down - extents->up)
                > fbp->size->height - _ftems(0, 4, fbp->style)) {
             fbp->scale = fbp->scale - 8;
-            dprintf(D_HMM "scale... %d\n", fbp->scale);
+            debugprintf(D_HMM "scale... %d\n", fbp->scale);
 
             free(extents);
 
@@ -121,7 +121,7 @@ void futer_button_recalc(void *p) {
 
 #ifdef FUTER_DEBUG_EXTENTS
         extstr = FUPRINT(extents);
-        dprintf(D_WTF "... %s\n", extstr);
+        debugprintf(D_WTF "... %s\n", extstr);
         free(extstr);
 #endif
 

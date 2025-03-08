@@ -109,19 +109,19 @@ void futer_uint8_lut_print(futer_uint8_lut_state *state) {
     if (!state)
         return;
 
-    dprintf(D_HMM "uint8 lut, factor %u (0x%02x)" D_ENDHMM,
-            state->factor, state->factor);
+    debugprintf(D_HMM "uint8 lut, factor %u (0x%02x)" D_ENDHMM,
+                state->factor, state->factor);
     n = 0;
-    dprintf(D_HMM);
+    debugprintf(D_HMM);
     for (uint8_t i = 0; i < 0xFF; i++) {
-        dprintf("%3u: %3hhu  ", i, state->values[i]);
+        debugprintf("%3u: %3hhu  ", i, state->values[i]);
         if (n == 3) {
-            dprintf(D_ENDHMM D_HMM);
+            debugprintf(D_ENDHMM D_HMM);
             n = 0;
         } else
             n++;
     }
-    dprintf("\n");
+    debugprintf("\n");
 }
 
 futer_int16_lut_state *futer_int16_lut_init(uint8_t factor) {

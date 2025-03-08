@@ -7,12 +7,12 @@
 
 static struct sigaction futer_interval_saalrm;
 static struct itimerval futer_interval_it;
-static enum futer_interval_state {
-    FUTER_INTERVAL_UNINITIALIZED,
-    FUTER_INTERVAL_INITIALIZED,
-    FUTER_INTERVAL_RUNNING,
-    FUTER_INTERVAL_PAUSED,
-} futer_interval_state;
+
+static enum futer_interval_state_t futer_interval_state;
+
+static void futer_interval_off(void);
+static void futer_interval_on(void);
+static void futer_interval_state_apply(void);
 
 void *futer_interval_thread_run(void *arg) {
     futer_thread_t *me;
@@ -25,6 +25,10 @@ void *futer_interval_thread_run(void *arg) {
 
     sigaddset(&me->sigset, SIGALRM);
 
+    me->state = FUTER_THREAD_STATE_STARTED;
+
+    pthread_cond_signal(&futer->condvar.thread_started);
+
     while (1) {
         err = sigwait(&me->sigset, &sig);
 
@@ -34,7 +38,7 @@ void *futer_interval_thread_run(void *arg) {
         }
 
         if (sig != SIGALRM) {
-            dprintf(D_GANGSTA "it's not a real alarm\n");
+            debugprintf(D_GANGSTA "it's not a real alarm\n");
             continue;
         }
 
@@ -49,27 +53,27 @@ void *futer_interval_thread_run(void *arg) {
 #ifdef FUTER_DEBUG_MADNESS
         if (futer->stats.ticks && !(futer->stats.ticks % 100)) {
             if (!(futer->stats.ticks % 1000))
-                dprintf(D_MEGADOPE "%ld iv's handled so far...\n",
-                        futer->stats.ticks);
+                debugprintf(D_MEGADOPE "%ld iv's handled so far...\n",
+                            futer->stats.ticks);
             else
-                dprintf(D_DOPE "%ld iv's handled so far...\n",
-                        futer->stats.ticks);
+                debugprintf(D_DOPE "%ld iv's handled so far...\n",
+                            futer->stats.ticks);
         } else {
             switch (futer->stats.ticks % 50) {
             case 0:
-                dprintf(D_PAD D_WOW "\r");
+                debugprintf(D_PAD D_WOW "\r");
                 break;
             case 10:
-                dprintf(D_PAD D_YAY "\r");
+                debugprintf(D_PAD D_YAY "\r");
                 break;
             case 20:
-                dprintf(D_PAD D_WHEE "\r");
+                debugprintf(D_PAD D_WHEE "\r");
                 break;
             case 30:
-                dprintf(D_PAD D_MEH "\r");
+                debugprintf(D_PAD D_MEH "\r");
                 break;
             case 40:
-                dprintf(D_PAD D_HOORAY "\r");
+                debugprintf(D_PAD D_HOORAY "\r");
                 break;
             default:
                 break;
@@ -83,14 +87,14 @@ void futer_interval_init(void) {
     memset(&futer_interval_saalrm, 0, sizeof futer_interval_saalrm);
     memset(&futer_interval_it, 0, sizeof futer_interval_it);
 
-    futer_thread_create(FUTER_THREAD_INTERVAL, futer,
+    futer_thread_create(FUTER_THREAD_1NTERVAL, futer,
                         futer_interval_thread_run,
-                        "bindage enthusiast");
+                        "bindage_enthusiast_88");
 
     futer_interval_state = FUTER_INTERVAL_INITIALIZED;
 }
 
-void futer_interval_off(void) {
+static void futer_interval_off(void) {
     if (futer_interval_state < FUTER_INTERVAL_INITIALIZED)
         return;
 
@@ -105,7 +109,7 @@ void futer_interval_off(void) {
     setitimer(ITIMER_REAL, &futer_interval_it, 0);
 }
 
-void futer_interval_on(void) {
+static void futer_interval_on(void) {
     if (futer_interval_state < FUTER_INTERVAL_INITIALIZED)
         return;
 
@@ -117,4 +121,36 @@ void futer_interval_on(void) {
 
     setitimer(ITIMER_REAL, &futer_interval_it, 0);
     futer_interval_state = FUTER_INTERVAL_RUNNING;
+}
+
+futer_interval_state_t
+futer_interval_state_set(futer_interval_state_t state) {
+    futer_interval_state_t prevstate;
+
+    pthread_mutex_lock(&futer->mutex.interval_state);
+
+    prevstate            = futer_interval_state;
+
+    futer_interval_state = state;
+    futer_interval_state_apply();
+
+    pthread_mutex_unlock(&futer->mutex.interval_state);
+
+    return prevstate;
+}
+
+void futer_interval_state_reset(futer_interval_state_t state) {
+    pthread_mutex_lock(&futer->mutex.interval_state);
+
+    futer_interval_state = state;
+    futer_interval_state_apply();
+
+    pthread_mutex_unlock(&futer->mutex.interval_state);
+}
+
+static void futer_interval_state_apply(void) {
+    if (futer_interval_state == FUTER_INTERVAL_RUNNING)
+        futer_interval_on();
+    else if (futer_interval_state == FUTER_INTERVAL_PAUSED)
+        futer_interval_off();
 }

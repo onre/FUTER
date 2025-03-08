@@ -15,6 +15,19 @@ void futer_init(char *progname) {
 
     futer->started = time(NULL);
 
+    pthread_mutex_init(&futer->mutex.event_q, NULL);
+    pthread_mutex_init(&futer->mutex.futid_create, NULL);
+    pthread_mutex_init(&futer->mutex.thread_mgmt, NULL);
+    pthread_mutex_init(&futer->mutex.thread_start, NULL);
+    pthread_mutex_init(&futer->mutex.interval_state, NULL);
+    pthread_mutex_init(&futer->mutex.stats, NULL);
+    pthread_mutex_init(&futer->mutex.lcp, NULL);
+    pthread_mutex_init(&futer->mutex.events_pending, NULL);
+
+    pthread_cond_init(&futer->condvar.thread_started, NULL);
+    pthread_cond_init(&futer->condvar.events_pending, NULL);
+    pthread_cond_init(&futer->condvar.lcp_changed, NULL);
+
     FUTER_SET_LCP(FUTER_GS_INITIALIZING);
 
     futer->next_free_futid = 1;

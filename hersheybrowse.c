@@ -277,7 +277,7 @@ void DONOTrender_glyphs() {
 void map_cb(futer_window *fwp) {
     basegi = 0;
 
-    dprintf(D_YAY "in map callback\n");
+    debugprintf(D_YAY "in map callback\n");
 
     futer_drawable_asprintf(
         fwp, 30, 30, FUTER_BASE_SCALE,

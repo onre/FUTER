@@ -78,7 +78,7 @@ static futer_font_hershey_glyph_t *hershey_process_line(char *line,
     uint8_t *seglenp, nverts;
 
     if (len < 10) {
-        dprintf(D_FONT "ignoring line with less than 10 chars\n");
+        debugprintf(D_FONT "ignoring line with less than 10 chars\n");
         return NULL;
     }
 
@@ -255,7 +255,7 @@ futer_font_hershey_glyph_get_by_glyph_index(uint16_t index) {
         else if (index < occidental->glyphs[mid]->index)
             hi = mid;
         else {
-            dprintf(D_WTF "hershey glyph %d not found\n", index);
+            debugprintf(D_WTF "hershey glyph %d not found\n", index);
             return NULL;
         }
     }
@@ -493,7 +493,7 @@ static void hershey_create_classes(futer_fontdata_hershey_t *font) {
                         else
                             fonts[n]->em =
                                 fonts[n]->uc->glyphs[12]->extent_width;
-
+#if 0
                         dprintf(D_FONT "font: %2d %-30s %2d px em  ", n,
                                 fonts[n]->name, fonts[n]->em);
 
@@ -504,6 +504,7 @@ static void hershey_create_classes(futer_fontdata_hershey_t *font) {
                         if (fonts[n]->numerals)
                             dprintf("123 ");
                         dprintf("\n");
+#endif
                         n++;
                     } else {
                         free(fontp);
@@ -557,8 +558,8 @@ static futer_fontdata_hershey_t *hershey_load_file(char *path) {
         font->nglyphs++;
     }
 
-    dprintf(D_FONT "%s: %d glyphs\n", basename(path),
-            (int) (glyfp - font->glyphs));
+    debugprintf(D_FONT "%s: %d glyphs\n", basename(path),
+                (int) (glyfp - font->glyphs));
 
     /* add a couple of special cases.
      */

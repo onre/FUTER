@@ -170,15 +170,16 @@ futer_primitives *futer_render_text(futer_string *text,
 
     for (int i = 0; i < text->len - 1; i++) {
         if (!glyfpp[i]) {
-            dprintf(D_WTF "null glyph for %c (0x%02x)!\n",
-                    text->bytes[i], text->bytes[i]);
+            debugprintf(D_WTF "null glyph for %c (0x%02x)!\n",
+                        text->bytes[i], text->bytes[i]);
         } else if (glyfpp[i] == futer_font_hershey_unmapped) {
             if (isprint(text->bytes[i]))
-                dprintf(D_PLZ "unmapped character %c (%d)\n",
-                        text->bytes[i], text->bytes[i]);
+                debugprintf(D_PLZ "unmapped character %c (%d)\n",
+                            text->bytes[i], text->bytes[i]);
             else
-                dprintf(D_PLZ "unmapped non-printable character (%d)\n",
-                        text->bytes[i]);
+                debugprintf(D_PLZ
+                            "unmapped non-printable character (%d)\n",
+                            text->bytes[i]);
         } else if (glyfpp[i] == futer_font_hershey_newline) {
             yoff += font->lineheight;
             xoff = 0;

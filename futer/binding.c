@@ -92,7 +92,7 @@ void futer_binding_add(void *p, void *watch, uint8_t width,
     futer->bindings->nbindings++;
 
 #ifdef FUTER_DEBUG_BINDINGS
-    dprintf(D_WTF "registered a binding\n");
+    debugprintf(D_WTF "registered a binding\n");
 #endif
 }
 

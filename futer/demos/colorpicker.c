@@ -22,12 +22,12 @@ int main(int argc, char **argv) {
 
     calloc_and_check(buf, 1, sizeof(char *));
 
-    futer_init("the neverending test cycle");
+    futer_init("colorpicker");
 
     mainwin = futer_window_create(
         /* futer_size_new(X_SQUARES * 144 + 32, Y_SQUARES * 160 + 128), */
         futer_size_new(400, 400), futer_position_new(0, 0));
-#if 0
+
     quit_button = futer_button_create(NULL);
 
     futer_button_set_label(quit_button, futer_string_new("Quit"));
@@ -62,7 +62,7 @@ int main(int argc, char **argv) {
 
     /* ok_button->click = ok; */
 
-#endif
+#if 0
     sizep     = futer_size_new(PCOLS * PXSTEP, (PROWS + 3) * PYSTEP);
     positionp = futer_position_new(0, 0);
     placementp =
@@ -74,6 +74,7 @@ int main(int argc, char **argv) {
     colorpicker->set_position(colorpicker, positionp);
     colorpicker->set_placement(colorpicker, placementp);
     futer_window_add_child(mainwin, colorpicker);
+#endif
 
     futer_window_set_title(mainwin, futer_string_new("Color picker"));
 

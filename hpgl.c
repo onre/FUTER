@@ -5,8 +5,8 @@
 
 #ifndef DEBUG
 #ifdef dprintf
-#undef dprintf
-#define dprintf(...)
+#undef debugprintf
+#define debugprintf(...)
 #endif
 #endif
 
@@ -285,12 +285,12 @@ void not_implemented(command *cmd) {
 }
 
 void cmd_initialize(command *cmd) {
-    dprintf("%s:\tinitialized\n", cmd->mnemonic);
+    debugprintf("%s:\tinitialized\n", cmd->mnemonic);
     return;
 }
 
 void cmd_defaults(command *cmd) {
-    dprintf("%s:\tdefaults loaded\n", cmd->mnemonic);
+    debugprintf("%s:\tdefaults loaded\n", cmd->mnemonic);
     return;
 }
 
@@ -299,7 +299,7 @@ void cmd_pen_down(command *cmd) {
     path *tpath;
     int cnt = 0;
 
-    dprintf("%s:\t", cmd->mnemonic);
+    debugprintf("%s:\t", cmd->mnemonic);
 
     tpath              = malloc(sizeof(path));
     tpath->npoints     = 1;
@@ -309,7 +309,7 @@ void cmd_pen_down(command *cmd) {
     tpath->points[0].y = curp.y;
 
     while (read_point(&cmd->p) == STATE_FOUND) {
-        dprintf("(%d, %d) ", cmd->p.x, cmd->p.y);
+        debugprintf("(%d, %d) ", cmd->p.x, cmd->p.y);
         cnt++;
 
         tpath->points[tpath->npoints].x = cmd->p.x;
@@ -334,7 +334,7 @@ void cmd_pen_down(command *cmd) {
             pd2.y = cmd->p.y;
 
         if (cnt % 6 == 0)
-            dprintf("\n\t");
+            debugprintf("\n\t");
     }
 
     paths[npaths] = tpath;
@@ -343,22 +343,22 @@ void cmd_pen_down(command *cmd) {
     curp.x = cmd->p.x;
     curp.y = cmd->p.y;
 
-    dprintf("\n\tadded path %d\n", npaths);
+    debugprintf("\n\tadded path %d\n", npaths);
 }
 
 void cmd_pen_up(command *cmd) {
     char *prevp;
     int cnt = 0;
-    dprintf("%s:\t", cmd->mnemonic);
+    debugprintf("%s:\t", cmd->mnemonic);
     while (read_point(&cmd->p) == STATE_FOUND) {
-        dprintf("(%d, %d) ", cmd->p.x, cmd->p.y);
+        debugprintf("(%d, %d) ", cmd->p.x, cmd->p.y);
         cnt++;
         if (cnt && !(cnt % 6))
-            dprintf("\n\t");
+            debugprintf("\n\t");
     }
     curp.x = cmd->p.x;
     curp.y = cmd->p.y;
-    dprintf("\n");
+    debugprintf("\n");
 }
 
 void cmd_label(command *cmd) {
@@ -377,7 +377,7 @@ void cmd_label(command *cmd) {
     memcpy(p, hpglp, len);
     *(p + len) = 0;
 
-    dprintf("%s:\t\"%s\"\n", cmd->mnemonic, p);
+    debugprintf("%s:\t\"%s\"\n", cmd->mnemonic, p);
 
     tlabel->p.x  = curp.x;
     tlabel->p.y  = curp.y;
@@ -471,14 +471,14 @@ void cmd_rotate(command *cmd) {
 void cmd_select_pen(command *cmd) {
     int16_t t;
 
-    dprintf("%s:\t", cmd->mnemonic);
+    debugprintf("%s:\t", cmd->mnemonic);
 
     if (read_int(&t) == STATE_FOUND) {
-        dprintf("pen: %d\t", t);
+        debugprintf("pen: %d\t", t);
         current_pen = &pens[t % 8];
     } else {
-        dprintf("pen: corrupted!\t");
+        debugprintf("pen: corrupted!\t");
     }
-    dprintf("selected: %d (%s)\n", (int) (current_pen - pens),
-            current_pen->name);
+    debugprintf("selected: %d (%s)\n", (int) (current_pen - pens),
+                current_pen->name);
 }

@@ -20,7 +20,7 @@ hershey_glyph *hershey_process_line(char *line, int len) {
     char *tptr, *lptr;
 
     if (len < 10) {
-        dprintf(
+        debugprintf(
             "hershey_process_line(): ignoring line with less than 10 chars\n");
         return NULL;
     }
@@ -179,8 +179,8 @@ hershey_font *hershey_load_file(char *path) {
         font->nglyphs++;
     }
 
-    dprintf("hershey_load_file(): %s: %d glyphs loaded\n", path,
-            (int) (glyfp - font->glyphs));
+    debugprintf("hershey_load_file(): %s: %d glyphs loaded\n", path,
+                (int) (glyfp - font->glyphs));
 
     *glyfp = NULL;
 
@@ -236,8 +236,8 @@ path **hershey_render(char *text, int height) {
                       : occidental->glyphs[*hinap];
         glyfpp++;
 
-        dprintf(" 0x%04x (%c) == HINAP 0x%04x\n", *ltextp, *ltextp,
-                *hinap);
+        debugprintf(" 0x%04x (%c) == HINAP 0x%04x\n", *ltextp, *ltextp,
+                    *hinap);
 
         ltextp++;
         hinap++;

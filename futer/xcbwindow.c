@@ -41,7 +41,7 @@ futer_window *futer_window_xcb_create(futer_window *fwp) {
 
     fwp->wstate |= FUTER_W_XCB_CREATED;
 
-    futer_flush();
+    futer_flush(); /* in create_window() */
 
     return fwp;
 }

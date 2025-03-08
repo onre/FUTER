@@ -272,7 +272,7 @@ int send_cmd(int cmdi) {
 
     ret = 0;
 
-    dprintf("RS-232: send: %s\n", cmds[cmdi]);
+    debugprintf("RS-232: send: %s\n", cmds[cmdi]);
 
     write(serfd, cmds[cmdi], strlen(cmds[cmdi]));
     c = CPL_END;
@@ -283,23 +283,23 @@ int send_cmd(int cmdi) {
     if (ser_getc() != CPL_END)
         wprintf("ack not followed by CPL_END\n");
 
-    dprintf("RS-232: recv: ");
+    debugprintf("RS-232: recv: ");
 
     switch (ack) {
     case CPL_ACK_OK:
-        dprintf("OK\n");
+        debugprintf("OK\n");
         return 0;
     case CPL_ACK_SYNTAX_ERROR:
-        dprintf("syntax error\n");
+        debugprintf("syntax error\n");
         return 1;
     case CPL_ACK_EXEC_ERROR:
-        dprintf("execution error\n");
+        debugprintf("execution error\n");
         return 2;
     case CPL_ACK_COMM_ERROR:
-        dprintf("comm error\n");
+        debugprintf("comm error\n");
         return 3;
     default:
-        dprintf("unknown ack %d\n", ack);
+        debugprintf("unknown ack %d\n", ack);
         return 4;
     }
 }

@@ -58,7 +58,7 @@ void futer_drawable_refresh(void *p) {
     if (fdp->state->error) {
         char *estr;
         estr = FUPRINT(fdp);
-        dprintf(D_WTF "%s in error state", estr);
+        debugprintf(D_WTF "%s in error state", estr);
         free(estr);
         return;
     }
@@ -214,8 +214,8 @@ void futer_drawable_allocate_buffers(void *p) {
     drawablep->frontbuf =
         futer_get_xcb_id(p, FUTER_XI_DRAWINFO_DRAWABLE);
 
-    xcb_create_pixmap(futer->screen->xcb_conn,
-                      futer->screen->root_depth, drawablep->frontbuf,
+    xcb_create_pixmap(futer->screen->xcb_conn, XCB_COPY_FROM_PARENT,
+                      drawablep->frontbuf,
                       futer->screen->xcb_screen->root,
                       drawablep->size->width, drawablep->size->height);
 
@@ -228,7 +228,7 @@ void futer_drawable_allocate_buffers(void *p) {
             futer_get_xcb_id(p, FUTER_XI_DRAWINFO_DRAWABLE);
 
         xcb_create_pixmap(
-            futer->screen->xcb_conn, futer->screen->root_depth,
+            futer->screen->xcb_conn, XCB_COPY_FROM_PARENT,
             drawablep->backbuf, futer->screen->xcb_screen->root,
             drawablep->size->width, drawablep->size->height);
 
@@ -270,8 +270,8 @@ void futer_drawable_setup_back_buffer(void *p) {
 
 #ifdef FUTER_DEBUG_BACK_BUFFER_ALLOC
         t = FUPRINT(fdp);
-        dprintf(D_WTF "%s: _drawinfo buf %dx%d\n", t, fdp->size->width,
-                fdp->size->height);
+        debugprintf(D_WTF "%s: _drawinfo buf %dx%d\n", t,
+                    fdp->size->width, fdp->size->height);
         free(t);
 #endif
     }
@@ -283,8 +283,8 @@ void futer_drawable_setup_back_buffer(void *p) {
 
 #ifdef FUTER_DEBUG_BACK_BUFFER_ALLOC
     t = FUPRINT(fdp);
-    dprintf(D_WTF "%s:      main buf %dx%d\n", t, fdp->size->width,
-            fdp->size->height);
+    debugprintf(D_WTF "%s:      main buf %dx%d\n", t, fdp->size->width,
+                fdp->size->height);
     free(t);
 #endif
     xcb_create_pixmap(futer->screen->xcb_conn,
@@ -407,8 +407,9 @@ void futer_drawable_back_to_front(void *p) {
 
     if (!fdp->frontbuf || !fdp->backbuf) {
         char *fdpstr = FUPR(fdp);
-        dprintf(D_WTF "%s called back_to_front but is missing either\n",
-                fdpstr);
+        debugprintf(D_WTF
+                    "%s called back_to_front but is missing either\n",
+                    fdpstr);
         free(fdpstr);
     }
 
@@ -494,7 +495,7 @@ void futer_drawable_draw(void *p) {
     /**
      * at this point there is no excuse for not having one.
      */
-    if (drawablep->_drawinfo)
+    if (!drawablep->_drawinfo)
         _wtf_drawable(drawablep, "can't draw, no drawinfo\n");
 
     if (drawablep->traits & FUTER_TRAIT_WANT_BACKBUF)
@@ -550,7 +551,8 @@ void futer_drawable_process_event(void *p, futer_event *fep) {
             char *eventstrp, *drawablestrp;
             eventstrp    = FUPRINT(fep);
             drawablestrp = FUPRINT(drawablep);
-            dprintf(D_EV "%s received %s\n", drawablestrp, eventstrp);
+            debugprintf(D_EV "%s received %s\n", drawablestrp,
+                        eventstrp);
             free(eventstrp);
             free(drawablestrp);
         }
@@ -573,7 +575,7 @@ void futer_drawable_add_frame(void *sp, void *p) {
     surfacep = (futer_drawable_t *) sp;
 
 #ifdef FUTER_DEBUG_DRAWING
-    dprintf(
+    debugprintf(
         D_HMM
         "drawing frame; drawable margin %d px, surface padding %d px\n",
         EM16IFY(fdp->style, margin), EM16IFY(surfacep->style, padding));

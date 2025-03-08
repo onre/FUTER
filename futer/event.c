@@ -22,56 +22,63 @@
  */
 
 void futer_event_thread_init(void) {
-    futer_thread_create(FUTER_THREAD_FUEVENT, futer,
-                        futer_event_thread_run,
-                        "i'm a robot, beep, boop -[8)][==]");
+    futer_thread_create(
+        FUTER_THREAD_EVEN7RUNNER, futer, futer_event_thread_run,
+        "even7runner: i'm a robot, beep, boop -[8)][==]");
 }
 
+#if 0
 void futer_event_wakeup(void) {
     if (futer->even7runner
         && pthread_self() != futer->even7runner->thread_id)
         pthread_sigqueue(futer->even7runner->thread_id, SIGUSR1,
                          (union sigval) 0);
 }
+#endif
 
 void *futer_event_thread_run(void *arg) {
+    futer_lifecycle_phase_enum lcp;
     futer_thread_t *me;
-    int sig;
 
     me = (futer_thread_t *) arg;
 
     futer_thread_runner_init(me);
 
-    sigaddset(&me->sigset, SIGUSR1);
+    me->state = FUTER_THREAD_STATE_STARTED;
 
-    pthread_mutex_lock(&futer->mutex.eventq);
+    pthread_cond_signal(&futer->condvar.thread_started);
+
+    /* this starting arrangement will handily block all the event
+     * traffic generating activity in the program until we have an
+     * actual XCB connection.
+     */
+    pthread_mutex_lock(&futer->mutex.event_q);
     futer->event_system_state = FUTER_EVSYS_INITIALIZED;
-    pthread_mutex_unlock(&futer->mutex.eventq);
 
-    do {
-        futer_lifecycle_phase_enum lcp;
+    FUTER_GET_LCP(lcp);
 
+    while (lcp < FUTER_GS_XCB_CONNECTED) {
+        pthread_cond_wait(&futer->condvar.lcp_changed,
+                          &futer->mutex.event_q);
         FUTER_GET_LCP(lcp);
-
-        if (lcp >= FUTER_GS_XCB_CONNECTED)
-            break;
-
-        usleep((1000 / FUTER_HZ) * 1000);
-    } while (1);
+    }
+    pthread_mutex_unlock(&futer->mutex.event_q);
 
     while (1) {
-        if (sigwait(&me->sigset, &sig))
-            NOPE("sigwait fail?");
+        pthread_mutex_lock(&futer->mutex.events_pending);
+        while (futer->event_q_r == futer->event_q_w)
+            pthread_cond_wait(&futer->condvar.events_pending,
+                              &futer->mutex.events_pending);
+        pthread_mutex_unlock(&futer->mutex.events_pending);
 
         INCSTAT(eventrunnerwakeups);
 
-        futer_event_thread_iterate();
+        futer_event_process();
+        INCSTAT(events);
     }
 
     __builtin_unreachable();
 }
-
-int futer_event_thread_iterate(void) { return futer_event_process(); }
 
 void futer_event_destroy(futer_event *fep) {
     if (fep->position)
@@ -81,28 +88,36 @@ void futer_event_destroy(futer_event *fep) {
     free(fep);
 }
 
-futer_event *futer_event_copy(futer_event *srcfep) {
-    futer_event *fep;
+/**
+ * make a copy of an event and its dependents.
+ * @param futer_event *srceventp the event to copy
+ * @return futer_event* the newly created copy
+ *
+ * the function creates a copy of the position object, if found. also
+ * datalen bytes of data are copied to then ew event.
+ */
+futer_event *futer_event_copy(futer_event *srceventp) {
+    futer_event *eventp;
 
-    calloc_and_check(fep, 1, sizeof(futer_event));
-    OF_FUTYPE(fep, FUTYPE_EVENT);
+    calloc_and_check(eventp, 1, sizeof(futer_event));
+    OF_FUTYPE(eventp, FUTYPE_EVENT);
 
-    fep->type   = srcfep->type;
-    fep->target = srcfep->target;
-    fep->code   = srcfep->code;
-    fep->when   = millis();
+    eventp->type   = srceventp->type;
+    eventp->target = srceventp->target;
+    eventp->code   = srceventp->code;
+    eventp->when   = millis();
 
-    if (srcfep->position)
-        fep->position = futer_position_copy(srcfep->position);
+    if (srceventp->position)
+        eventp->position = futer_position_copy(srceventp->position);
 
-    if (srcfep->datalen) {
-        fep->datalen = srcfep->datalen;
+    if (srceventp->datalen) {
+        eventp->datalen = srceventp->datalen;
 
-        calloc_and_check(fep->data, 1, fep->datalen);
-        memcpy(fep->data, srcfep->data, fep->datalen);
+        calloc_and_check(eventp->data, 1, eventp->datalen);
+        memcpy(eventp->data, srceventp->data, eventp->datalen);
     }
 
-    return fep;
+    return eventp;
 }
 
 futer_event *futer_event_new(futer_event_type type) {
@@ -138,16 +153,29 @@ void futer_event_init(size_t qlen) {
     futer_event_thread_init();
 }
 
+/**
+ * start the internal event processing.
+ * TODO: mutex
+ */
 void futer_events_start(void) {
     if (futer->event_system_state == FUTER_EVSYS_INITIALIZED)
         futer->event_system_state = FUTER_EVSYS_READY;
 }
 
+/**
+ * stop the internal event processing.
+ * TODO: mutex
+ */
 void futer_events_stop(void) {
     if (futer->event_system_state >= FUTER_EVSYS_READY)
         futer->event_system_state = FUTER_EVSYS_INITIALIZED;
 }
 
+/**
+ * add an event to the queue.
+ * @param futer_event *e the event object
+ * @param void *origin the entity responsible for initiating the event
+ */
 void futer_event_add(futer_event *e, void *origin) {
     FUCHECK(e, FUTYPE_EVENT);
 
@@ -161,7 +189,7 @@ void futer_event_add(futer_event *e, void *origin) {
         return;
     }
 
-    pthread_mutex_lock(&futer->mutex.eventq);
+    pthread_mutex_lock(&futer->mutex.event_q);
 
     e->origin         = origin;
 
@@ -182,10 +210,16 @@ void futer_event_add(futer_event *e, void *origin) {
             futer->event_q_w++;
         }
     }
-    pthread_mutex_unlock(&futer->mutex.eventq);
-    futer_event_wakeup();
+
+    pthread_cond_signal(&futer->condvar.events_pending);
+
+    pthread_mutex_unlock(&futer->mutex.event_q);
 }
 
+/**
+ * get an event from the ring buffer.
+ * @return futer_event_t the event
+ */
 futer_event *futer_event_get(void) {
     futer_event *ret;
 
@@ -196,7 +230,7 @@ futer_event *futer_event_get(void) {
     if (futer->event_q_r == futer->event_q_w)
         return NULL;
 
-    pthread_mutex_lock(&futer->mutex.eventq);
+    pthread_mutex_lock(&futer->mutex.event_q);
     ret = *futer->event_q_r;
 
     if (futer->event_q_r == futer->event_q_tail)
@@ -206,11 +240,15 @@ futer_event *futer_event_get(void) {
 
     if (futer->event_system_state == FUTER_EVSYS_FULL)
         futer->event_system_state = FUTER_EVSYS_READY;
-    pthread_mutex_unlock(&futer->mutex.eventq);
+    pthread_mutex_unlock(&futer->mutex.event_q);
 
     return ret;
 }
 
+/**
+ * process events from the event_q until it's empty.
+ * @return int how many events were processed
+ */
 int futer_event_process(void) {
     futer_event *fep;
 
@@ -225,7 +263,7 @@ int futer_event_process(void) {
 #ifdef FUTER_DEBUG_PRINT_EVENTS
         char *estr = FUPRINT(fep);
 
-        dprintf(D_EV "%s\n" D_NO, estr);
+        debugprintf(D_EV "%s\n" D_NO, estr);
         free(estr);
 #endif
         switch (fep->type) {
@@ -243,11 +281,10 @@ int futer_event_process(void) {
                 fdp->process_event(fdp, fep);
             break;
         default:
-            dprintf(D_LOL "lol no idea what is event type %d\n",
-                    fep->type);
+            debugprintf(D_LOL "lol no idea what is event type %d\n",
+                        fep->type);
             break;
         }
-        INCSTAT(events);
         return 1;
     } else
         return 0;

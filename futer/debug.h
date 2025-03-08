@@ -14,13 +14,7 @@
 #define FUTER_DEBUG_KEYCODES
 #define FUTER_DEBUG_CALLED_HERE
 #undef DEBUG_BOUNDING_BOX
-
+#undef FUTER_DEBUG_SIGINT_ON_X11_ERRORS
+#undef FUTER_DEBUG_FLUSH_IS_SYNC
 
 #undef FUTER_DEBUG_MADNESS
-
-static inline void _wtf_drawable(futer_drawable_t *drawablep,
-                                 const char *str) {
-    char *fdpstr = FUPR(drawablep);
-    dprintf(D_WTF "%s: %s\n", fdpstr, str);
-    free(fdpstr);
-}

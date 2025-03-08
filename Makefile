@@ -88,7 +88,7 @@ OTHER_TARGETS		:= uhaster hersheytest hersheybrowse
 
 .PHONY:		uvers.h clean wc compile_commands.json
 
-all:		kerningclub FUTER $(U_EXEC)
+all:		kerningclub FUTER $(U_EXEC) futer/demos/colorpicker
 
 # u could
 

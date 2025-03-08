@@ -28,7 +28,7 @@ void futer_draw_drawinfo_on_xcb_drawable(futer_drawinfo *fdip,
     int16_t x, y;
 
     if (!xcb_drawable)
-        dprintf(D_WTF "no xcb_drawable\n");
+        debugprintf(D_WTF "no xcb_drawable\n");
 
 #if 0
 
@@ -113,8 +113,6 @@ void futer_draw_drawinfo_on_xcb_drawable(futer_drawinfo *fdip,
                  fdip->primitives->primitives[n]->futype);
         };
     }
-
-    futer_flush();
 }
 
 void futer_draw_one_on_xcb_drawable(void *p,
@@ -152,7 +150,7 @@ void futer_draw_one_on_xcb_drawable(void *p,
 #endif
 
     if (!xcb_drawable)
-        dprintf(D_WTF "no xcb_drawable\n");
+        debugprintf(D_WTF "no xcb_drawable\n");
 
     if (fdp->_drawinfo->flags & FUTER_DRAWINFO_CLEAR)
         futer_clear(fdp, xcb_drawable);
@@ -177,11 +175,14 @@ void futer_draw_one_on_xcb_drawable(void *p,
         case FUTYPE_COPYAREA:
             cap = (futer_copyarea *)
                       fdp->_drawinfo->primitives->primitives[n];
-            xcb_copy_area(
-                futer->screen->xcb_conn, fdp->_drawinfo->xcb_drawable,
-                xcb_drawable, futer->screen->copyarea_gc, cap->srcx,
-                cap->srcy, x, y, fdp->size->width, fdp->size->height);
-
+            if (fdp->xcb_drawable)
+                xcb_copy_area(futer->screen->xcb_conn,
+                              fdp->_drawinfo->xcb_drawable,
+                              xcb_drawable, futer->screen->copyarea_gc,
+                              cap->srcx, cap->srcy, x, y,
+                              fdp->size->width, fdp->size->height);
+            else
+                debugprintf(D_LOL "skipped copyarea\n");
             break;
         case FUTYPE_POLYFILL:
             pfp = (futer_polyfill *)
@@ -242,7 +243,6 @@ void futer_draw_one_on_xcb_drawable(void *p,
                  fdp->_drawinfo->primitives->primitives[n]->futype);
         };
     }
-    futer_flush();
 }
 
 void futer_draw_on_xcb_drawable(futer_drawable_t **fdpp, size_t n,
@@ -260,8 +260,9 @@ void futer_draw_on_xcb_drawable(futer_drawable_t **fdpp, size_t n,
             char *str;
 
             str = FUPRINT(fdpp[i]);
-            dprintf(D_MISC "skipping %s because of missing drawinfo\n",
-                    str);
+            debugprintf(D_MISC
+                        "skipping %s because of missing drawinfo\n",
+                        str);
             free(str);
             continue;
         }
@@ -321,7 +322,6 @@ void futer_clear_xcb_drawable(void *p, xcb_drawable_t xcb_drawable) {
     xcb_poly_fill_rectangle(futer->screen->xcb_conn, xcb_drawable,
                             futer_gimme_pen(FUTER_COLPURP_BG, fdp)[1],
                             1, &rect);
-    futer_flush();
 }
 
 /* uses effective xy */
@@ -335,7 +335,6 @@ void futer_clear(void *p, xcb_drawable_t xcb_drawable) {
     xcb_clear_area(futer->screen->xcb_conn, 0, xcb_drawable,
                    fdp->position->eff_x, fdp->position->eff_y,
                    fdp->size->width, fdp->size->height);
-    futer_flush();
 }
 
 xcb_pixmap_t futer_create_pixmap(uint16_t width, uint16_t height) {
@@ -352,8 +351,6 @@ xcb_pixmap_t futer_create_pixmap(uint16_t width, uint16_t height) {
                             futer->screen->palette->pen(
                                 futer->prog->style->colormap->bg, 1),
                             1, &rect);
-
-    futer_flush();
 
     return pixmap_id;
 }
@@ -394,13 +391,16 @@ void futer_copy_area(xcb_drawable_t dst, xcb_drawable_t src,
     xcb_copy_area(futer->screen->xcb_conn, src, dst,
                   futer->screen->copyarea_gc, srcx, srcy, dstx, dsty,
                   fszp->width, fszp->height);
-    futer_flush();
 }
 
 void futer_flush(void) {
     if (!futer->screen)
         NOPE("no futer->screen?");
-    xcb_flush(futer->screen->xcb_conn);
+#ifdef FUTER_DEBUG_FLUSH_IS_SYNC
+    xcb_aux_sync(futer->screen->xcb_conn);
+#else
+    xcb_flush(futer->screen->xcb_conn); /* in futer_flush() */
+#endif
     futer_check_xcb_error();
 }
 

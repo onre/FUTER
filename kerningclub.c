@@ -303,7 +303,7 @@ int main(int argc, char **argv) {
      * [1] typographical unit meaning the width of capital M
      */
     buttonheight       = EMS(2, 0);
-    buttonwidth        = futer_fraction(1, 6, mainwin->size->width);
+    buttonwidth        = futer_fraction(1, 6, 16, mainwin->size->width);
     buttonoffset       = EMS(0, 2);
 
     /**
@@ -565,12 +565,12 @@ int main(int argc, char **argv) {
      */
 
     s->glyphcanvas = futer_canvas_create(
-        futer_size_new(futer_fraction(5, 6, mainwin->size->width)
+        futer_size_new(futer_fraction(5, 6, 16, mainwin->size->width)
                            - EMS(1, 0),
                        mainwin->size->height - EMS(6, 0)),
-        futer_position_new(futer_fraction(1, 6, mainwin->size->width)
-                               + EMS(1, 0),
-                           EMS(2, 0)));
+        futer_position_new(
+            futer_fraction(1, 6, 16, mainwin->size->width) + EMS(1, 0),
+            EMS(2, 0)));
 
     s->glyphcanvas->set_canvas_size(
         s->glyphcanvas, futer_size_new(GRID_WIDTH, GRID_HEIGHT));

@@ -6,7 +6,7 @@
     do {                                                               \
         void *newp;                                                    \
         size_t _tot = (size_t) nmemb * (size_t) size;                  \
-        dprintf("%s reallocated %ld %s\n", __FUNCTION__,	       \
+        dprintf("%s reallocated %ld %s\n", __FUNCTION__,               \
                 (_tot & ~0x1FF) ? (_tot >> 10) : _tot,                 \
                 (_tot & ~0x1FF) ? "kB" : "b");                         \
         errno = 0;                                                     \
@@ -49,7 +49,7 @@
 #ifdef NODEBUG
 #define dprintf(...)
 #else
-#define dprintf(...) eprintf(__VA_ARGS__)
+#define debugprintf(...) eprintf(__VA_ARGS__)
 #endif
 
 #define wprintf(...) eprintf(__VA_ARGS__)
@@ -66,8 +66,8 @@
 
 #define C()                                                            \
     do {                                                               \
-        dprintf("*** CALLED: %s:%d %s()\n", __FILE__, __LINE__,        \
-                __FUNCTION__);                                         \
+        debugprintf("*** CALLED: %s:%d %s()\n", __FILE__, __LINE__,    \
+                    __FUNCTION__);                                     \
     } while (0)
 
 #define HERE()                                                         \

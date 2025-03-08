@@ -86,14 +86,14 @@ void futer_handle_xcb_error(xcb_generic_error_t *error) {
         if (fxip && fxip->owner) {
             char *ownerstr;
             ownerstr = FUPRINT(fxip->owner);
-            dprintf(D_GANGSTA
-                    "I ain't no snitchin' but it mighta been %s\n",
-                    ownerstr);
+            debugprintf(D_GANGSTA
+                        "I ain't no snitchin' but it mighta been %s\n",
+                        ownerstr);
             free(ownerstr);
-            dprintf(D_ANGSTA "...I hear dey b uzin' it fa %d...\n",
-                    fxip->usage);
+            debugprintf(D_ANGSTA "...I hear dey b uzin' it fa %d...\n",
+                        fxip->usage);
         } else {
-            dprintf(D_ANGSTA "...diz un ran...\n");
+            debugprintf(D_ANGSTA "...diz un ran...\n");
         }
     }
 }
@@ -112,5 +112,9 @@ void futer_check_xcb_error(void) {
             break;
         }
         free(e);
+
+#ifdef FUTER_DEBUG_SIGINT_ON_X11_ERRORS
+        kill(getpid(), SIGINT);
+#endif
     }
 }

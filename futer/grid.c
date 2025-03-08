@@ -241,7 +241,7 @@ void futer_grid_recalc(void *p) {
 
     _p_to_gridp;
 
-    dprintf(D_WTF "recalculating...\n");
+    debugprintf(D_WTF "recalculating...\n");
 
     gridp->_drawinfo->size     = gridp->size;
     gridp->_drawinfo->position = gridp->position;
@@ -374,7 +374,7 @@ void futer_grid_keydown(void *p, futer_event *fep) {
     gridp = (futer_grid *) p;
 
 #ifdef FUTER_DEBUG_KEYCODES
-    dprintf(D_GANGSTA "yo, %d\n", fep->code);
+    debugprintf(D_GANGSTA "yo, %d\n", fep->code);
 #endif
 
     switch (fep->code) {
@@ -453,7 +453,7 @@ void futer_grid_click(void *p, futer_event *fep) {
         break;
     case 8:
     case 9:
-        dprintf(D_MISC "button %d\n", fep->code);
+        debugprintf(D_MISC "button %d\n", fep->code);
         break;
     default:
         return;
@@ -463,7 +463,7 @@ void futer_grid_click(void *p, futer_event *fep) {
 
     futer_drawable_request_refresh(futer_find_window(gridp));
 
-    dprintf(D_WTF "zoom %d x %d\n", gridp->zoom, gridp->grid_x);
+    debugprintf(D_WTF "zoom %d x %d\n", gridp->zoom, gridp->grid_x);
 
     /* 4 5 rulla, 6 7 sivut, 8 9 back forward */
 }

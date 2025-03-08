@@ -45,7 +45,8 @@ void futer_surface_clear_sub_rect(void *p, void *s) {
     free(rect);
 }
 
-/* copy the sub's front to the surface's back.
+/* copy the sub's front to the surface's front or back depending on
+ *  whether it claims to use the back buffer.
  */
 void futer_surface_copy_sub(void *p, void *s) {
     futer_surface_t *surfacep;
@@ -54,8 +55,13 @@ void futer_surface_copy_sub(void *p, void *s) {
     _p_to_surfacep;
     _p_to_subp;
 
-    futer_copy_area(surfacep->backbuf, subp->frontbuf, subp->position,
+    futer_copy_area(surfacep->frontbuf, subp->frontbuf, subp->position,
                     futer->zero_position, subp->size, 1, 0);
+#if 0
+    futer_copy_area(surfacep->frontbuf, surfacep->backbuf,
+                    subp->position, subp->position, subp->size, 1, 1);
+#endif
+    surfacep->redraw(surfacep);
 }
 
 void futer_surface_add_sub(void *p, void *s) {

@@ -1,17 +1,21 @@
 #pragma once
 
-#include <stdint.h>
-#include <unistd.h>
+#include "os.h"
 
-#include <xcb/xcb.h>
-
-
+/**
+ * all the simple typedefs should go here.
+ */
 typedef uint32_t futid_t;
 
 typedef xcb_gcontext_t futer_pen_t;
 
 typedef uint8_t futer_palette_index_t;
 typedef uint8_t futer_scale_factor;
+
+typedef uint64_t futer_seconds;
+typedef uint64_t futer_millis;
+typedef uint64_t futer_micros;
+typedef uint64_t futer_nanos;
 
 /**
  * an attempt to keep track of what is what.
@@ -331,6 +335,7 @@ typedef enum futer_pixel_source_enum {
 typedef struct futer_pixel_t {
     futer_pixel_source_enum source;
     void *srcp;
+    int error;
     union {
         uint32_t value;
         uint8_t octet[4];
@@ -466,6 +471,15 @@ typedef struct futer_text_block_attr_t {
     futer_text_block_style_enum style;
 } futer_text_block_attr_t;
 
+typedef struct futer_text_block_t {
+    futer_string *content;
+    futer_text_block_style_enum style;
+} futer_text_block_t;
+
+/**
+ * system things such as events, threads etc
+ */
+
 typedef enum {
     FUTER_EVSYS_NONE,
     FUTER_EVSYS_INITIALIZED,
@@ -473,7 +487,29 @@ typedef enum {
     FUTER_EVSYS_FULL
 } futer_event_state_t;
 
-typedef struct futer_text_block_t {
-    futer_string *content;
-    futer_text_block_style_enum style;
-} futer_text_block_t;
+typedef enum futer_thread_type_enum {
+    FUTER_THREAD_MA1N        = 0,
+    FUTER_THREAD_XC8MASTER   = 1,
+    FUTER_THREAD_EVEN7RUNNER = (1 << 1),
+    FUTER_THREAD_1NTERVAL    = (1 << 2),
+    FUTER_THREAD_OTHER       = (1 << 15),
+} futer_thread_type_enum;
+
+typedef enum futer_thread_state_enum {
+    FUTER_THREAD_STATE_NONE,
+    FUTER_THREAD_STATE_STARTING,
+    FUTER_THREAD_STATE_STARTED,
+    FUTER_THREAD_STATE_FAILED,
+} futer_thread_state_enum;
+
+typedef struct futer_thread_t {
+    FU_IDENTIFIABLE;
+    futer_thread_type_enum type;
+    futer_thread_state_enum state;
+    futer_millis started;
+    futyped *owner;
+    pthread_t thread_id;
+    char *name;
+    const char *debug_prefix;
+    sigset_t sigset;
+} futer_thread_t;

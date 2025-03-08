@@ -46,12 +46,12 @@ xcb_gcontext_t *futer_gimme_pen(futer_color_purpose_enum purpose,
         _p_to_fdp;
 
         if (!fdp->style)
-            dprintf(D_ERR "drawable has no style\n");
+            debugprintf(D_ERR "drawable has no style\n");
         else if (!fdp->style->color_scheme)
-            dprintf(D_ERR "drawable style has no color scheme\n");
+            debugprintf(D_ERR "drawable style has no color scheme\n");
         else if (!fdp->style->color_scheme->entries[purpose])
-            dprintf(D_ERR "color scheme has no entry for %d\n",
-                    purpose);
+            debugprintf(D_ERR "color scheme has no entry for %d\n",
+                        purpose);
         else
             return fdp->style->color_scheme->entries[purpose]->gc;
     }

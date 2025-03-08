@@ -92,12 +92,14 @@ futer_string *futer_string_substring_p(futer_string *fsp, char *start,
     FUCHECK(fsp, FUTYPE_STRING);
 
     if (start - fsp->bytes > fsp->len - 1) {
-        dprintf(D_WTF "start pointer is pointing outside the string\n");
+        debugprintf(D_WTF
+                    "start pointer is pointing outside the string\n");
         return NULL;
     }
 
     if (end && end - fsp->bytes > fsp->len - 1) {
-        dprintf(D_WTF "end pointer is pointing outside the string\n");
+        debugprintf(D_WTF
+                    "end pointer is pointing outside the string\n");
         return NULL;
     }
 
@@ -123,7 +125,7 @@ futer_string *futer_string_substring(futer_string *fsp, uint16_t start,
     FUCHECK(fsp, FUTYPE_STRING);
 
     if (start + n >= fsp->len) {
-        dprintf(D_WTF "requested substring out of bounds\n");
+        debugprintf(D_WTF "requested substring out of bounds\n");
         return NULL;
     }
 

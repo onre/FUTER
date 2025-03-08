@@ -4,7 +4,7 @@
 #include "futypes.h"
 
 futer_event *futer_event_new(futer_event_type type);
-futer_event *futer_event_copy(futer_event *srcfep);
+futer_event *futer_event_copy(futer_event *srceventp);
 void futer_event_init(size_t qlen);
 void futer_event_add(futer_event *e, void *origin);
 futer_event *futer_event_get(void);

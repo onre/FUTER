@@ -24,7 +24,8 @@ const static char unknown_id[] = "Unknown ID";
 
 const char *futer_xevent_to_str(unsigned int sequence) {
     if (sequence >= xevent_str_map_count) {
-        dprintf(D_WTF "xevent_to_str: %d sure is a lot\n", sequence);
+        debugprintf(D_WTF "xevent_to_str: %d sure is a lot\n",
+                    sequence);
         return unknown_id;
     }
 

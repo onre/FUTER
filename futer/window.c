@@ -6,8 +6,12 @@
 
 /**
  * fwp->window				actual drawable mapped thing
+ * OLD:
  * fwp->xcb_drawable			one buffer
  * fwp->_drawinfo->xcb_drawable		another buffer
+ * NEW:
+ * fwp->frontbuf			the "front" buffer (default)
+ * fwp->backbuf				the "back" buffer (what for?)
  *
  * futer_window_recalc()		iterate children telling them to
  *					redraw, then figure out a layout
@@ -66,15 +70,15 @@ void futer_window_recalc(void *p) {
                 futer_window_update_hitbox(fwp, fdp);
 
         } else {
-            dprintf(D_FUTER
-                    "recalc: child %d problematic, skipping ...\n",
-                    i);
+            debugprintf(D_FUTER
+                        "recalc: child %d problematic, skipping ...\n",
+                        i);
         }
     }
 
 #ifdef FUTER_DEBUG_RECALC
-    dprintf(D_FUTER "recalc: calculated %d/%d positions\n", cnt,
-            fwp->nchildren);
+    debugprintf(D_FUTER "recalc: calculated %d/%d positions\n", cnt,
+                fwp->nchildren);
 #endif
 
     fwp->state->draw &= ~FUTER_S_MUST_RECALC;
@@ -83,7 +87,16 @@ void futer_window_recalc(void *p) {
 }
 
 
-
+/**
+ * draw a subdrawable on the window surface.
+ * @param void *p the surface (window)
+ * @param void *s the subdrawable to draw
+ *
+ * uses subdrawable's effective coordinates to figure out where to
+ * draw it. this can be safely called by the threads running the event
+ * handlers of drawables, as each of them will be drawing on their own
+ * area. TODO: solve purposefully overlapping drawables' case.
+ */
 void futer_window_draw_sub(void *p, void *s) {
     futer_surface_t *surfacep;
     futer_window *windowp;
@@ -103,8 +116,6 @@ void futer_window_draw_sub(void *p, void *s) {
     xcb_copy_area(futer->screen->xcb_conn, surfacep->xcb_drawable,
                   windowp->xcb_window, futer->screen->copyarea_gc, 0, 0,
                   0, 0, surfacep->size->width, surfacep->size->height);
-
-    futer_flush();
 }
 
 void futer_window_draw_one(void *p, void *pp) {
@@ -128,27 +139,30 @@ void futer_window_draw_one(void *p, void *pp) {
     xcb_copy_area(futer->screen->xcb_conn, fwp->xcb_drawable,
                   fwp->xcb_window, futer->screen->copyarea_gc, 0, 0, 0,
                   0, fwp->size->width, fwp->size->height);
-
-    futer_flush();
 }
 
-
+/**
+ * draw window frontbuf to xcb_window.
+ * @param void *p the window
+ *
+ * checks for FUTER_W_MAPPED and the existence of frontbuf
+ */
 void futer_window_draw(void *p) {
     futer_window *fwp;
 
     _p_to_fwp;
 
     if (!(fwp->wstate & FUTER_W_MAPPED)) {
-        dprintf(D_X "won't draw window before it is mapped\n");
+        debugprintf(D_X "won't draw window before it is mapped\n");
         return;
     }
 
     if (!fwp->xcb_window) {
-        dprintf(D_WTF "no xcb window?\n");
+        debugprintf(D_WTF "no xcb window?\n");
         return;
     }
-    if (!fwp->_drawinfo->xcb_drawable) {
-        dprintf(D_WTF "no xcb drawable?\n");
+    if (!fwp->frontbuf /* && !fwp->_drawinfo->xcb_drawable */) {
+        debugprintf(D_WTF "no frontbuf?\n");
         return;
     }
 
@@ -156,10 +170,10 @@ void futer_window_draw(void *p) {
      * note to self: draw to window, not to drawable.
      */
 
-    xcb_copy_area(futer->screen->xcb_conn, fwp->xcb_drawable,
+    xcb_copy_area(futer->screen->xcb_conn,
+                  /* fwp->xcb_drawable, */ fwp->frontbuf,
                   fwp->xcb_window, futer->screen->copyarea_gc, 0, 0, 0,
                   0, fwp->size->width, fwp->size->height);
-    futer_flush();
 
     fwp->state->draw &= ~FUTER_S_MUST_REDRAW;
 }
@@ -228,9 +242,10 @@ void futer_window_refresh(void *p) {
 
     me         = FUPRINT(fwp);
     if (drawn)
-        dprintf(D_PROF "%s: drew %ld drawables in %ld.%06ld seconds\n",
-                me, drawn, time_spent / (uint64_t) 1000000,
-                (time_spent % 1000000));
+        debugprintf(D_PROF
+                    "%s: drew %ld drawables in %ld.%06ld seconds\n",
+                    me, drawn, time_spent / (uint64_t) 1000000,
+                    (time_spent % 1000000));
     free(me);
 #endif
 }
@@ -308,7 +323,7 @@ void futer_window_process_event(void *p, futer_event *fep) {
         futer_window_map_callback(fwp, fep);
         break;
     default:
-        dprintf(
+        debugprintf(
             D_MISC
             "got an event but don't know what to do with it so I'll destroy it\n");
     }
@@ -325,7 +340,6 @@ void futer_window_resize(futer_window *fwp) {
     xcb_configure_window(
         futer->screen->xcb_conn, fwp->xcb_window,
         XCB_CONFIG_WINDOW_WIDTH | XCB_CONFIG_WINDOW_HEIGHT, values);
-    futer_flush();
 }
 
 void futer_window_clear(futer_window *fwp) {
@@ -333,7 +347,6 @@ void futer_window_clear(futer_window *fwp) {
 
     xcb_clear_area(fwp->screen->xcb_conn, 0, fwp->xcb_window, 0, 0,
                    fwp->size->width, fwp->size->height);
-    futer_flush();
 }
 
 futer_window *futer_window_add_child(futer_window *fwp, void *p) {
@@ -375,7 +388,7 @@ futer_window *futer_window_map(futer_window *fwp) {
     if (fwp->state->error
         & (FUTER_S_SIZE_MISSING | FUTER_S_STYLE_MISSING
            | FUTER_S_POSITION_MISSING)) {
-        dprintf(D_PLZ "%d\n", fwp->state->error);
+        debugprintf(D_PLZ "%d\n", fwp->state->error);
         NOPE("need more config");
     }
 
@@ -383,7 +396,8 @@ futer_window *futer_window_map(futer_window *fwp) {
         futer_window_xcb_create(fwp);
 
     xcb_map_window(fwp->screen->xcb_conn, fwp->xcb_window);
-    futer_flush();
+
+    futer_flush(); /* in futer_window_map() */
 
     if (futer->event_system_state != FUTER_EVSYS_READY)
         futer_events_start();

@@ -56,7 +56,7 @@ void futer_quit(int retval) {
 
     futer_print_stats();
 
-    dprintf("\n\t\t" D_WOW "kthxbai " D_WOW "\n\n");
+    debugprintf("\n\t\t" D_WOW "kthxbai " D_WOW "\n\n");
 
     exit(retval);
     __builtin_unreachable();

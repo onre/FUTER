@@ -8,7 +8,9 @@
 
 #include "smallstamps.h"
 #include "futypes.h"
+#include "futypemacros.h"
 #include "hershey.h"
+#include "thread.h"
 
 #define FUTER_DEFAULT_FONT_INDEX                16
 #define FUTER_INITIAL_CHILDREN                  16
@@ -32,6 +34,14 @@
 #define FUTER_DEFAULT_STYLE_MARGIN              8
 #define FUTER_DEFAULT_STYLE_PADDING             4
 
+#define FUTER_THREAD_NAME_MA1N                  "main"
+#define FUTER_THREAD_NAME_XCBM4STER             "XCBm4ster"
+#define FUTER_THREAD_NAME_EVEN7RUNNER           "even7runner"
+#define FUTER_THREAD_NAME_BINDMAST3R            "bindmast3r"
+#define FUTER_THREAD_NAME_OTHER                 "other"
+
+#define FUTER_THREAD_START_TIMEOUT              1        /* seconds */
+
 #define FUTER_EGA_BLACK                         0x0      /* 0x0 */
 #define FUTER_EGA_BLUE                          0xaa     /* 0x1 */
 #define FUTER_EGA_GREEN                         0xaa00   /* 0x2 */
@@ -49,7 +59,7 @@
 #define FUTER_EGA_YELLOW                        0xffff55 /* 0xe */
 #define FUTER_EGA_WHITE                         0xffffff /* 0xf */
 
-
+#define FUTER_PIXEL_ERROR                       0xffffdeaf
 
 typedef enum futer_coordinate_x_origin_enum {
     FUTER_X_ORIGIN_LEFT,
@@ -731,23 +741,10 @@ typedef struct futer_prog_t {
 
 } futer_prog_t;
 
-typedef enum futer_thread_type_enum {
-    FUTER_THREAD_OTHER    = 0,
-    FUTER_THREAD_XCBEVENT = 1,
-    FUTER_THREAD_FUEVENT  = (1 << 1),
-    FUTER_THREAD_INTERVAL = (1 << 2),
-} futer_thread_type_enum;
-
-typedef struct futer_thread_t {
-    FU_IDENTIFIABLE;
-    futer_thread_type_enum type;
-    futer_millis started;
-    futyped *owner;
-    pthread_t thread_id;
-    char *name;
-    sigset_t sigset;
-} futer_thread_t;
-
+/**
+ * check for FUTER_GS_DYING on thread wakeup and if we are dying, wrap
+ * things up.
+ */
 typedef enum futer_lifecycle_phase_enum {
     FUTER_GS_NONE,
     FUTER_GS_INITIALIZING,
@@ -767,8 +764,17 @@ typedef enum futer_lifecycle_phase_enum {
     do {                                                               \
         pthread_mutex_lock(&futer->mutex.lcp);                         \
         futer->lcp = _val;                                             \
+        pthread_cond_broadcast(&futer->condvar.lcp_changed);           \
         pthread_mutex_unlock(&futer->mutex.lcp);                       \
     } while (0)
+
+
+typedef enum futer_interval_state_t {
+    FUTER_INTERVAL_UNINITIALIZED, /* can't start yet */
+    FUTER_INTERVAL_INITIALIZED, /* ready to run, but has not run yet */
+    FUTER_INTERVAL_RUNNING,
+    FUTER_INTERVAL_PAUSED,
+} futer_interval_state_t;
 
 /**
  * FUTER - the only of its kind
@@ -808,12 +814,42 @@ typedef struct futer_t {
     futer_lifecycle_phase_enum lcp;
 
     struct {
-        pthread_mutex_t eventq; /* futer_event_add, futer_event_get */
+        /* futer_event_add, futer_event_get */
+        pthread_mutex_t event_q;
+        /* id gen */
         pthread_mutex_t futid_create;
-        pthread_mutex_t threadmgmt; /* futer_thread_* */
-        pthread_mutex_t stats;      /* statistics */
-        pthread_mutex_t lcp;        /* "lifecycle phase" :----D */
+        /* most of thread management functions */
+        pthread_mutex_t thread_mgmt;
+        /* thread start */
+        pthread_mutex_t thread_start;
+        /* enable/disable timer tick */
+        pthread_mutex_t interval_state;
+        /* statistics */
+        pthread_mutex_t stats;
+        /* "lifecycle phase" :----D */
+        pthread_mutex_t lcp;
+        /* for operating on the related condvar */
+        pthread_mutex_t events_pending;
     } mutex;
+
+    struct {
+        /**
+	 * the thread-starting thread (ma1n) does not continue
+	 * execution until the started thread clears this one.
+	 *
+	 * TODO: timeout. this should be cleared right after init.
+	 */
+        pthread_cond_t thread_started;
+        /**
+	 * this fires when there's work to do for even7runner.
+	 */
+        pthread_cond_t events_pending;
+        /**
+	 * whenever the prog enters a new stage in its journey from
+	 * dust to dust.
+	 */
+        pthread_cond_t lcp_changed;
+    } condvar;
 
     time_t started;
 
@@ -842,11 +878,22 @@ typedef struct futer_t {
 
 extern futer_t *futer;
 
-static inline uint16_t
-futer_fraction(uint16_t numerator, uint16_t denominator, uint16_t val) {
+/** return mod N fraction of an uint16_t value.
+ * @param uint16_t numerator 
+ * @param uint16_t denominator
+ * @param uint16_t modulo optional
+ * @param uint16_t val 
+ * @return the result.
+ */
+static inline uint16_t futer_fraction(uint16_t numerator,
+                                      uint16_t denominator,
+                                      uint16_t modulo, uint16_t val) {
     return (val * numerator) / denominator
-           - (((val * numerator) / denominator) % 16);
+           - (((val * numerator) / denominator)
+              % (modulo ? modulo : 1));
 }
+
+#define _ffrac(__n, __d, __v) futer_fraction(__n, __d, __v)
 
 
 /**
@@ -1056,9 +1103,11 @@ void futer_primitives_destroy(futer_primitives *fprip);
  */
 void futer_interval_handler(int signum);
 void futer_interval_init(void);
-void futer_interval_off(void);
-void futer_interval_on(void);
 void *futer_interval_thread_run(void *);
+futer_interval_state_t
+futer_interval_state_set(futer_interval_state_t state);
+void futer_interval_state_reset(futer_interval_state_t state);
+
 /**
  * binding.c
  */
@@ -1181,18 +1230,6 @@ futer_pixel_t *
 futer_get_pixel_from_xcb_drawable(xcb_drawable_t xcb_drawable,
                                   futer_pixel_source_enum source,
                                   int16_t x, int16_t y);
-/**
- * thread.c
- */
-void futer_thread_init(void);
-void futer_thread_quit(void);
-void futer_thread_create(futer_thread_type_enum type, void *owner,
-                         void *(*func)(void *), char *name);
-/* initialize me->sigset, block most signals etc */
-void futer_thread_runner_init(futer_thread_t *me);
-
-const char *futer_thread_debug_prefix_get(void);
-
 /**
  * signal.c
  */

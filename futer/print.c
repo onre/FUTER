@@ -3,6 +3,49 @@
 #include "hershey.h"
 #include "print.h"
 
+
+void debugprintf(char *fmt, ...) {
+    futer_thread_t *me = futer_thread_self();
+    char *vastr, *outstr, *outstrp, *timestr;
+    struct tm *now_tm;
+    time_t now;
+    va_list va;
+
+    calloc_and_check(outstr, 1, 1024);
+    calloc_and_check(now_tm, 1, sizeof(struct tm));
+    calloc_and_check(timestr, 1, 32);
+    vastr = NULL;
+
+    va_start(va, fmt);
+    vasprintf(&vastr, fmt, va);
+    va_end(va);
+
+    outstrp = outstr;
+
+    now     = time(NULL);
+
+    localtime_r(&now, now_tm);
+
+    strftime(timestr, 31, "%Y-%m-%d %H:%M:%S", now_tm);
+    outstrp += sprintf(outstr, "%s", timestr);
+    free(timestr);
+    free(now_tm);
+
+    if (me && me->name && me->debug_prefix)
+        outstrp +=
+            sprintf(outstrp, " [%s%s" D_NO "]:\n  %s", me->debug_prefix,
+                    me->name, me->debug_prefix);
+    else
+        outstrp += sprintf(outstrp, " ");
+
+    outstrp += sprintf(outstrp, "%s" D_NO, vastr);
+
+    fprintf(stderr, "%s", outstr);
+    fflush(stderr);
+    free(vastr);
+    free(outstr);
+}
+
 static const char *fuevent_to_str(futer_event_type type) {
     for (int i = 0; i < futer_event_str_count; i++) {
         if (futer_event_str_map[i].type == type)

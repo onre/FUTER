@@ -5,7 +5,7 @@
 void futer_signal_int_handler(int signum) {
     eprintf("-- interrupt signal received, exiting...\n");
 
-    futer_thread_quit();
+    futer_thread_shutdown();
 
     futer_quit(0);
 }

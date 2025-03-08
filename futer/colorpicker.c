@@ -223,7 +223,7 @@ void futer_colorpicker_recalc(void *p) {
 
 void futer_colorpicker_click(void *p, futer_event *fep) {
     futer_colorpicker *colorpickerp;
-    futer_pixel_t *pixel;
+    futer_pixel_t *pixelp;
     futer_event *nfep;
     uint32_t new_color;
     int16_t x, y;
@@ -231,14 +231,20 @@ void futer_colorpicker_click(void *p, futer_event *fep) {
     _p_to_colorpickerp;
 
     if (fep->type == FUTER_E_BUTTON_PRESS) {
-        x     = fep->position->x - colorpickerp->position->eff_x;
-        y     = fep->position->y - colorpickerp->position->eff_y;
+        x      = fep->position->x - colorpickerp->position->eff_x;
+        y      = fep->position->y - colorpickerp->position->eff_y;
 
-        pixel = futer_get_pixel_from_xcb_drawable(
+        pixelp = futer_get_pixel_from_xcb_drawable(
             colorpickerp->frontbuf, FUTER_PIXEL_SOURCE_XCB_DRAWABLE, x,
             y);
 
-        new_color = pixel->value & ~(0xff << 24);
+        if (pixelp->error) {
+            eprintf("-- colorpicker failed to pick\n");
+            free(pixelp);
+            return;
+        }
+
+        new_color = pixelp->value & ~(0xff << 24);
 
 #if 0
         dprintf(D_GANGSTA "today I am feeling #%02x%02x%02x\n",

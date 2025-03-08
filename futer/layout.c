@@ -105,9 +105,9 @@ void futer_layout_drawables_on_drawable(void *p, void *pp,
             char *debugstr, *debugstr2;
             debugstr  = FUPR(canvasp);
             debugstr2 = FUPR(fdp);
-            dprintf(D_FUTER "layout: %s: %s goes to %d, %d\n", debugstr,
-                    debugstr2, fdp->position->eff_x,
-                    fdp->position->eff_y);
+            debugprintf(D_FUTER "layout: %s: %s goes to %d, %d\n",
+                        debugstr, debugstr2, fdp->position->eff_x,
+                        fdp->position->eff_y);
             free(debugstr);
             free(debugstr2);
 #endif
@@ -120,14 +120,14 @@ void futer_layout_drawables_on_drawable(void *p, void *pp,
             fdp->state->draw = FUTER_S_MUST_RECALC;
             cnt++;
         } else {
-            dprintf(D_FUTER
-                    "layout: child %d problematic, skipping ...\n",
-                    i);
+            debugprintf(D_FUTER
+                        "layout: child %d problematic, skipping ...\n",
+                        i);
         }
     }
 #ifdef FUTER_DEBUG_LAYOUT
-    dprintf(D_FUTER "layout: calculated %d/%d positions\n", cnt,
-            nthings);
+    debugprintf(D_FUTER "layout: calculated %d/%d positions\n", cnt,
+                nthings);
 #endif
 
     canvasp->state->draw &= ~FUTER_S_MUST_RELAYOUT;

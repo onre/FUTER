@@ -14,8 +14,9 @@ void futer_draw(futer_drawable_t **fdpp, size_t n) {
             char *str;
 
             str = FUPRINT(fdpp[i]);
-            dprintf(D_MISC "skipping %s because of missing drawinfo\n",
-                    str);
+            debugprintf(D_MISC
+                        "skipping %s because of missing drawinfo\n",
+                        str);
             free(str);
             continue;
         }

@@ -7,9 +7,9 @@
 #include "xcb.h"
 
 void futer_xcbevent_init(void) {
-    futer_thread_create(FUTER_THREAD_XCBEVENT, futer,
+    futer_thread_create(FUTER_THREAD_XC8MASTER, futer,
                         futer_xcbevent_thread_run,
-                        "a kitten with absurdly large paws");
+                        "XCBmaster: serious business");
 }
 
 void *futer_xcbevent_thread_run(void *arg) {
@@ -19,7 +19,11 @@ void *futer_xcbevent_thread_run(void *arg) {
 
     futer_thread_runner_init(me);
 
-    dprintf(
+    me->state = FUTER_THREAD_STATE_STARTED;
+
+    pthread_cond_signal(&futer->condvar.thread_started);
+
+    debugprintf(
         D_X
         "...and thus begun the saga of \"handling XCB events in a separate thread\"...\n");
 
@@ -57,8 +61,8 @@ void futer_handle_pending_xcb_events(void) {
         INCSTAT(xcbevents);
 #ifdef FUTER_DEBUG_PRINT_EVENTS
         if (e->response_type != XCB_MOTION_NOTIFY)
-            dprintf(D_X "%s\n",
-                    futer_xevent_to_str(e->response_type & ~0x80));
+            debugprintf(D_X "%s\n",
+                        futer_xevent_to_str(e->response_type & ~0x80));
 #endif
 
         switch (e->response_type & ~0x80) {
@@ -89,9 +93,9 @@ void futer_handle_pending_xcb_events(void) {
         case XCB_EXPOSE:
             expose = (xcb_expose_event_t *) e;
 
-            dprintf(D_PLZ "expose: %d, %d  %dx%d   %d\n", expose->x,
-                    expose->y, expose->width, expose->height,
-                    expose->count);
+            debugprintf(D_PLZ "expose: %d, %d  %dx%d   %d\n", expose->x,
+                        expose->y, expose->width, expose->height,
+                        expose->count);
 
             futer_send_event_to_window_by_xcb_id(expose->window,
                                                  FUTER_S_MUST_REDRAW,
@@ -103,8 +107,8 @@ void futer_handle_pending_xcb_events(void) {
             fwp    = futer_get_window_by_xcb_id(resreq->window);
 
             if (fwp) {
-                dprintf(D_X "resize to %d x %d plz\n", resreq->width,
-                        resreq->height);
+                debugprintf(D_X "resize to %d x %d plz\n",
+                            resreq->width, resreq->height);
 
                 if (resreq->width != fwp->size->width
                     || resreq->height != fwp->size->height) {
@@ -116,12 +120,13 @@ void futer_handle_pending_xcb_events(void) {
                         resreq->window, FUTER_S_MUST_RECALC,
                         FUTER_E_RESIZED, szp);
                 } else {
-                    dprintf(D_X "resize request to current size?\n");
+                    debugprintf(D_X
+                                "resize request to current size?\n");
                 }
             } else {
-                dprintf(D_X
-                        "ResizeRequest event for unknown window %d\n",
-                        resreq->window);
+                debugprintf(
+                    D_X "ResizeRequest event for unknown window %d\n",
+                    resreq->window);
             }
             break;
         case XCB_VISIBILITY_NOTIFY:
@@ -150,9 +155,9 @@ void futer_handle_pending_xcb_events(void) {
                                        cfgnotify->height));
                 }
             } else {
-                dprintf(D_X
-                        "ConfigureNotify event for unknown window %d\n",
-                        cfgnotify->window);
+                debugprintf(
+                    D_X "ConfigureNotify event for unknown window %d\n",
+                    cfgnotify->window);
             }
             break;
         case XCB_BUTTON_RELEASE:
@@ -174,15 +179,16 @@ void futer_handle_pending_xcb_events(void) {
                 fep->target = fwp;
                 fwp->process_event(fwp, fep);
             } else {
-                dprintf(D_X "unknown window %d\n", releaseevent->event);
+                debugprintf(D_X "unknown window %d\n",
+                            releaseevent->event);
             }
             break;
         case XCB_BUTTON_PRESS:
             pressevent = (xcb_button_press_event_t *) e;
             fwp        = futer_get_window_by_xcb_id(pressevent->event);
 #ifdef FUTER_DEBUG_PRINT_EVENTS
-            dprintf(D_X "button press event detail: %d\n",
-                    pressevent->detail);
+            debugprintf(D_X "button press event detail: %d\n",
+                        pressevent->detail);
 #endif
             if (fwp) {
                 xcb_button_press_event_t *ne;
@@ -201,7 +207,8 @@ void futer_handle_pending_xcb_events(void) {
                 fep->target   = fwp;
                 fwp->process_event(fwp, fep);
             } else {
-                dprintf(D_X "unknown window %d\n", pressevent->event);
+                debugprintf(D_X "unknown window %d\n",
+                            pressevent->event);
             }
             break;
         case XCB_KEY_PRESS:

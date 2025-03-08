@@ -11,7 +11,7 @@
 #ifdef NODEBUG
 #define dprintf(...)
 #else
-#define dprintf(...) eprintf(__VA_ARGS__)
+#define debugprintf(...) eprintf(__VA_ARGS__)
 #endif
 
 #define wprintf(...) eprintf(__VA_ARGS__)

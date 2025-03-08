@@ -39,14 +39,14 @@ void futer_add_window(futer_window *fwp) {
 }
 
 void futer_recalc_all_windows(void) {
-    dprintf(D_WTF "WHY\n");
+    debugprintf(D_WTF "WHY\n");
     for (int i = 0; i < futer->screen->nwindows; i++)
         futer_window_recalc(
             (futer_drawable_t *) futer->screen->windows[i]);
 }
 
 void futer_draw_all_windows(void) {
-    dprintf(D_WTF "WHY\n");
+    debugprintf(D_WTF "WHY\n");
     for (int i = 0; i < futer->screen->nwindows; i++)
         futer_window_refresh(
             (futer_drawable_t *) futer->screen->windows[i]);
@@ -54,17 +54,18 @@ void futer_draw_all_windows(void) {
 
 futer_screen *futer_get_screen(void) { return futer->screen; }
 
-void futer_deinit(void) { dprintf(D_MISC "...see you?\n"); }
+void futer_deinit(void) { debugprintf(D_MISC "...see you?\n"); }
 
 void futer_yield(void) {
-    dprintf(D_HAPPY "~~ Sleeping Beauty emulation mode activated ~~\n");
+    debugprintf(D_HAPPY
+                "~~ Sleeping Beauty emulation mode activated ~~\n");
     while (1)
         pause();
 }
 
 void futer_is_now(void) {
-    dprintf(D_MISC "kicking off the interval timer...\n");
-    futer_interval_on();
+    debugprintf(D_MISC "kicking off the interval timer...\n");
+    futer_interval_state_set(FUTER_INTERVAL_RUNNING);
     futer_yield();
 }
 

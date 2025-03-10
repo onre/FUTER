@@ -271,39 +271,6 @@ void futer_draw_one_on_xcb_drawable(void *p,
     }
 }
 
-void futer_draw_on_xcb_drawable(futer_drawable_t **fdpp, size_t n,
-                                xcb_drawable_t xcb_drawable) {
-    if (!fdpp || !n)
-        return;
-
-    if (!xcb_drawable)
-        NOPE("zero xcb_drawable");
-
-    for (int i = 0; i < n; i++) {
-        FUCHECK_DRAWABLE(fdpp[i]);
-
-        if (!fdpp[i]->_drawinfo) {
-            char *str;
-
-            str = FUPRINT(fdpp[i]);
-            debugprintf(D_MISC
-                        "skipping %s because of missing drawinfo\n",
-                        str);
-            fdpp[i]->state->error |= FUTER_S_DRAWINFO_MISSING;
-            free(str);
-            continue;
-        }
-
-        if (fdpp[i]->_drawinfo->flags & FUTER_DRAWINFO_NOT_ON_SURFACE) {
-            futer_draw_one_on_xcb_drawable(
-                fdpp[i], fdpp[i]->xcb_drawable, fdpp[i]->position);
-        } else {
-            futer_draw_one_on_xcb_drawable(fdpp[i], xcb_drawable,
-                                           fdpp[i]->position);
-        }
-    }
-}
-
 void futer_clear_xcb_drawable_by_size(futer_size_t *szp,
                                       xcb_drawable_t xcb_drawable,
                                       futer_pen_t pen) {
@@ -396,30 +363,12 @@ void futer_copy_area(xcb_drawable_t dst, xcb_drawable_t src,
         srcy = srcpos->y;
     }
 
-#if 0
-    dprintf(D_PLZ "copyarea %d,%d -> %d,%d sz %dx%d\n", srcx, srcy,
-            dstx, dsty, fszp->width, fszp->height);
+#ifdef FUTER_DEBUG_COPYAREA
+    debugprintf(D_PLZ "copyarea %d,%d -> %d,%d sz %dx%d\n", srcx, srcy,
+                dstx, dsty, fszp->width, fszp->height);
 #endif
 
     xcb_copy_area(futer->screen->xcb_conn, src, dst,
                   futer->screen->copyarea_gc, srcx, srcy, dstx, dsty,
                   fszp->width, fszp->height);
-}
-
-void futer_flush(void) {
-    if (!futer->screen)
-        NOPE("no futer->screen?");
-#ifdef FUTER_DEBUG_FLUSH_IS_SYNC
-    xcb_aux_sync(futer->screen->xcb_conn);
-#else
-    xcb_flush(futer->screen->xcb_conn); /* in futer_flush() */
-#endif
-    futer_check_xcb_error();
-}
-
-void futer_sync(void) {
-    if (!futer->screen)
-        NOPE("no futer->screen?");
-    xcb_aux_sync(futer->screen->xcb_conn);
-    futer_check_xcb_error();
 }

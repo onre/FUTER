@@ -82,24 +82,21 @@ typedef enum futer_drawinfo_flag_enum {
     FUTER_DRAWINFO_CLEAR            = 1,
 
     /* legacy? */
-    FUTER_DRAWINFO_NOT_ON_SURFACE   = (1 << 1),
-
-    /* legacy? */
-    FUTER_DRAWINFO_NO_BACK_BUFFER   = (1 << 2),
+    FUTER_DRAWINFO_NO_BACK_BUFFER   = (1 << 1),
 
     /* makes futer_draw_one_on_xcb_drawable()
      * use effective coords as the base offset
      * instead of absolute ones. used by drawables
      * which want to draw on themselves.
      */
-    FUTER_DRAWINFO_USE_EFFECTIVE_XY = (1 << 3),
+    FUTER_DRAWINFO_USE_EFFECTIVE_XY = (1 << 2),
 
     /* copy from back to surface instead of front.
      * handy for things like buttons with two state
      * graphics - both can be predrawn and then just
      * change this back and forth as required.
      */
-    FUTER_DRAWINFO_USE_BACKBUF      = (1 << 4),
+    FUTER_DRAWINFO_USE_BACKBUF      = (1 << 3),
 } futer_drawinfo_flag_enum;
 
 typedef enum futer_coordinate_x_origin_enum {

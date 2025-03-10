@@ -44,6 +44,7 @@ void futer_window_recalc(void *p) {
     }
 }
 
+#if 0
 void futer_window_draw_one(void *p, void *pp) {
     futer_window *fwp;
     futer_drawable_t *drawablep;
@@ -66,6 +67,7 @@ void futer_window_draw_one(void *p, void *pp) {
                   fwp->xcb_window, futer->screen->copyarea_gc, 0, 0, 0,
                   0, fwp->size->width, fwp->size->height);
 }
+#endif
 
 /**
  * draw window frontbuf to xcb_window.
@@ -175,7 +177,6 @@ void futer_window_process_event(void *p, futer_event *fep) {
     case FUTER_E_RESIZED:
         FUCHECK(fep->data, FUTYPE_SIZE);
         fwp->set_size(fwp, (futer_size_t *) fep->data);
-        futer_drawable_setup_back_buffer(fwp);
         futer_drawable_allocate_buffers(fwp);
         fwp->state->draw |= FUTER_S_MUST_RELAYOUT;
         break;
@@ -348,7 +349,6 @@ void futer_window_map_callback(void *p, futer_event *fep) {
     if (fwp->map_callback)
         fwp->map_callback(fwp, fep);
 
-    futer_drawable_setup_back_buffer((futer_drawable_t *) fwp);
     futer_drawable_allocate_buffers(fwp);
 
     fwp->react(fwp);

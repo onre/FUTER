@@ -1,6 +1,7 @@
 #pragma once
 
 #include "os.h"
+#include "funum.h"
 
 /**
  * all the simple typedefs should go here.
@@ -540,6 +541,9 @@ typedef struct futer_tabindex_t {
     futer_smallindex_t nentries;
     futer_smallindex_t aentries;
 
-    futer_tabindex_entry_t *head;
-    futer_tabindex_entry_t *tail;
+    /* when user presses tab and nothing is in focus, this entry will
+     * get focus. in case the programmer has given multiple entries
+     * the lowest tabindex, the RNG shall decide which one wins.
+     */
+    futer_tabindex_entry_t *first;
 } futer_tabindex_t;

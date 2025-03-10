@@ -769,7 +769,6 @@ void futer_window_refresh(void *);
 futer_hitbox *futer_window_get_hitbox(futer_window *fwp,
                                       futer_drawable_t *fdp);
 void futer_window_process_event(void *p, futer_event *fep);
-void futer_window_setup_back_buffer(futer_window *fwp);
 void futer_window_draw(void *p);
 void futer_window_update(void *p);
 void futer_window_relayout(void *p);
@@ -876,7 +875,6 @@ void futer_drawable_set_size(void *p, futer_size_t *sizep);
 void futer_drawable_set_style(void *p, futer_style *stylep);
 void futer_drawable_set_pen(void *p, uint8_t index, futer_pen_t *pen);
 void futer_drawable_resized(void *p);
-void futer_drawable_setup_back_buffer(void *p);
 void futer_drawable_resize_to(void *p, uint16_t width, uint16_t height);
 void futer_drawable_check(void *p);
 void futer_drawable_request_refresh(void *p);

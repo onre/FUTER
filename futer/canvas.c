@@ -44,7 +44,7 @@ void futer_canvas_recalc(void *p) {
     }
 
     futer_clear_xcb_drawable_by_size(
-        canvasp->size, canvasp->xcb_drawable,
+        canvasp->size, canvasp->frontbuf,
         futer_gimme_pen(FUTER_COLPURP_BG, canvasp)[1]);
 }
 
@@ -54,13 +54,13 @@ void futer_canvas_draw(void *p) {
     _p_to_canvasp;
 
     futer_clear_xcb_drawable_by_size(
-        canvasp->size, canvasp->_drawinfo->xcb_drawable,
+        canvasp->size, canvasp->backbuf,
         futer_gimme_pen(FUTER_COLPURP_BG, canvasp)[1]);
 
     for (int i = 0; i < canvasp->nchildren; i++) {
         canvasp->children[i]->redraw(canvasp->children[i]);
         futer_copy_area(
-            canvasp->xcb_drawable, canvasp->children[i]->xcb_drawable,
+            canvasp->frontbuf, canvasp->children[i]->frontbuf,
             canvasp->children[i]->position, futer->zero_position,
             canvasp->children[i]->size, 1, 0);
     }

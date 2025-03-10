@@ -345,61 +345,6 @@ void futer_drawable_allocate_buffers(void *p) {
 #endif
 }
 
-
-void futer_drawable_setup_back_buffer(void *p) {
-    futer_drawable_t *fdp;
-#ifdef FUTER_DEBUG_BACK_BUFFER_ALLOC
-    char *t;
-#endif
-
-    _p_to_fdp;
-
-    if (fdp->state->visibility != FUTER_V_VISIBLE)
-        return;
-
-    if (!(fdp->_drawinfo->flags & FUTER_DRAWINFO_NO_BACK_BUFFER)) {
-        if (fdp->_drawinfo->xcb_drawable)
-            xcb_free_pixmap(futer->screen->xcb_conn,
-                            fdp->_drawinfo->xcb_drawable);
-
-        fdp->_drawinfo->xcb_drawable =
-            futer_get_xcb_id(p, FUTER_XI_DRAWINFO_DRAWABLE);
-
-        xcb_create_pixmap(futer->screen->xcb_conn,
-                          futer->screen->root_depth,
-                          fdp->_drawinfo->xcb_drawable,
-                          futer->screen->xcb_screen->root,
-                          fdp->size->width, fdp->size->height);
-
-        futer_clear_xcb_drawable_by_size(
-            fdp->size, fdp->_drawinfo->xcb_drawable,
-            futer_gimme_pen(FUTER_COLPURP_BG, fdp)[1]);
-
-#ifdef FUTER_DEBUG_BACK_BUFFER_ALLOC
-        t = FUPRINT(fdp);
-        debugprintf(D_WTF "%s: _drawinfo buf %dx%d\n", t,
-                    fdp->size->width, fdp->size->height);
-        free(t);
-#endif
-    }
-
-    if (fdp->xcb_drawable)
-        xcb_free_pixmap(futer->screen->xcb_conn, fdp->xcb_drawable);
-
-    fdp->xcb_drawable = futer_get_xcb_id(p, FUTER_XI_DRAWABLE);
-
-#ifdef FUTER_DEBUG_BACK_BUFFER_ALLOC
-    t = FUPRINT(fdp);
-    debugprintf(D_WTF "%s:      main buf %dx%d\n", t, fdp->size->width,
-                fdp->size->height);
-    free(t);
-#endif
-    xcb_create_pixmap(futer->screen->xcb_conn,
-                      futer->screen->root_depth, fdp->xcb_drawable,
-                      futer->screen->xcb_screen->root, fdp->size->width,
-                      fdp->size->height);
-}
-
 void futer_drawable_set_style(void *p, futer_style *fstp) {
     futer_drawable_t *fdp;
 

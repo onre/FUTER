@@ -37,8 +37,6 @@ void futer_drawstuff_recalc(void *p) {
                 "no, really, I'm fine\n");
 
     drawstuffp->_drawinfo->flags |= FUTER_DRAWINFO_CLEAR;
-
-    drawstuffp->state->draw |= FUTER_S_MUST_REDRAW;
 }
 
 void futer_drawstuff_clear(futer_drawstuff *drawstuffp) {
@@ -46,7 +44,7 @@ void futer_drawstuff_clear(futer_drawstuff *drawstuffp) {
 
     C();
 
-    futer_clear_xcb_drawable(drawstuffp, drawstuffp->xcb_drawable);
+    futer_clear_xcb_drawable(drawstuffp, drawstuffp->frontbuf);
 
     futer_primitives_clear(drawstuffp->_drawinfo->primitives);
 }

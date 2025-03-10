@@ -48,13 +48,17 @@ void futer_panic(char *why) {
 }
 
 void futer_quit(int retval) {
-    for (int i = 0; i < futer->screen->nwindows; i++) {
-        xcb_unmap_window(futer->screen->xcb_conn,
-                         futer->screen->windows[i]->xcb_window);
-    }
+    if (futer->screen)
+        for (int i = 0; i < futer->screen->nwindows; i++) {
+            xcb_unmap_window(futer->screen->xcb_conn,
+                             futer->screen->windows[i]->xcb_window);
+        }
 
     FUTER_SET_LCP(FUTER_GS_XCB_DISCONNECTED);
-    xcb_disconnect(futer->screen->xcb_conn);
+
+    if (futer->screen)
+        xcb_disconnect(futer->screen->xcb_conn);
+
     FUTER_SET_LCP(FUTER_GS_DYING);
 
     futer_print_stats();

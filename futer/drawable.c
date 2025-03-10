@@ -652,3 +652,19 @@ futer_extents *futer_drawable_asprintf(void *p, int16_t x, int16_t y,
 
     return futer_drawable_print(p, x, y, scale, fsp);
 }
+
+void futer_drawable_lock(void *p) {
+    futer_drawable_t *drawablep;
+
+    _p_to_drawablep;
+
+    pthread_mutex_lock(&drawablep->mutex);
+}
+
+void futer_drawable_unlock(void *p) {
+    futer_drawable_t *drawablep;
+
+    _p_to_drawablep;
+
+    pthread_mutex_unlock(&drawablep->mutex);
+}

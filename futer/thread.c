@@ -11,12 +11,12 @@ static pthread_once_t _me_ptr_once     = PTHREAD_ONCE_INIT;
 
 const static char *_ma1n_colour        = D_MA1N;
 const static char *_even7runner_colour = D_EVEN7RUNNER;
-const static char *_xcbevent_colour    = D_XCBM4STER;
+const static char *_xcbevent_colour    = D_XC8MASTER;
 const static char *_1nterval_colour    = D_1NTERVAL;
 const static char *_other_colour       = D_OTHER;
 
 const static char *_ma1n_name          = FUTER_THREAD_NAME_MA1N;
-const static char *_xcbm4ster_name     = FUTER_THREAD_NAME_XCBM4STER;
+const static char *_xc8master_name     = FUTER_THREAD_NAME_XC8MASTER;
 const static char *_even7runner_name   = FUTER_THREAD_NAME_EVEN7RUNNER;
 const static char *_1nterval_name      = FUTER_THREAD_NAME_1NTERVAL;
 const static char *_other_name         = FUTER_THREAD_NAME_OTHER;
@@ -39,7 +39,9 @@ void futer_thread_shutdown(void) {
     debugprintf(D_ANGSTA "KILLING EVERYONE\n");
 
     for (int i = 0; i < futer->nthreads; i++)
-        if (futer->threads[i]->type != FUTER_THREAD_MA1N)
+        if (futer->threads[i]->type != FUTER_THREAD_MA1N
+            && futer->threads[i]->state != FUTER_THREAD_STATE_NONE
+            && futer->threads[i]->thread_id)
             pthread_sigqueue(futer->threads[i]->thread_id, SIGUSR2,
                              (union sigval) 0);
 
@@ -135,7 +137,7 @@ void futer_thread_create(futer_thread_type_enum type, void *owner,
         break;
     case FUTER_THREAD_XC8MASTER:
         threadp->debug_prefix = _xcbevent_colour;
-        threadp->name         = strdup(_xcbm4ster_name);
+        threadp->name         = strdup(_xc8master_name);
         futer->systhreads &= type;
         break;
     case FUTER_THREAD_1NTERVAL:
@@ -176,18 +178,21 @@ void futer_thread_create(futer_thread_type_enum type, void *owner,
         timeout.tv_sec  = now.tv_sec + FUTER_THREAD_START_TIMEOUT;
         timeout.tv_nsec = now.tv_usec * 1000;
 
-        while (ret != ETIMEDOUT
-               && threadp->state != FUTER_THREAD_STATE_STARTING) {
+        while (ret != ETIMEDOUT) {
             ret = pthread_cond_timedwait(&futer->condvar.thread_started,
                                          &futer->mutex.thread_start,
                                          &timeout);
+
+            if (threadp->state != FUTER_THREAD_STATE_STARTING)
+                break;
         }
 
         if (ret == ETIMEDOUT)
             NOPE("thread start timed out!");
-        pthread_mutex_unlock(&futer->mutex.thread_start);
 
         INCSTAT(threads);
+
+        pthread_mutex_unlock(&futer->mutex.thread_start);
     } else if (type != FUTER_THREAD_MA1N) {
         NOPE("futer_thread_create with NULL func");
     }
@@ -197,6 +202,7 @@ void futer_thread_create(futer_thread_type_enum type, void *owner,
     futer_interval_state_reset(istate);
 }
 
+/* set up procmask, name and things like that */
 void futer_thread_runner_init(futer_thread_t *me) {
     struct sigaction sa_shutdown;
     sigset_t ignsigs;
@@ -232,6 +238,14 @@ void futer_thread_runner_init(futer_thread_t *me) {
     err = pthread_sigmask(SIG_BLOCK, &ignsigs, NULL);
     if (err)
         NOPE("could not block all signals");
+}
+
+/* call this once the runner is done initializing */
+void futer_thread_runner_init_done(futer_thread_t *me) {
+    pthread_mutex_lock(&futer->mutex.thread_start);
+    me->state = FUTER_THREAD_STATE_STARTED;
+    pthread_cond_signal(&futer->condvar.thread_started);
+    pthread_mutex_unlock(&futer->mutex.thread_start);
 }
 
 futer_thread_t **futer_thread_me_ptr_get(void) {

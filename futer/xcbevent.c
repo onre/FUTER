@@ -8,8 +8,7 @@
 
 void futer_xcbevent_init(void) {
     futer_thread_create(FUTER_THREAD_XC8MASTER, futer,
-                        futer_xcbevent_thread_run,
-                        "XCBmaster: serious business");
+                        futer_xcbevent_thread_run, "XC8master");
 }
 
 void *futer_xcbevent_thread_run(void *arg) {
@@ -19,14 +18,7 @@ void *futer_xcbevent_thread_run(void *arg) {
     me = (futer_thread_t *) arg;
 
     futer_thread_runner_init(me);
-
-    me->state = FUTER_THREAD_STATE_STARTED;
-
-    pthread_cond_signal(&futer->condvar.thread_started);
-
-    debugprintf(
-        D_X
-        "...and thus begun the saga of \"handling XCB events in a separate thread\"...\n");
+    futer_thread_runner_init_done(me);
 
     while (1) {
         FUTER_GET_LCP(lcp);

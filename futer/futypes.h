@@ -270,6 +270,8 @@ typedef struct futer_event futer_event;
     futer_drawable_traits_enum traits;                                 \
     futer_scale_factor scale;                                          \
     uint32_t eventmask;                                                \
+    pthread_mutex_t mutex;                                             \
+    pthread_cond_t condvar;                                            \
     void (*set_size)(void *, futer_size_t *);                          \
     void (*set_style)(void *, futer_style *);                          \
     void (*set_position)(void *, futer_position_t *);                  \

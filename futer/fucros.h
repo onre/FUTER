@@ -85,7 +85,7 @@
 
 
 #define D_EVEN7RUNNER  "\033[1;36m" /* cyan */
-#define D_XCBM4STER    "\033[1;35m" /* magenta */
+#define D_XC8MASTER    "\033[1;35m" /* magenta */
 #define D_1NTERVAL     "\033[0;33m" /* piss */
 #define D_OTHER        "\033[1;31m" /* bright-ish red */
 #define D_MA1N         "\033[1;42m"

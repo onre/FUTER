@@ -46,13 +46,13 @@
 #define FUTER_DEFAULT_STYLE_PADDING             4
 
 #define FUTER_THREAD_NAME_MA1N                  "main"
-#define FUTER_THREAD_NAME_XCBM4STER             "XCBm4ster"
+#define FUTER_THREAD_NAME_XC8MASTER             "XC8master"
 #define FUTER_THREAD_NAME_EVEN7RUNNER           "even7runner"
 #define FUTER_THREAD_NAME_1NTERVAL              "1nterval"
 #define FUTER_THREAD_NAME_OTHER                 "other"
 
 #ifdef DEBUG
-#define FUTER_THREAD_START_TIMEOUT 2     /* seconds */
+#define FUTER_THREAD_START_TIMEOUT 120   /* seconds */
 #else
 #define FUTER_THREAD_START_TIMEOUT 1     /* seconds */
 #endif

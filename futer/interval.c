@@ -26,9 +26,7 @@ void *futer_interval_thread_run(void *arg) {
 
     sigaddset(&me->sigset, SIGALRM);
 
-    me->state = FUTER_THREAD_STATE_STARTED;
-
-    pthread_cond_signal(&futer->condvar.thread_started);
+    futer_thread_runner_init_done(me);
 
     while (1) {
         err = sigwait(&me->sigset, &sig);
@@ -89,8 +87,7 @@ void futer_interval_init(void) {
     memset(&futer_interval_it, 0, sizeof futer_interval_it);
 
     futer_thread_create(FUTER_THREAD_1NTERVAL, futer,
-                        futer_interval_thread_run,
-                        "bindage_enthusiast_88");
+                        futer_interval_thread_run, "1nterval");
 
     futer_interval_state = FUTER_INTERVAL_INITIALIZED;
 }

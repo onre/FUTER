@@ -22,19 +22,9 @@
  */
 
 void futer_event_thread_init(void) {
-    futer_thread_create(
-        FUTER_THREAD_EVEN7RUNNER, futer, futer_event_thread_run,
-        "even7runner: i'm a robot, beep, boop -[8)][==]");
+    futer_thread_create(FUTER_THREAD_EVEN7RUNNER, futer,
+                        futer_event_thread_run, "even7runner");
 }
-
-#if 0
-void futer_event_wakeup(void) {
-    if (futer->even7runner
-        && pthread_self() != futer->even7runner->thread_id)
-        pthread_sigqueue(futer->even7runner->thread_id, SIGUSR1,
-                         (union sigval) 0);
-}
-#endif
 
 void *futer_event_thread_run(void *arg) {
     futer_lifecycle_phase_enum lcp;
@@ -43,10 +33,7 @@ void *futer_event_thread_run(void *arg) {
     me = (futer_thread_t *) arg;
 
     futer_thread_runner_init(me);
-
-    me->state = FUTER_THREAD_STATE_STARTED;
-
-    pthread_cond_signal(&futer->condvar.thread_started);
+    futer_thread_runner_init_done(me);
 
     /* this starting arrangement will handily block all the event
      * traffic generating activity in the program until we have an
@@ -62,6 +49,7 @@ void *futer_event_thread_run(void *arg) {
                           &futer->mutex.event_q);
         FUTER_GET_LCP(lcp);
     }
+
     pthread_mutex_unlock(&futer->mutex.event_q);
 
     while (1) {

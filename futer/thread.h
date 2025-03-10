@@ -10,8 +10,8 @@ void futer_thread_init(void);
 void futer_thread_shutdown(void);
 void futer_thread_create(futer_thread_type_enum type, void *owner,
                          void *(*func)(void *), char *name);
-/* initialize me->sigset, block most signals etc */
 void futer_thread_runner_init(futer_thread_t *me);
+void futer_thread_runner_init_done(futer_thread_t *me);
 
 const char *futer_thread_debug_prefix_get(void);
 

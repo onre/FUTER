@@ -3,11 +3,6 @@
 #include "futer/lut.h"
 #include "futer/font.h"
 
-#define PROWS  12
-#define PCOLS  18
-#define PXSTEP 20
-#define PYSTEP 20
-
 static futer_window *mainwin;
 static futer_colorpicker *colorpicker;
 
@@ -24,9 +19,8 @@ int main(int argc, char **argv) {
 
     futer_init("colorpicker");
 
-    mainwin = futer_window_create(
-        /* futer_size_new(X_SQUARES * 144 + 32, Y_SQUARES * 160 + 128), */
-        futer_size_new(400, 400), futer_position_new(0, 0));
+    mainwin     = futer_window_create(futer_size_new(400, 400),
+                                      futer_position_new(0, 0));
 
     quit_button = futer_button_create(NULL);
 
@@ -62,7 +56,7 @@ int main(int argc, char **argv) {
 
     /* ok_button->click = ok; */
 
-    sizep     = futer_size_new(PCOLS * PXSTEP, (PROWS + 3) * PYSTEP);
+    sizep     = futer_size_new(360, 300);
     positionp = futer_position_new(0, 0);
     placementp =
         futer_placement_new(FUTER_PLACEMENT_GRAVITATIONAL, 0, 0,

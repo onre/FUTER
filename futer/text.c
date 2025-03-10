@@ -142,7 +142,7 @@ void futer_text_recalc(void *p) {
     }
 
 
-#ifdef DEBUG_BOUNDING_BOX
+#ifdef FUTER_DEBUG_BOUNDING_BOX
 
     plp      = futer_polyline_new(5);
 
@@ -161,8 +161,8 @@ void futer_text_recalc(void *p) {
 #endif
 
     if (1 || memcmp(prevextents, ftp->extents, sizeof(futer_extents))) {
-        if (ftp->_drawinfo->xcb_drawable)
-            futer_destroy_pixmap(ftp->_drawinfo->xcb_drawable);
+        if (ftp->frontbuf)
+            futer_destroy_pixmap(ftp->frontbuf);
 
         if ((ftp->extents->right - ftp->extents->left) * 2
             > ftp->size->width)
@@ -176,17 +176,15 @@ void futer_text_recalc(void *p) {
         else
             pixmaph = ftp->size->height;
 
-        ftp->_drawinfo->xcb_drawable =
-            futer_create_pixmap(pixmapw, pixmaph);
+        ftp->frontbuf = futer_create_pixmap(pixmapw, pixmaph);
     } else {
         debugprintf(D_PLZ "%s: recycling xcb_drawable\n", FUPR(ftp));
         futer_clear_xcb_drawable((futer_drawable_t *) ftp,
-                                 ftp->_drawinfo->xcb_drawable);
+                                 ftp->frontbuf);
     }
 
     futer_draw_one_on_xcb_drawable((futer_drawable_t *) ftp,
-                                   ftp->_drawinfo->xcb_drawable,
-                                   futer->zero_position);
+                                   ftp->frontbuf, futer->zero_position);
 
     futer_primitives_clear(ftp->_drawinfo->primitives);
 

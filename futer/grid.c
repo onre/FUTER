@@ -258,16 +258,13 @@ void futer_grid_recalc(void *p) {
 
     gridp->drawpadcopypen = xcb_generate_id(futer->screen->xcb_conn);
 
-    futer_copy_area(gridp->_drawinfo->xcb_drawable, gridp->gridpad,
+    futer_copy_area(gridp->frontbuf, gridp->gridpad,
                     futer->zero_position, gridpos, gridp->size, 0, 0);
 
     copyareap = futer_copyarea_new(0, 0, 0, 0, 0);
     futer_drawinfo_add_primitive(gridp->_drawinfo, copyareap);
 
     gridp->_drawinfo->flags = FUTER_DRAWINFO_CLEAR;
-
-    gridp->state->draw &= ~FUTER_S_MUST_RECALC;
-    gridp->state->draw |= FUTER_S_MUST_REDRAW;
 }
 
 /**
@@ -406,10 +403,6 @@ void futer_grid_keydown(void *p, futer_event *fep) {
     default:
         return;
     }
-
-    gridp->state->draw |= FUTER_S_MUST_RECALC;
-
-    futer_drawable_request_refresh(futer_find_window(gridp));
 }
 
 void futer_grid_click(void *p, futer_event *fep) {
@@ -459,11 +452,8 @@ void futer_grid_click(void *p, futer_event *fep) {
         return;
     };
 
-    gridp->state->draw |= FUTER_S_MUST_RECALC;
-
-    futer_drawable_request_refresh(futer_find_window(gridp));
-
-    debugprintf(D_WTF "zoom %d x %d\n", gridp->zoom, gridp->grid_x);
+    debugprintf(D_WTF "futer_grid_click(): zoom %d x %d\n", gridp->zoom,
+                gridp->grid_x);
 
     /* 4 5 rulla, 6 7 sivut, 8 9 back forward */
 }

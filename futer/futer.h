@@ -96,17 +96,6 @@ typedef struct futer_drawinfo {
 
     futer_primitives *primitives;
 
-    /**
-     * figure out how to copyarea this nicely.
-     *
-     * ...make widgets render themselves into these, then just
-     * copyarea all of them to the actual window!
-     */
-    xcb_pixmap_t xcb_drawable;
-
-    /**
-     * the window fills in these and the widget obeys.
-     */
     futer_position_t *position;
     futer_size_t *size;
 } futer_drawinfo;

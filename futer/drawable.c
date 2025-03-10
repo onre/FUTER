@@ -30,6 +30,10 @@ void futer_drawable_init(void *p, void (*refresh)(void *),
         drawablep->recalc = recalc;
     if (redraw != NULL)
         drawablep->redraw = redraw;
+    /* TODO: make arg */
+    drawablep->update        = futer_drawable_update;
+
+    drawablep->react         = futer_drawable_react;
 
     drawablep->set_size      = futer_drawable_set_size;
     drawablep->set_position  = futer_drawable_set_position;
@@ -37,17 +41,104 @@ void futer_drawable_init(void *p, void (*refresh)(void *),
     drawablep->set_style     = futer_drawable_set_style;
     if (drawablep->traits & FUTER_TRAIT_WANT_HITBOX)
         drawablep->process_event = futer_drawable_process_event;
+
+    drawablep->state->draw = FUTER_S_MUST_RECALC;
+}
+
+void futer_drawable_react(void *p) {
+    futer_drawable_t *drawablep;
+    futer_surface_t *surfacep;
+    char *surfacestr, *drawablestr;
+
+    _p_to_drawablep;
+    _p_to_surfacep;
+
+    surfacestr  = FUPRINT(surfacep);
+    drawablestr = FUPRINT(drawablep);
+
+    if (drawablep->state->error) {
+        debugprintf(D_ANGSTA "%s in error state\n", drawablestr);
+        goto out;
+    }
+
+#ifdef FUTER_DEBUG_REACTIONS
+    debugprintf(D_MISC D_LTBLUE "provoked" D_NC ": ");
+    FUPRINL(drawablep);
+#endif
+
+    if (drawablep->state->draw & FUTER_S_MUST_RELAYOUT
+        && drawablep->traits & FUTER_TRAIT_SURFACE) {
+        if (surfacep->relayout) {
+#ifdef FUTER_DEBUG_REACTIONS
+            debugprintf(D_MISC D_CYAN "reaction" D_NC
+                                      ": relayout() for ");
+            FUPRINL(drawablep);
+#endif
+            surfacep->relayout(surfacep);
+            drawablep->state->draw &= ~FUTER_S_MUST_RELAYOUT;
+            drawablep->state->draw |= FUTER_S_RESIZED;
+        } else
+            debugprintf(D_WTF "%s has no relayout()\n", surfacestr);
+    }
+    if (drawablep->state->draw & FUTER_S_MUST_RECALC) {
+        if (drawablep->recalc) {
+#ifdef FUTER_DEBUG_REACTIONS
+            debugprintf(D_MISC D_PINK "reaction" D_NC
+                                      ": recalc() for ");
+            FUPRINL(drawablep);
+#endif
+            drawablep->recalc(drawablep);
+            drawablep->state->draw &= ~FUTER_S_MUST_RECALC;
+            drawablep->state->draw &= ~FUTER_S_RESIZED;
+            drawablep->state->draw |= FUTER_S_MUST_REDRAW;
+        } else
+            debugprintf(D_WTF "%s has no recalc()\n", drawablestr);
+    }
+    if (drawablep->state->draw & FUTER_S_MUST_REDRAW) {
+        if (drawablep->redraw) {
+#ifdef FUTER_DEBUG_REACTIONS
+            debugprintf(D_MISC D_YELLOW "reaction" D_NC
+                                        ": redraw() for ");
+            FUPRINL(drawablep);
+#endif
+            futer_drawable_draw(drawablep);
+            drawablep->state->draw &= ~FUTER_S_MUST_REDRAW;
+            drawablep->state->draw |=
+                FUTER_S_REDRAWN | FUTER_S_MUST_UPDATE;
+        } else
+            debugprintf(D_WTF "%s has no redraw()\n", drawablestr);
+    }
+    if (drawablep->state->draw & FUTER_S_MUST_UPDATE) {
+        if (drawablep->update) {
+#ifdef FUTER_DEBUG_REACTIONS
+            debugprintf(D_MISC D_LTGREEN "reaction" D_NC
+                                         ": update() for ");
+            FUPRINL(drawablep);
+#endif
+            drawablep->update(drawablep);
+            drawablep->state->draw &= ~FUTER_S_MUST_UPDATE;
+            drawablep->state->draw &= ~FUTER_S_REDRAWN;
+        } else
+            debugprintf(D_WTF "%s has no update()\n", drawablestr);
+    }
+
+out:
+    free(surfacestr);
+    free(drawablestr);
 }
 
 void futer_drawable_update(void *p) {
     futer_drawable_t *drawablep;
+    futer_surface_t *surfacep;
 
     _p_to_drawablep;
+    _p_to_surfacep;
 
-    _wtf_drawable(
-        drawablep,
-        "default update function called, redirecting to refresh()\n");
-    drawablep->refresh(p);
+    C();
+
+    if (drawablep->traits & FUTER_TRAIT_SURFACE)
+        for (int i = 0; i < surfacep->nsubs; i++)
+            surfacep->subs[i]->react(surfacep->subs[i]);
 }
 
 void futer_drawable_refresh(void *p) {
@@ -62,11 +153,6 @@ void futer_drawable_refresh(void *p) {
         free(estr);
         return;
     }
-
-    if (fdp->state->draw & FUTER_S_MUST_RECALC)
-        fdp->recalc(p);
-    if (fdp->state->draw & FUTER_S_MUST_REDRAW)
-        fdp->redraw(p);
 }
 
 void futer_drawable_set_position(void *p, futer_position_t *positionp) {
@@ -203,6 +289,9 @@ void futer_drawable_destroy_scratchpad(xcb_drawable_t scratchpad) {
 
 void futer_drawable_allocate_buffers(void *p) {
     futer_drawable_t *drawablep;
+#ifdef FUTER_DEBUG_BACK_BUFFER_ALLOC
+    char *t;
+#endif
 
     _p_to_drawablep;
 
@@ -214,10 +303,16 @@ void futer_drawable_allocate_buffers(void *p) {
     drawablep->frontbuf =
         futer_get_xcb_id(p, FUTER_XI_DRAWINFO_DRAWABLE);
 
-    xcb_create_pixmap(futer->screen->xcb_conn, XCB_COPY_FROM_PARENT,
-                      drawablep->frontbuf,
+    xcb_create_pixmap(futer->screen->xcb_conn,
+                      futer->screen->root_depth, drawablep->frontbuf,
                       futer->screen->xcb_screen->root,
                       drawablep->size->width, drawablep->size->height);
+
+#ifdef FUTER_DEBUG_BACK_BUFFER_ALLOC
+    t = FUPR(drawablep);
+    debugprintf(D_MISC "%s frontbuf XCB ID: %d\n", t,
+                drawablep->frontbuf);
+#endif
 
     futer_clear_xcb_drawable_by_size(
         drawablep->size, drawablep->frontbuf,
@@ -228,14 +323,24 @@ void futer_drawable_allocate_buffers(void *p) {
             futer_get_xcb_id(p, FUTER_XI_DRAWINFO_DRAWABLE);
 
         xcb_create_pixmap(
-            futer->screen->xcb_conn, XCB_COPY_FROM_PARENT,
+            futer->screen->xcb_conn, futer->screen->root_depth,
             drawablep->backbuf, futer->screen->xcb_screen->root,
             drawablep->size->width, drawablep->size->height);
+
+#ifdef FUTER_DEBUG_BACK_BUFFER_ALLOC
+        debugprintf(D_MISC "%s backbuf XCB ID: %d\n", t,
+                    drawablep->backbuf);
+#endif
 
         futer_clear_xcb_drawable_by_size(
             drawablep->size, drawablep->backbuf,
             futer_gimme_pen(FUTER_COLPURP_BG, drawablep)[1]);
     }
+    futer_flush();
+
+#ifdef FUTER_DEBUG_BACK_BUFFER_ALLOC
+    free(t);
+#endif
 }
 
 
@@ -307,33 +412,7 @@ void futer_drawable_set_style(void *p, futer_style *fstp) {
         fdp->style = futer_style_new(fstp);
     else
         futer_style_copy_values(fdp->style, fstp);
-
-#if 0
-    fdp->state->draw = FUTER_S_NEED_RECALC;
-
-    fep              = futer_event_new(FUTER_E_REFRESH_REQUEST);
-    fep->target      = (futer_drawable *) fdp;
-    futer_event_add(fep, p);
-#endif
 }
-
-#if 0
-void futer_drawable_set_pen(void *p, uint8_t index,
-                            xcb_gcontext_t *pen) {
-    futer_drawable_t *fdp;
-
-    _p_to_fdp;
-
-    if (!pen)
-        NOPE("that's not a pen");
-    if (!*pen)
-        NOPE("that looks like a pen but has no ink");
-    if (index > 0xf)
-        NOPE("only got 0x10 pockets");
-
-    fdp->pens[index] = *pen;
-}
-#endif
 
 void futer_drawable_check(void *p) {
     futer_drawable_t *fdp;
@@ -367,6 +446,8 @@ void futer_drawable_request_refresh(void *p) {
 
     _p_to_fdp;
 
+    FYI("*** LEGACY ***\n");
+
     fdp->state->draw |= FUTER_S_MUST_RECALC;
 
     fep         = futer_event_new(FUTER_E_REFRESH_REQUEST);
@@ -379,6 +460,8 @@ void futer_drawable_request_redraw(void *p) {
     futer_event *fep;
 
     _p_to_fdp;
+
+    FYI("*** LEGACY ***\n");
 
     fdp->state->draw |= FUTER_S_MUST_REDRAW;
 
@@ -394,9 +477,13 @@ void futer_drawable_draw_sub(void *p, void *s) {
     _p_to_surfacep;
     _s_to_subp;
 
-    futer_surface_clear_sub_rect(surfacep, subp);
-    futer_surface_copy_sub(surfacep, subp);
+    C();
 
+    /* futer_surface_clear_sub_rect(surfacep,  subp); */
+    /* futer_surface_copy_sub(surfacep, subp); */
+
+    futer_window_draw_sub(p, s);
+    futer_window_draw(p);
     /* TODO: pester surface about redrawing itself? */
 }
 
@@ -417,80 +504,37 @@ void futer_drawable_back_to_front(void *p) {
                     futer->zero_position, fdp->size, 0, 0);
 }
 
-#if 0
-/**
- * causes the drawable to draw itself on its xcb_drawable
- */
-void futer_drawable_draw(void *p) {
-    futer_drawable_t *fdp;
-
-    _p_to_fdp;
-
-    if (fdp->state->visibility != FUTER_V_VISIBLE)
-        return;
-
-    if (!fdp->_drawinfo)
-        NOPE("won't draw without _drawinfo");
-
-    if (fdp->state->draw & FUTER_S_RESIZED) {
-        futer_drawable_setup_back_buffer(fdp);
-        fdp->state->draw &= ~FUTER_S_RESIZED;
-    }
-
-    if (!fdp->xcb_drawable || !fdp->_drawinfo->xcb_drawable)
-        futer_drawable_setup_back_buffer(fdp);
-
-    if (fdp->state->draw & FUTER_S_MUST_RECALC)
-        fdp->recalc(fdp);
-
-    if (fdp->_drawinfo->flags & FUTER_DRAWINFO_CLEAR)
-        futer_clear_xcb_drawable_by_size(
-            fdp->size, fdp->xcb_drawable,
-            futer_gimme_pen(FUTER_COLPURP_BG, fdp)[1]);
-
-    if (fdp->traits & FUTER_TRAIT_WANT_BACKBUF)
-        futer_drawable_back_to_front(fdp);
-    else
-        futer_draw_one_on_xcb_drawable(fdp, fdp->xcb_drawable,
-                                       futer->zero_position);
-    fdp->state->draw = FUTER_S_REDRAWN;
-}
-#endif
-
 void futer_drawable_draw(void *p) {
     futer_drawable_t *drawablep;
 
     _p_to_drawablep;
 
+    C();
+
     if (drawablep->state->visibility != FUTER_V_VISIBLE)
         return;
 
-    if ((drawablep->state->draw & FUTER_S_RESIZED)
-        || !drawablep->frontbuf
+    if (!drawablep->frontbuf
         || (!drawablep->backbuf
-            && (drawablep->traits & FUTER_TRAIT_WANT_BACKBUF))) {
+            && (drawablep->traits & FUTER_TRAIT_WANT_BACKBUF)))
         futer_drawable_allocate_buffers(drawablep);
-        drawablep->state->draw &= ~FUTER_S_RESIZED;
-    }
-
-    /**
-     * recalc is only in drawable.
-     */
-    if (drawablep->state->draw & FUTER_S_MUST_RECALC)
-        drawablep->recalc(drawablep);
 
     if (drawablep->_drawinfo->flags & FUTER_DRAWINFO_CLEAR)
         futer_clear_xcb_drawable_by_size(
-            drawablep->size, drawablep->frontbuf,
+            drawablep->size,
+            (drawablep->traits & FUTER_DRAWINFO_USE_BACKBUF)
+                ? drawablep->backbuf
+                : drawablep->frontbuf,
             futer_gimme_pen(FUTER_COLPURP_BG, drawablep)[1]);
 
     /**
      * here the drawable's draw function is called and it does whatever
      * is necessary. first we check for a terrible footgun.
+     *
+     * for example, in case of button this chooses the right buffer to copy over.
      */
     if (drawablep->redraw != futer_drawable_draw)
         drawablep->redraw(drawablep);
-    drawablep->state->draw &= ~FUTER_S_MUST_REDRAW;
 
     /**
      * at this point there is no excuse for not having one.
@@ -498,13 +542,12 @@ void futer_drawable_draw(void *p) {
     if (!drawablep->_drawinfo)
         _wtf_drawable(drawablep, "can't draw, no drawinfo\n");
 
-    if (drawablep->traits & FUTER_TRAIT_WANT_BACKBUF)
-        futer_drawable_back_to_front(drawablep);
-    else
-        futer_draw_one_on_xcb_drawable(drawablep, drawablep->frontbuf,
-                                       futer->zero_position);
-
-    drawablep->state->draw |= FUTER_S_REDRAWN;
+    futer_draw_one_on_xcb_drawable(
+        drawablep,
+        (drawablep->traits & FUTER_DRAWINFO_USE_BACKBUF)
+            ? drawablep->backbuf
+            : drawablep->frontbuf,
+        futer->zero_position);
 
     futer_drawable_draw_sub((futer_surface_t *) drawablep->surface,
                             drawablep);
@@ -559,6 +602,7 @@ void futer_drawable_process_event(void *p, futer_event *fep) {
 #endif
         break;
     }
+    drawablep->react(drawablep);
     futer_event_destroy(fep);
 }
 
@@ -627,7 +671,8 @@ futer_extents *futer_drawable_print(void *p, int16_t x, int16_t y,
     futer_drawinfo_add_primitives(
         fdp->_drawinfo,
         futer_render_text(fsp, fdp->style->font,
-                          &_DEFAULT_SMALL_TEXT_GC, scale, x, y));
+                          &futer_gimme_pen(FUTER_COLPURP_FG, fdp)[1],
+                          scale, x, y));
 
     return fexp;
 }

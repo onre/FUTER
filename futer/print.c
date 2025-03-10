@@ -3,8 +3,43 @@
 #include "hershey.h"
 #include "print.h"
 
-
 void debugprintf(char *fmt, ...) {
+    char *vastr, *outstr, *outstrp, *timestr;
+    struct tm *now_tm;
+    time_t now;
+    va_list va;
+
+    calloc_and_check(outstr, 1, 1024);
+    calloc_and_check(now_tm, 1, sizeof(struct tm));
+    calloc_and_check(timestr, 1, 32);
+    vastr = NULL;
+
+    va_start(va, fmt);
+    vasprintf(&vastr, fmt, va);
+    va_end(va);
+
+    outstrp = outstr;
+
+    now     = time(NULL);
+
+    localtime_r(&now, now_tm);
+
+    strftime(timestr, 31, "%H:%M:%S", now_tm);
+    outstrp +=
+        sprintf(outstr, "%s [%hx]", timestr,
+                (unsigned short) ((pthread_self() >> 16) & 0xffff));
+    free(timestr);
+    free(now_tm);
+
+    outstrp += sprintf(outstrp, "%s" D_NO, vastr);
+
+    fprintf(stderr, "%s", outstr);
+    fflush(stderr);
+    free(vastr);
+    free(outstr);
+}
+
+void debugprintf_n(char *fmt, ...) {
     futer_thread_t *me = futer_thread_self();
     char *vastr, *outstr, *outstrp, *timestr;
     struct tm *now_tm;
@@ -69,6 +104,7 @@ char *futype_str(futyped *fp, int verbosity) {
     futer_drawable_simpletext_t *simpletextp;
     futer_position_t *fpp;
     futer_size_t *fszp;
+    futer_thread_t *threadp;
     futer_extents *fexp;
     futer_screen *fscrp;
     futer_window *fwp;
@@ -88,6 +124,10 @@ char *futype_str(futyped *fp, int verbosity) {
             sprintf(ret, "(unknown) %d@%p", fp->futype, fp);
         else {
             switch (fp->futype) {
+            case FUTYPE_THREAD:
+                threadp = (futer_thread_t *) fp;
+                retp += sprintf(ret, "{%s}", threadp->name);
+                break;
             case FUTYPE_BUTTON:
             case FUTYPE_SIMPLETEXT:
             case FUTYPE_TEXT:

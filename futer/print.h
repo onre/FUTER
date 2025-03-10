@@ -13,14 +13,32 @@ char *futype_str(futyped *fp, int verbosity);
 #define D_PRINT "        lp0: "
 
 #ifdef DEBUG
+void debugprintf_n(char *fmt, ...);
 void debugprintf(char *fmt, ...);
 #else
 #define debugprintf(...)
+#define debugprintf_n(...)
 #endif /* DEBUG */
 
 #define FUPR(_fp)     futype_str((futyped *) _fp, FUPRINT_TERSE)
 #define FUPRINT(_fp)  futype_str((futyped *) _fp, FUPRINT_VERBOSE)
 #define FUPRINTV(_fp) futype_str((futyped *) _fp, FUPRINT_EXTRA_VERBOSE)
+
+#define FUPRI(_fp)                                                     \
+    do {                                                               \
+        char *__strp = futype_str((futyped *) _fp, FUPRINT_TERSE);     \
+        fprintf(stderr, "%s", __strp);                                 \
+        fflush(stderr);                                                \
+        free(__strp);                                                  \
+    } while (0)
+
+#define FUPRINL(_fp)                                                   \
+    do {                                                               \
+        char *__strp = futype_str((futyped *) _fp, FUPRINT_TERSE);     \
+        fprintf(stderr, "%s\n", __strp);                               \
+        fflush(stderr);                                                \
+        free(__strp);                                                  \
+    } while (0)
 
 #define FUWHERE(_fd)                                                   \
     do {                                                               \

@@ -5,24 +5,25 @@
 
 void futer_layout_drawables_on_drawable(void *p, void *pp,
                                         int nthings) {
-    futer_drawable_t *canvasp;
+    futer_surface_t *surfacep;
     futer_drawable_t **itemsp;
     futer_drawable_t *fdp;
     futer_event *fep;
     uint16_t w, h, cnt;
 
-    FUCHECK_DRAWABLE(p);
+    _p_to_surfacep;
 
-    canvasp = (futer_drawable_t *) p;
-    itemsp  = (futer_drawable_t **) pp;
+    itemsp = (futer_drawable_t **) pp;
 
-    w       = canvasp->size->width;
-    h       = canvasp->size->height;
-    cnt     = 0;
+    w      = surfacep->size->width;
+    h      = surfacep->size->height;
+    cnt    = 0;
 
     for (int i = 0; i < nthings; i++) {
         if (!itemsp[i])
             NOPE("in-between missing drawable?");
+
+        FUCHECK_DRAWABLE(itemsp[i]);
 
         fdp = itemsp[i];
         if (!fdp->state)
@@ -103,7 +104,7 @@ void futer_layout_drawables_on_drawable(void *p, void *pp,
 
 #ifdef FUTER_DEBUG_LAYOUT
             char *debugstr, *debugstr2;
-            debugstr  = FUPR(canvasp);
+            debugstr  = FUPR(surfacep);
             debugstr2 = FUPR(fdp);
             debugprintf(D_FUTER "layout: %s: %s goes to %d, %d\n",
                         debugstr, debugstr2, fdp->position->eff_x,
@@ -115,7 +116,7 @@ void futer_layout_drawables_on_drawable(void *p, void *pp,
             /* these are to be drawn in futer_window_refresh() */
 
             if (fdp->traits & FUTER_TRAIT_WANT_FRAME)
-                futer_drawable_add_frame(canvasp, fdp);
+                futer_drawable_add_frame(surfacep, fdp);
 
             fdp->state->draw = FUTER_S_MUST_RECALC;
             cnt++;
@@ -130,5 +131,5 @@ void futer_layout_drawables_on_drawable(void *p, void *pp,
                 nthings);
 #endif
 
-    canvasp->state->draw &= ~FUTER_S_MUST_RELAYOUT;
+    surfacep->state->draw &= ~FUTER_S_MUST_RELAYOUT;
 }

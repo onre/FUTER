@@ -10,6 +10,13 @@
 #define _XLUT16(_x) (xlut ? xlut->values[(uint16_t) _x] : _x)
 #define _YLUT16(_x) (ylut ? ylut->values[(uint16_t) _x] : _x)
 
+#if 0
+/* TODO: allocate once etc */
+static xcb_point_t **xcb_points;
+static xcb_rectangle_t **xcb_rectangles;
+static xcb_segment_t **xcb_segments;
+#endif
+
 void futer_draw_drawinfo_on_xcb_drawable(futer_drawinfo *fdip,
                                          xcb_drawable_t xcb_drawable,
                                          int16_t xoff, int16_t yoff,
@@ -42,17 +49,18 @@ void futer_draw_drawinfo_on_xcb_drawable(futer_drawinfo *fdip,
 
     for (int n = 0; n < fdip->primitives->nprimitives; n++) {
         if (!fdip->primitives->primitives[n])
-            NOPE("NULL drawable");
+            NOPE("primitive gone");
+
         if (!(futer_primitive *) fdip->primitives->primitives[n]->pen)
             NOPE("you forgot the pen!");
 
         switch (fdip->primitives->primitives[n]->futype) {
         case FUTYPE_COPYAREA:
             cap = (futer_copyarea *) fdip->primitives->primitives[n];
-            xcb_copy_area(futer->screen->xcb_conn, fdip->xcb_drawable,
+            xcb_copy_area(futer->screen->xcb_conn, cap->src,
                           xcb_drawable, futer->screen->copyarea_gc,
-                          cap->srcx, cap->srcy, x, y, fdip->size->width,
-                          fdip->size->height);
+                          cap->srcx, cap->srcy, x, y, cap->width,
+                          cap->height);
 
             break;
         case FUTYPE_POLYFILL:
@@ -135,22 +143,20 @@ void futer_draw_one_on_xcb_drawable(void *p,
 
     memset(&tline, 0, sizeof tline);
     memset(&trect, 0, sizeof trect);
-
-#undef DEBUG_WHAT_IS_DRAWN
-#ifdef DEBUG_WHAT_IS_DRAWN
+#ifdef FUTER_DEBUG_DRAWING
     char *strwhat;
     strwhat = FUPRINT(fdp);
-    dprintf(D_WTF "drawing: %s\n", strwhat);
-    dprintf(D_WTF "surface: %d\n", xcb_drawable);
-
-    if (!xcb_drawable)
-        raise(SIGINT);
+    debugprintf(D_WTF "drawing: %s\n", strwhat);
+    debugprintf(D_WTF "surface: %d\n", xcb_drawable);
 
     free(strwhat);
 #endif
 
-    if (!xcb_drawable)
+    if (!xcb_drawable) {
         debugprintf(D_WTF "no xcb_drawable\n");
+        fdp->state->error |= FUTER_S_XCB_DRAWABLE_MISSING;
+        return;
+    }
 
     if (fdp->_drawinfo->flags & FUTER_DRAWINFO_CLEAR)
         futer_clear(fdp, xcb_drawable);
@@ -164,25 +170,35 @@ void futer_draw_one_on_xcb_drawable(void *p,
     }
 
     for (int n = 0; n < fdp->_drawinfo->primitives->nprimitives; n++) {
-        if (!fdp->_drawinfo->primitives->primitives[n])
-            NOPE("NULL drawable");
+        if (!fdp->_drawinfo->primitives->primitives[n]) {
+            debugprintf(D_WTF "gap in primitive sequence\n");
+            fdp->state->error |= FUTER_S_DRAWINFO_CORRUPTED;
+            return;
+        }
+
         if (!(futer_primitive *) fdp->_drawinfo->primitives
                  ->primitives[n]
-                 ->pen)
-            NOPE("you forgot the pen!");
+                 ->pen) {
+            debugprintf(D_WTF "primitive missing the pen\n");
+            fdp->state->error |= FUTER_S_DRAWINFO_PEN_MISSING;
+            return;
+        }
 
         switch (fdp->_drawinfo->primitives->primitives[n]->futype) {
         case FUTYPE_COPYAREA:
             cap = (futer_copyarea *)
                       fdp->_drawinfo->primitives->primitives[n];
-            if (fdp->xcb_drawable)
-                xcb_copy_area(futer->screen->xcb_conn,
-                              fdp->_drawinfo->xcb_drawable,
+
+            if (cap->src)
+                xcb_copy_area(futer->screen->xcb_conn, cap->src,
                               xcb_drawable, futer->screen->copyarea_gc,
-                              cap->srcx, cap->srcy, x, y,
-                              fdp->size->width, fdp->size->height);
-            else
-                debugprintf(D_LOL "skipped copyarea\n");
+                              cap->srcx, cap->srcy, x, y, cap->width,
+                              cap->height);
+            else {
+                debugprintf(D_LOL "copyarea has no src\n");
+                fdp->state->error |= FUTER_S_COPYAREA_SRC_MISSING;
+                return;
+            }
             break;
         case FUTYPE_POLYFILL:
             pfp = (futer_polyfill *)
@@ -239,8 +255,9 @@ void futer_draw_one_on_xcb_drawable(void *p,
 
             break;
         default:
-            NOPE("unknown drawable %d",
-                 fdp->_drawinfo->primitives->primitives[n]->futype);
+            debugprintf(D_WTF "unknown drawinfo primitive\n");
+            fdp->state->error |= FUTER_S_DRAWINFO_CORRUPTED;
+            return;
         };
     }
 }
@@ -263,6 +280,7 @@ void futer_draw_on_xcb_drawable(futer_drawable_t **fdpp, size_t n,
             debugprintf(D_MISC
                         "skipping %s because of missing drawinfo\n",
                         str);
+            fdpp[i]->state->error |= FUTER_S_DRAWINFO_MISSING;
             free(str);
             continue;
         }
@@ -289,18 +307,11 @@ void futer_clear_xcb_drawable_by_size(futer_size_t *szp,
     rect.width  = szp->width;
     rect.height = szp->height;
 
-#if 0
-    xcb_poly_fill_rectangle(futer->screen->xcb_conn, xcb_drawable,
-                            futer->screen->palette->pen(
-                                futer->prog->style->colormap->bg, 1),
-                            1, &rect);
-#endif
-
     xcb_poly_fill_rectangle(futer->screen->xcb_conn, xcb_drawable, pen,
                             1, &rect);
 }
 
-/* uses effective xy */
+/* clear the area occupied by *p on xcb_drawable. uses *p size and eff_xy. */
 void futer_clear_xcb_drawable(void *p, xcb_drawable_t xcb_drawable) {
     xcb_rectangle_t rect;
     futer_drawable_t *fdp;
@@ -313,18 +324,12 @@ void futer_clear_xcb_drawable(void *p, xcb_drawable_t xcb_drawable) {
     rect.width  = fdp->size->width;
     rect.height = fdp->size->height;
 
-#if 0
-    xcb_poly_fill_rectangle(futer->screen->xcb_conn, xcb_drawable,
-                            futer->screen->palette->pen(
-                                futer->prog->style->colormap->bg, 1),
-                            1, &rect);
-#endif
     xcb_poly_fill_rectangle(futer->screen->xcb_conn, xcb_drawable,
                             futer_gimme_pen(FUTER_COLPURP_BG, fdp)[1],
                             1, &rect);
 }
 
-/* uses effective xy */
+/* works only with windows. clears the area from eff_xy to width x height. */
 void futer_clear(void *p, xcb_drawable_t xcb_drawable) {
     futer_drawable_t *fdp;
 
@@ -348,8 +353,7 @@ xcb_pixmap_t futer_create_pixmap(uint16_t width, uint16_t height) {
                       futer->screen->xcb_screen->root, width, height);
 
     xcb_poly_fill_rectangle(futer->screen->xcb_conn, pixmap_id,
-                            futer->screen->palette->pen(
-                                futer->prog->style->colormap->bg, 1),
+                            futer_gimme_pen(FUTER_COLPURP_BG, NULL)[1],
                             1, &rect);
 
     return pixmap_id;

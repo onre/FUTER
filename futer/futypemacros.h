@@ -111,6 +111,12 @@ inline static void _IS_FU_DRAWABLE(futyped *p) {
         fwp = (futer_window *) p;                                      \
     } while (0)
 
+#define _p_to_windowp                                                  \
+    do {                                                               \
+        FUCHECK(p, FUTYPE_WINDOW);                                     \
+        windowp = (futer_window *) p;                                  \
+    } while (0)
+
 #define _p_to_fcp                                                      \
     do {                                                               \
         FUCHECK(p, FUTYPE_CANVAS);                                     \

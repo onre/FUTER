@@ -190,7 +190,8 @@ void futer_text_recalc(void *p) {
 
     futer_primitives_clear(ftp->_drawinfo->primitives);
 
-    cap = futer_copyarea_new(0, 0);
+    cap = futer_copyarea_new(0, 0, ftp->size->width, ftp->size->height,
+                             ftp->frontbuf);
 
     futer_primitives_add(ftp->_drawinfo->primitives,
                          (futer_primitive *) cap);

@@ -51,8 +51,8 @@ futer_position_t *futer_position_relative_to(void *p, void *p2) {
         char *d1, *d2;
         d1 = FUPR(fdp);
         d2 = FUPR(surfacep);
-#if 0
-        dprintf(D_WTF "%s searches for %s\n", d1, d2);
+#ifdef FUTER_DEBUG_POSITION
+        debugprintf(D_WTF "%s searches for %s\n", d1, d2);
 #endif
         free(d1);
         free(d2);
@@ -71,9 +71,9 @@ futer_position_t *futer_position_relative_to(void *p, void *p2) {
             char *d1, *d2;
             d1 = FUPR(searchp);
             d2 = FUPR(surfacep);
-#if 0
-            dprintf(D_WTF ">> %s ... %s   %d %d\n", d1, d2,
-                    positionp->eff_x, positionp->eff_y);
+#ifdef FUTER_DEBUG_POSITION
+            debugprintf(D_WTF ">> %s ... %s   %d %d\n", d1, d2,
+                        positionp->eff_x, positionp->eff_y);
 #endif
             free(d1);
             free(d2);

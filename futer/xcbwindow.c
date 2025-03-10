@@ -13,18 +13,18 @@ futer_window *futer_window_xcb_create(futer_window *fwp) {
 
     mask      = XCB_CW_BACK_PIXEL | XCB_CW_EVENT_MASK;
 
-    values[0] = fwp->screen->palette->rgb[fwp->style->colormap->bg];
+    /*     values[0] = futer_gimme_rgb(FUTER_COLPURP_BG, NULL); */
+    values[0] = futer->screen->xcb_screen->black_pixel;
     values[1] =
         XCB_EVENT_MASK_EXPOSURE | XCB_EVENT_MASK_BUTTON_RELEASE
         | XCB_EVENT_MASK_BUTTON_PRESS | XCB_EVENT_MASK_STRUCTURE_NOTIFY
-        | XCB_EVENT_MASK_RESIZE_REDIRECT | XCB_EVENT_MASK_POINTER_MOTION
+        | XCB_EVENT_MASK_RESIZE_REDIRECT /* | XCB_EVENT_MASK_POINTER_MOTION */
         | XCB_EVENT_MASK_KEY_PRESS | XCB_EVENT_MASK_KEY_RELEASE;
 
     if (!(fwp->wstate & FUTER_W_INITIALIZED))
         NOPE("fwp not FUTER_W_INITIIALIZED");
 
     fwp->xcb_window = futer_get_xcb_id(fwp, FUTER_XI_WINDOW);
-    fwp->frontbuf   = fwp->xcb_window;
 
     xcb_create_window(
         fwp->screen->xcb_conn,         /* connection */
@@ -40,6 +40,8 @@ futer_window *futer_window_xcb_create(futer_window *fwp) {
         fwp->screen->xcb_screen->root_visual, mask, values);
 
     fwp->wstate |= FUTER_W_XCB_CREATED;
+
+    futer_drawable_allocate_buffers(fwp);
 
     futer_flush(); /* in create_window() */
 

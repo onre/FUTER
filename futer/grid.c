@@ -261,7 +261,7 @@ void futer_grid_recalc(void *p) {
     futer_copy_area(gridp->_drawinfo->xcb_drawable, gridp->gridpad,
                     futer->zero_position, gridpos, gridp->size, 0, 0);
 
-    copyareap = futer_copyarea_new(0, 0);
+    copyareap = futer_copyarea_new(0, 0, 0, 0, 0);
     futer_drawinfo_add_primitive(gridp->_drawinfo, copyareap);
 
     gridp->_drawinfo->flags = FUTER_DRAWINFO_CLEAR;

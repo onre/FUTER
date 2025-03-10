@@ -37,29 +37,33 @@
 #define FUTER_THREAD_NAME_MA1N                  "main"
 #define FUTER_THREAD_NAME_XCBM4STER             "XCBm4ster"
 #define FUTER_THREAD_NAME_EVEN7RUNNER           "even7runner"
-#define FUTER_THREAD_NAME_BINDMAST3R            "bindmast3r"
+#define FUTER_THREAD_NAME_1NTERVAL              "1nterval"
 #define FUTER_THREAD_NAME_OTHER                 "other"
 
-#define FUTER_THREAD_START_TIMEOUT              1        /* seconds */
+#ifdef DEBUG
+#define FUTER_THREAD_START_TIMEOUT 60 /* seconds */
+#else
+#define FUTER_THREAD_START_TIMEOUT 1  /* seconds */
+#endif
 
-#define FUTER_EGA_BLACK                         0x0      /* 0x0 */
-#define FUTER_EGA_BLUE                          0xaa     /* 0x1 */
-#define FUTER_EGA_GREEN                         0xaa00   /* 0x2 */
-#define FUTER_EGA_CYAN                          0xaaaa   /* 0x3 */
-#define FUTER_EGA_RED                           0xaa0000 /* 0x4 */
-#define FUTER_EGA_PURPLE                        0xaa00aa /* 0x5 */
-#define FUTER_EGA_BROWN                         0xaa5500 /* 0x7 */
-#define FUTER_EGA_LTGRAY                        0xaaaaaa /* 0x6 */
-#define FUTER_EGA_GRAY                          0x555555 /* 0x8 */
-#define FUTER_EGA_LTBLUE                        0x5555ff /* 0x9 */
-#define FUTER_EGA_LTGREEN                       0x55ff55 /* 0xa */
-#define FUTER_EGA_LTCYAN                        0x55ffff /* 0xb */
-#define FUTER_EGA_PINK                          0xff5555 /* 0xc */
-#define FUTER_EGA_MAGENTA                       0xff55ff /* 0xd */
-#define FUTER_EGA_YELLOW                        0xffff55 /* 0xe */
-#define FUTER_EGA_WHITE                         0xffffff /* 0xf */
+#define FUTER_EGA_BLACK   0x0         /* 0x0 */
+#define FUTER_EGA_BLUE    0xaa        /* 0x1 */
+#define FUTER_EGA_GREEN   0xaa00      /* 0x2 */
+#define FUTER_EGA_CYAN    0xaaaa      /* 0x3 */
+#define FUTER_EGA_RED     0xaa0000    /* 0x4 */
+#define FUTER_EGA_PURPLE  0xaa00aa    /* 0x5 */
+#define FUTER_EGA_BROWN   0xaa5500    /* 0x7 */
+#define FUTER_EGA_LTGRAY  0xaaaaaa    /* 0x6 */
+#define FUTER_EGA_GRAY    0x555555    /* 0x8 */
+#define FUTER_EGA_LTBLUE  0x5555ff    /* 0x9 */
+#define FUTER_EGA_LTGREEN 0x55ff55    /* 0xa */
+#define FUTER_EGA_LTCYAN  0x55ffff    /* 0xb */
+#define FUTER_EGA_PINK    0xff5555    /* 0xc */
+#define FUTER_EGA_MAGENTA 0xff55ff    /* 0xd */
+#define FUTER_EGA_YELLOW  0xffff55    /* 0xe */
+#define FUTER_EGA_WHITE   0xffffff    /* 0xf */
 
-#define FUTER_PIXEL_ERROR                       0xffffdeaf
+#define FUTER_PIXEL_ERROR 0xffffdeaf
 
 typedef enum futer_coordinate_x_origin_enum {
     FUTER_X_ORIGIN_LEFT,
@@ -179,7 +183,19 @@ typedef struct futer_drawinfo {
         FUTER_DRAWINFO_CLEAR            = 1,
         FUTER_DRAWINFO_NOT_ON_SURFACE   = (1 << 1),
         FUTER_DRAWINFO_NO_BACK_BUFFER   = (1 << 2),
+        /* makes futer_draw_one_on_xcb_drawable()
+	 * use effective coords as the base offset
+	 * instead of absolute ones. used by drawables
+	 * which want to draw on themselves.
+	 */
         FUTER_DRAWINFO_USE_EFFECTIVE_XY = (1 << 3),
+
+        /* copy from back to surface instead of front.
+	 * handy for things like buttons with two state
+	 * graphics - both can be predrawn and then just
+	 * change this back and forth as required.
+	 */
+        FUTER_DRAWINFO_USE_BACKBUF      = (1 << 4),
     } flags;
 
     futer_primitives *primitives;
@@ -268,10 +284,7 @@ typedef struct futer_palette_entry_t {
 typedef struct futer_palette_t {
     FU_IDENTIFIABLE;
 
-    futer_palette_entry_t entries[FUTER_PALETTE_COLOURS];
-
-    uint32_t rgb[FUTER_PALETTE_COLOURS];
-    futer_pen_t gc[FUTER_PALETTE_COLOURS * FUTER_LINE_WEIGHTS];
+    futer_palette_entry_t **entries;
 } futer_palette_t;
 
 
@@ -403,10 +416,15 @@ typedef enum futer_eventstate_t {
 
 typedef enum futer_errorstate_t {
     FUTER_S_NO_NEWS,
-    FUTER_S_SIZE_MISSING      = 1,
-    FUTER_S_STYLE_MISSING     = (1 << 1),
-    FUTER_S_POSITION_MISSING  = (1 << 2),
-    FUTER_S_PLACEMENT_MISSING = (1 << 3),
+    FUTER_S_SIZE_MISSING         = 1,
+    FUTER_S_STYLE_MISSING        = (1 << 1),
+    FUTER_S_POSITION_MISSING     = (1 << 2),
+    FUTER_S_PLACEMENT_MISSING    = (1 << 3),
+    FUTER_S_XCB_DRAWABLE_MISSING = (1 << 4),
+    FUTER_S_DRAWINFO_CORRUPTED   = (1 << 5),
+    FUTER_S_DRAWINFO_PEN_MISSING = (1 << 6),
+    FUTER_S_COPYAREA_SRC_MISSING = (1 << 7),
+    FUTER_S_DRAWINFO_MISSING     = (1 << 8),
 } futer_errorstate_t;
 
 typedef enum futer_visibility_t {
@@ -530,6 +548,8 @@ typedef struct futer_text {
 typedef struct futer_button {
     FU_DRAWABLE;
     futer_label *label;
+
+    xcb_drawable_t scratchpad;
 } futer_button;
 
 typedef struct futer_canvas futer_canvas;
@@ -924,11 +944,7 @@ futer_placement_t *futer_placement_new(
     futer_placement_gravitational_v_enum vert_placement);
 futer_colormap_t *futer_create_default_colormap(void);
 futer_colormap_t *futer_get_default_colormap(void);
-futer_color_scheme_t *futer_create_default_color_scheme(void);
 futer_color_scheme_t *futer_get_default_color_scheme(void);
-
-futer_color_scheme_t *futer_color_scheme_new(void);
-futer_color_scheme_t *futer_color_scheme_copy(futer_color_scheme_t *);
 
 futer_style *futer_get_default_style(void);
 futer_label *futer_get_default_label(void);
@@ -942,6 +958,7 @@ void futer_copy_area(xcb_drawable_t dst, xcb_drawable_t src,
                      int use_src_eff_xy);
 
 futer_pen_t *futer_gimme_pen(futer_color_purpose_enum, void *);
+uint32_t futer_gimme_rgb(futer_color_purpose_enum, void *);
 futer_window *futer_find_window(void *p);
 futer_position_t *futer_position_relative_to(void *p, void *p2);
 
@@ -986,8 +1003,10 @@ void futer_style_copy_values(futer_style *dst, futer_style *src);
 void futer_style_calculate_em16ths(futer_style *dst, uint8_t scale);
 void futer_drawable_set_font(futer_drawable_t *fdp,
                              futer_font_hershey_t *font);
-/* copyarea primitive op. takes source x and source y. */
-futer_copyarea *futer_copyarea_new(int16_t srcx, int16_t srcy);
+/* area copy operation from src to dst */
+futer_copyarea *futer_copyarea_new(int16_t srcx, int16_t srcy,
+                                   uint16_t width, uint16_t height,
+                                   xcb_drawable_t src);
 
 xcb_pixmap_t futer_create_pixmap(uint16_t width, uint16_t height);
 void futer_destroy_pixmap(xcb_pixmap_t pixmap_id);
@@ -1039,10 +1058,14 @@ void futer_window_resize_to(futer_window *fwp, uint16_t width,
                             uint16_t height);
 void futer_window_recalc(void *);
 void futer_window_refresh(void *);
-int futer_window_has_hitbox(futer_window *fwp, futer_drawable_t *fdp);
+futer_hitbox *futer_window_get_hitbox(futer_window *fwp,
+                                      futer_drawable_t *fdp);
 void futer_window_process_event(void *p, futer_event *fep);
 void futer_window_setup_back_buffer(futer_window *fwp);
 void futer_window_draw(void *p);
+void futer_window_update(void *p);
+void futer_window_relayout(void *p);
+void futer_window_draw_sub(void *p, void *s);
 void futer_window_map_callback(void *p, futer_event *fep);
 /**
  * print.c
@@ -1132,6 +1155,7 @@ void futer_drawable_init(void *p, void (*refresh)(void *),
                          void (*recalc)(void *),
                          void (*redraw)(void *));
 void futer_drawable_draw(void *p);
+void futer_drawable_react(void *p);
 void futer_drawable_refresh(void *p);
 void futer_drawable_set_position(void *p, futer_position_t *positionp);
 void futer_drawable_set_placement(void *p,
@@ -1252,6 +1276,30 @@ void futer_drawable_simpletext_set_string(void *p, futer_string *fsp);
 /**
  * surface.c
  */
+void futer_surface_init(void *p);
 void futer_surface_clear_sub_rect(void *p, void *s);
 void futer_surface_copy_sub(void *p, void *s);
 void futer_surface_add_sub(void *p, void *s);
+void futer_surface_update(void *p);
+void futer_surface_relayout(void *p);
+
+/** colorscheme.c
+ * 
+ */
+void futer_color_scheme_init(void);
+futer_color_scheme_t *futer_create_default_color_scheme(void);
+futer_color_scheme_t *futer_color_scheme_new(void);
+futer_color_scheme_t *futer_color_scheme_copy(futer_color_scheme_t *);
+void futer_color_scheme_add(futer_color_scheme_t *schemep,
+                            futer_color_purpose_enum purp,
+                            futer_palette_index_t paletteindex);
+/**
+ * palette.c
+ */
+futer_palette_entry_t *
+futer_palette_get_entry_by_index(const futer_palette_t *palette,
+                                 futer_palette_index_t paletteindex);
+void futer_palette_gc_init(futer_palette_t *palette, futer_window *fwp);
+futer_palette_t *futer_palette_init(void);
+futer_palette_entry_t *
+futer_palette_check_gcs(futer_palette_entry_t *entryp);

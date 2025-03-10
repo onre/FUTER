@@ -9,7 +9,7 @@ typedef uint32_t futid_t;
 
 typedef xcb_gcontext_t futer_pen_t;
 
-typedef uint8_t futer_palette_index_t;
+typedef uint16_t futer_palette_index_t;
 typedef uint8_t futer_scale_factor;
 
 typedef uint64_t futer_seconds;
@@ -72,27 +72,27 @@ typedef enum futer_type {
 } futer_type;
 
 typedef enum futer_event_type {
-    FUTER_E_BUTTON_PRESS    = 0,
-    FUTER_E_BUTTON_RELEASE  = 1,
-    FUTER_E_MENU_OPEN       = (1 << 1),
-    FUTER_E_MENU_SELECT     = (1 << 2),
-    FUTER_E_REDRAW_REQUEST  = (1 << 3),
-    FUTER_E_REFRESH_REQUEST = (1 << 4),
-    FUTER_E_CANCEL          = (1 << 5),
-    FUTER_E_OK              = (1 << 6),
-    FUTER_E_TAB             = (1 << 7),
-    FUTER_E_BACKTAB         = (1 << 8),
-    FUTER_E_FOCUS           = (1 << 9),
-    FUTER_E_UNFOCUS         = (1 << 10),
-    FUTER_E_HOVER           = (1 << 11),
-    FUTER_E_UNHOVER         = (1 << 12),
-    FUTER_E_MAPPED          = (1 << 13),
-    FUTER_E_UNMAPPED        = (1 << 14),
-    FUTER_E_EXPOSED         = (1 << 15),
-    FUTER_E_RESIZED         = (1 << 16),
-    FUTER_E_KEYDOWN         = (1 << 17),
-    FUTER_E_KEYUP           = (1 << 18),
-    FUTER_E_STATE_CHANGE    = (1 << 19),
+    FUTER_E_BUTTON_PRESS,
+    FUTER_E_BUTTON_RELEASE,
+    FUTER_E_MENU_OPEN,
+    FUTER_E_MENU_SELECT,
+    FUTER_E_REDRAW_REQUEST,
+    FUTER_E_REFRESH_REQUEST,
+    FUTER_E_CANCEL,
+    FUTER_E_OK,
+    FUTER_E_TAB,
+    FUTER_E_BACKTAB,
+    FUTER_E_FOCUS,
+    FUTER_E_UNFOCUS,
+    FUTER_E_HOVER,
+    FUTER_E_UNHOVER,
+    FUTER_E_MAPPED,
+    FUTER_E_UNMAPPED,
+    FUTER_E_EXPOSED,
+    FUTER_E_RESIZED,
+    FUTER_E_KEYDOWN,
+    FUTER_E_KEYUP,
+    FUTER_E_STATE_CHANGE,
 } futer_event_type;
 
 
@@ -206,6 +206,12 @@ static const int futer_type_str_count =
         FUTYPE_NONE,                                                   \
     }
 
+#define FUTYPE_SURFACES                                                \
+    {                                                                  \
+        FUTYPE_WINDOW,                                                 \
+        FUTYPE_CANVAS,                                                 \
+    }
+
 #define FU_TYPED futer_type futype
 
 typedef struct futyped {
@@ -241,12 +247,13 @@ typedef struct futer_hitbox futer_hitbox;
 typedef struct futer_event futer_event;
 
 typedef enum futer_drawable_traits_enum {
-    FUTER_TRAIT_NONE         = 0,
-    FUTER_TRAIT_WANT_HITBOX  = 1,
-    FUTER_TRAIT_WANT_FRAME   = (1 << 1),
-    FUTER_TRAIT_PARENT       = (1 << 2), /* can *_add_child() */
-    FUTER_TRAIT_WANT_BACKBUF = (1 << 3),
-    FUTER_TRAIT_WANT_MASK    = (1 << 4), /* 1bpp clip/plane mask */
+    FUTER_TRAIT_NONE        = 0,
+    FUTER_TRAIT_WANT_HITBOX = 1,
+    FUTER_TRAIT_WANT_FRAME  = (1 << 1),
+    FUTER_TRAIT_SURFACE     = (1 << 2), /* can add subdrawables */
+    FUTER_TRAIT_WANT_BACKBUF =
+        (1 << 3), /* will get both front and back buffer */
+    FUTER_TRAIT_WANT_MASK = (1 << 4), /* 1bpp clip/plane mask */
 } futer_drawable_traits_enum;
 
 #define FU_DRAWABLE                                                    \
@@ -271,7 +278,8 @@ typedef enum futer_drawable_traits_enum {
     void (*update)(void *);                                            \
     void (*refresh)(void *); /* LEGACY */                              \
     void (*recalc)(void *);                                            \
-    void (*redraw)(void *);  /* LEGACY */                              \
+    void (*redraw)(void *);                                            \
+    void (*react)(void *);                                             \
     void (*process_event)(void *, futer_event *);                      \
     void (*click)(void *, futer_event *e);                             \
     void (*unclick)(void *, futer_event *e);                           \
@@ -282,6 +290,7 @@ typedef enum futer_drawable_traits_enum {
     futer_drawable_t **subs;                                           \
     uint16_t nsubs;                                                    \
     uint16_t asubs;                                                    \
+    void (*relayout)(void *);                                          \
     void (*copy_sub)(void *, void *);                                  \
     void (*add_sub)(void *, void *);                                   \
     void (*draw_sub)(void *, void *);
@@ -355,7 +364,12 @@ typedef struct futer_copyarea {
     FU_TYPED;
     int16_t srcx;
     int16_t srcy;
+
+    uint16_t width;
+    uint16_t height;
+
     xcb_gcontext_t *pen;
+    xcb_drawable_t src;
 } futer_copyarea;
 
 typedef struct futer_polyline {

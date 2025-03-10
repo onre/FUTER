@@ -90,7 +90,7 @@ futer_canvas *futer_canvas_create(futer_size_t *fszp,
     canvasp->set_size(canvasp, fszp);
     canvasp->set_position(canvasp, fpp);
 
-    canvasp->traits = FUTER_TRAIT_WANT_FRAME | FUTER_TRAIT_PARENT;
+    canvasp->traits = FUTER_TRAIT_WANT_FRAME | FUTER_TRAIT_SURFACE;
 
     canvasp->set_canvas_size = futer_canvas_set_canvas_size;
 

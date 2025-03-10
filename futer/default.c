@@ -4,50 +4,9 @@
 #include "event.h"
 #include "font.h"
 
-futer_color_scheme_t *futer_create_default_color_scheme(void) {
-    futer_color_scheme_t *schemep;
-
-    calloc_and_check(schemep, 1, sizeof(futer_color_scheme_t));
-
-    ONE_OF_FUTYPE(schemep, FUTYPE_COLORSCHEME);
-
-    calloc_and_check(schemep->entries, FUTER_NCOLPURPS,
-                     sizeof(futer_palette_entry_t *));
-    schemep->aentries = FUTER_NCOLPURPS;
-
-    schemep->entries[FUTER_COLPURP_BG] =
-        &futer->screen->palette->entries[17];
-
-    schemep->entries[FUTER_COLPURP_FG] =
-        &futer->screen->palette->entries[51];
-
-    schemep->entries[FUTER_COLPURP_EMPHASIS] =
-        &futer->screen->palette->entries[255];
-
-    schemep->entries[FUTER_COLPURP_TEXTBG] =
-        &futer->screen->palette->entries[FUTER_WHITE];
-
-    schemep->entries[FUTER_COLPURP_TEXTFG] =
-        &futer->screen->palette->entries[FUTER_BLACK];
-
-    schemep->entries[FUTER_COLPURP_TOPLEFT] =
-        &futer->screen->palette->entries[248];
-
-    schemep->entries[FUTER_COLPURP_BOTTOMRIGHT] =
-        &futer->screen->palette->entries[238];
-
-    schemep->entries[FUTER_COLPURP_SUCCESS] =
-        &futer->screen->palette->entries[FUTER_GREEN];
-
-    schemep->entries[FUTER_COLPURP_FAILURE] =
-        &futer->screen->palette->entries[FUTER_RED];
-
-    return schemep;
-}
-
 futer_color_scheme_t *futer_get_default_color_scheme(void) {
     if (!futer->color_scheme)
-        futer->color_scheme = futer_create_default_color_scheme();
+        NOPE("no default color scheme, init should have created it ");
 
     return futer->color_scheme;
 }

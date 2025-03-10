@@ -177,7 +177,8 @@ void futer_handle_pending_xcb_events(void) {
                 fep->position = futer_position_new(
                     releaseevent->event_x, releaseevent->event_y);
                 fep->target = fwp;
-                fwp->process_event(fwp, fep);
+
+                futer_event_add(fep, futer);
             } else {
                 debugprintf(D_X "unknown window %d\n",
                             releaseevent->event);
@@ -205,7 +206,8 @@ void futer_handle_pending_xcb_events(void) {
                 fep->position = futer_position_new(pressevent->event_x,
                                                    pressevent->event_y);
                 fep->target   = fwp;
-                fwp->process_event(fwp, fep);
+
+                futer_event_add(fep, futer);
             } else {
                 debugprintf(D_X "unknown window %d\n",
                             pressevent->event);
@@ -221,7 +223,9 @@ void futer_handle_pending_xcb_events(void) {
             else
                 fep->target =
                     futer_get_window_by_xcb_id(keypress->event);
-            /* fwp->process_event(fwp, fep);*/
+
+            if (fep->target)
+                futer_event_add(fep, futer);
             break;
         case XCB_KEY_RELEASE:
             keyrelease = (xcb_key_release_event_t *) e;
@@ -233,13 +237,13 @@ void futer_handle_pending_xcb_events(void) {
             else
                 fep->target =
                     futer_get_window_by_xcb_id(keyrelease->event);
-            /*fwp->process_event(fwp, fep); */
+
+            if (fep->target)
+                futer_event_add(fep, futer);
             break;
         default:
             break;
         }
-        if (fep)
-            futer_event_destroy(fep);
 
         if (e)
             free(e);

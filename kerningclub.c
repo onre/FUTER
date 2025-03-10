@@ -581,10 +581,12 @@ int main(int argc, char **argv) {
                             FUTER_POS_H_ABS, FUTER_POS_V_ABS));
 
     s->glyphcanvas->set_style(s->glyphcanvas, futer_style_new(NULL));
+#if 0
     s->glyphcanvas->style->color_scheme =
         futer_color_scheme_copy(futer_create_default_color_scheme());
     s->glyphcanvas->style->color_scheme->entries[FUTER_COLPURP_BG] =
         &futer->screen->palette->entries[FUTER_BLACK];
+#endif
 
     /**
      * the grid component, which provides a virtual coordinate system on which
@@ -597,13 +599,13 @@ int main(int argc, char **argv) {
     s->glyphgrid->set_size(s->glyphgrid, s->glyphcanvas->canvas_size);
     s->glyphgrid->set_position(s->glyphgrid, futer->zero_position);
     s->glyphgrid->set_placement(s->glyphgrid, futer->default_placement);
-
+#if 0
     s->glyphgrid->gridpen = &futer->screen->palette->entries[238].gc[1];
     s->glyphgrid->subdivpen =
         &futer->screen->palette->entries[238].gc[1];
     s->glyphgrid->highlightpen =
         &futer->screen->palette->entries[242].gc[1];
-
+#endif
     /**
      * grid is added as a child of the canvas. the idea would be for
      * the grid to be able to render itself full-size on the canvas,

@@ -50,12 +50,12 @@ void futer_colorpicker_mark_selected(futer_colorpicker *colorpickerp,
 
     if (paletteindex > 16 && paletteindex < 232) {
         negindex = ~paletteindex;
-        plp->pen = &futer->screen->palette->pen(negindex, linewidth);
+        plp->pen = &futer_gimme_pen(negindex, NULL)[linewidth];
     } else if (paletteindex < 8
                || (paletteindex >= 232 && paletteindex < 240)) {
-        plp->pen = &futer->screen->palette->pen(15, linewidth);
+        plp->pen = &futer_gimme_pen(15, NULL)[linewidth];
     } else {
-        plp->pen = &futer->screen->palette->pen(0, linewidth);
+        plp->pen = &futer_gimme_pen(0, NULL)[linewidth];
     }
 
     futer_drawinfo_add_primitive(colorpickerp->_drawinfo,
@@ -64,7 +64,7 @@ void futer_colorpicker_mark_selected(futer_colorpicker *colorpickerp,
 
 int futer_colorpicker_find_index_by_rgb(uint32_t color) {
     for (int i = 0; i < FUTER_PALETTE_COLOURS; i++)
-        if (futer->screen->palette->rgb[i] == color)
+        if (futer->screen->palette->entries[i]->rgb == color)
             return i;
 
     return 0;
@@ -115,11 +115,11 @@ void futer_colorpicker_recalc(void *p) {
         futer_polyfill_add_point(pfp, x + eff_xstep, y + ystep);
         futer_polyfill_add_point(pfp, x, y + ystep);
 
-        pfp->pen = &futer->screen->palette->pen(paletteindex, 1);
+        pfp->pen = &futer_gimme_pen(paletteindex, NULL)[1];
         futer_drawinfo_add_primitive(colorpickerp->_drawinfo,
                                      (futer_primitive *) pfp);
 
-        if (futer->screen->palette->rgb[paletteindex]
+        if (futer->screen->palette->entries[paletteindex]->rgb
             == colorpickerp->current_color) {
             selx      = x;
             sely      = y;
@@ -144,12 +144,12 @@ void futer_colorpicker_recalc(void *p) {
             futer_polyfill_add_point(pfp, x + xstep, y + ystep);
             futer_polyfill_add_point(pfp, x, y + ystep);
 
-            pfp->pen = &futer->screen->palette->pen(paletteindex, 1);
+            pfp->pen = &futer_gimme_pen(paletteindex, NULL)[1];
 
             futer_drawinfo_add_primitive(colorpickerp->_drawinfo,
                                          (futer_primitive *) pfp);
 
-            if (futer->screen->palette->rgb[paletteindex]
+            if (futer->screen->palette->entries[paletteindex]->rgb
                 == colorpickerp->current_color) {
                 selx      = x;
                 sely      = y;
@@ -184,12 +184,12 @@ void futer_colorpicker_recalc(void *p) {
         futer_polyfill_add_point(pfp, x + xstep, y + ystep);
         futer_polyfill_add_point(pfp, x, y + ystep);
 
-        pfp->pen = &futer->screen->palette->pen(paletteindex, 1);
+        pfp->pen = &futer_gimme_pen(paletteindex, NULL)[1];
 
         futer_drawinfo_add_primitive(colorpickerp->_drawinfo,
                                      (futer_primitive *) pfp);
 
-        if (futer->screen->palette->rgb[paletteindex]
+        if (futer->screen->palette->entries[paletteindex]->rgb
             == colorpickerp->current_color) {
             selx      = x;
             sely      = y;

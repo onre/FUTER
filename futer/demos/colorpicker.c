@@ -41,7 +41,7 @@ int main(int argc, char **argv) {
                             FUTER_X_ORIGIN_LEFT, FUTER_Y_ORIGIN_TOP,
                             FUTER_POS_H_RIGHT, FUTER_POS_V_BOTTOM));
 
-    futer_window_add_child(mainwin, (futer_drawable_t *) quit_button);
+    futer_surface_add_sub(mainwin, (futer_drawable_t *) quit_button);
 
     quit_button->click = quit;
 
@@ -58,11 +58,10 @@ int main(int argc, char **argv) {
                             FUTER_X_ORIGIN_LEFT, FUTER_Y_ORIGIN_TOP,
                             FUTER_POS_H_LEFT, FUTER_POS_V_BOTTOM));
 
-    futer_window_add_child(mainwin, (futer_drawable_t *) ok_button);
+    futer_surface_add_sub(mainwin, (futer_drawable_t *) ok_button);
 
     /* ok_button->click = ok; */
 
-#if 0
     sizep     = futer_size_new(PCOLS * PXSTEP, (PROWS + 3) * PYSTEP);
     positionp = futer_position_new(0, 0);
     placementp =
@@ -73,8 +72,8 @@ int main(int argc, char **argv) {
     colorpicker->set_size(colorpicker, sizep);
     colorpicker->set_position(colorpicker, positionp);
     colorpicker->set_placement(colorpicker, placementp);
-    futer_window_add_child(mainwin, colorpicker);
-#endif
+
+    /* futer_window_add_child(mainwin, colorpicker); */
 
     futer_window_set_title(mainwin, futer_string_new("Color picker"));
 

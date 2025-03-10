@@ -12,13 +12,13 @@ static pthread_once_t _me_ptr_once     = PTHREAD_ONCE_INIT;
 const static char *_ma1n_colour        = D_MA1N;
 const static char *_even7runner_colour = D_EVEN7RUNNER;
 const static char *_xcbevent_colour    = D_XCBM4STER;
-const static char *_bindmast3r_colour  = D_BINDMAST3R;
+const static char *_1nterval_colour    = D_1NTERVAL;
 const static char *_other_colour       = D_OTHER;
 
 const static char *_ma1n_name          = FUTER_THREAD_NAME_MA1N;
 const static char *_xcbm4ster_name     = FUTER_THREAD_NAME_XCBM4STER;
 const static char *_even7runner_name   = FUTER_THREAD_NAME_EVEN7RUNNER;
-const static char *_bindmast3r_name    = FUTER_THREAD_NAME_BINDMAST3R;
+const static char *_1nterval_name      = FUTER_THREAD_NAME_1NTERVAL;
 const static char *_other_name         = FUTER_THREAD_NAME_OTHER;
 
 static void futer_thread_me_ptr_set(futer_thread_t **threadp);
@@ -56,6 +56,7 @@ void futer_thread_init(void) {
 
     futer_thread_create(FUTER_THREAD_MA1N, futer, NULL,
                         "main thread" /* futer->prog->name->bytes */);
+    debugprintf(">> %16s [%lx]\n", "ma1n", pthread_self());
 }
 
 void futer_thread_realloc(void) {
@@ -73,7 +74,9 @@ futer_thread_t *futer_thread_get(pthread_t thread_id) {
 }
 
 futer_thread_t *futer_thread_self(void) {
-    return pthread_getspecific(_me_ptr);
+    futer_thread_t **selfp;
+    selfp = pthread_getspecific(_me_ptr);
+    return *selfp;
 }
 
 futer_thread_t *futer_thread_new(futer_thread_type_enum type,
@@ -133,8 +136,8 @@ void futer_thread_create(futer_thread_type_enum type, void *owner,
         futer->systhreads &= type;
         break;
     case FUTER_THREAD_1NTERVAL:
-        threadp->debug_prefix = strdup(_bindmast3r_colour);
-        threadp->name         = strdup(_bindmast3r_name);
+        threadp->debug_prefix = strdup(_1nterval_colour);
+        threadp->name         = strdup(_1nterval_name);
         futer->systhreads &= type;
         break;
     case FUTER_THREAD_MA1N:
@@ -151,15 +154,17 @@ void futer_thread_create(futer_thread_type_enum type, void *owner,
         break;
     }
 
-    if (func) { /* main thread leaves this null - "clever" */
+    if (func) { /* if no func specified, it's the main thread having
+		 * an entry created for itself.
+		 *
+		 * set thread to starting state, condwait on the state changing.
+		 */
         pthread_mutex_lock(&futer->mutex.thread_start);
 
         threadp->state = FUTER_THREAD_STATE_STARTING;
-        HERE();
-
 
         ret = pthread_create(&threadp->thread_id, NULL, func, threadp);
-        HERE();
+
         if (ret)
             futer_panic("pthread_create");
 
@@ -169,13 +174,12 @@ void futer_thread_create(futer_thread_type_enum type, void *owner,
         timeout.tv_nsec = now.tv_usec * 1000;
 
         while (ret != ETIMEDOUT
-               && threadp->state == FUTER_THREAD_STATE_STARTING) {
+               && threadp->state != FUTER_THREAD_STATE_STARTING) {
             ret = pthread_cond_timedwait(&futer->condvar.thread_started,
                                          &futer->mutex.thread_start,
                                          &timeout);
         }
 
-        HERE();
         if (ret == ETIMEDOUT)
             NOPE("thread start timed out!");
         pthread_mutex_unlock(&futer->mutex.thread_start);
@@ -184,8 +188,6 @@ void futer_thread_create(futer_thread_type_enum type, void *owner,
     } else if (type != FUTER_THREAD_MA1N) {
         NOPE("futer_thread_create with NULL func");
     }
-
-    HERE();
 
     pthread_mutex_unlock(&futer->mutex.thread_mgmt);
 
@@ -204,10 +206,7 @@ void futer_thread_runner_init(futer_thread_t *me) {
 
 
 #ifdef FUTER_DEBUG_ANNOUNCE_THREADS
-    debugprintf(
-        D_PLZ
-        "I... think I might be a \"%s[%ld]\", if that makes any sense\n",
-        me->name, me->thread_id);
+    debugprintf(" >>> %16s [%lx]\n", me->name, me->thread_id);
 #endif
 
     /* ma1n takes care of these. */
@@ -236,17 +235,13 @@ static void futer_thread_me_ptr_set(futer_thread_t **threadp) {
 }
 
 static void futer_thread_me_ptr_key_alloc(void) {
-    futer_thread_t **threadp;
+    futer_thread_t *threadp;
+    pthread_key_create(&_me_ptr, futer_thread_generic_specific_destroy);
+    pthread_setspecific(_me_ptr, malloc(sizeof(futer_thread_t *)));
 
-    calloc_and_check(threadp, 1, sizeof(futer_thread_t *));
+    threadp = futer_thread_get(pthread_self());
 
-    *threadp = futer_thread_get(pthread_self());
-
-    if (!threadp)
-        NOPE("can't find myself");
-
-    pthread_key_create(&_me_ptr, NULL);
-    pthread_setspecific(_me_ptr, *threadp);
+    futer_thread_me_ptr_set(&threadp);
 }
 
 static void futer_thread_generic_specific_destroy(void *p) { free(p); }

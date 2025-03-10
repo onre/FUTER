@@ -23,6 +23,15 @@ static xcb_rectangle_t *_subrect(futer_drawable_t *subp) {
     return rect;
 }
 
+void futer_surface_init(void *p) {
+    futer_surface_t *surfacep;
+    _p_to_surfacep;
+
+    surfacep->add_sub  = futer_surface_add_sub;
+    surfacep->copy_sub = futer_surface_copy_sub;
+    surfacep->relayout = futer_surface_relayout;
+}
+
 /* clear the area occupied by the sub on the surface's backbuf
  * by painting a filled rectangle of correct size with surface's
  * background pen.
@@ -33,7 +42,7 @@ void futer_surface_clear_sub_rect(void *p, void *s) {
     xcb_rectangle_t *rect;
 
     _p_to_surfacep;
-    _p_to_subp;
+    _s_to_subp;
 
     if (!(rect = _subrect(subp)))
         return;
@@ -82,7 +91,7 @@ void futer_surface_add_sub(void *p, void *s) {
     }
 
     surfacep->subs[surfacep->nsubs] = subp;
-    surfacep->subs++;
+    surfacep->nsubs++;
 
     subp->surface = (futer_drawable_t *) surfacep;
 }
@@ -103,4 +112,13 @@ void futer_surface_update(void *p) {
     futer_drawable_back_to_front(surfacep);
 
     surfacep->state->draw &= ~FUTER_S_MUST_UPDATE;
+}
+
+void futer_surface_relayout(void *p) {
+    futer_surface_t *surfacep;
+
+    _p_to_surfacep;
+
+    futer_layout_drawables_on_drawable(surfacep, surfacep->subs,
+                                       surfacep->nsubs);
 }

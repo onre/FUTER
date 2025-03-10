@@ -1002,6 +1002,5 @@ futer_palette_t *futer_palette_init(void);
 futer_palette_entry_t *
 futer_palette_check_gcs(futer_palette_entry_t *entryp);
 xcb_gcontext_t *
-futer_gimme_palette_pen(futer_palette_index_t paletteindex, void *p);
-uint32_t futer_gimme_palette_rgb(futer_palette_index_t paletteindex,
-                                 void *p);
+futer_gimme_palette_pen(futer_palette_index_t paletteindex);
+uint32_t futer_gimme_palette_rgb(futer_palette_index_t paletteindex);

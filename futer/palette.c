@@ -122,7 +122,7 @@ futer_palette_get_entry_by_index(const futer_palette_t *palette,
 }
 
 xcb_gcontext_t *
-futer_gimme_palette_pen(futer_palette_index_t paletteindex, void *p) {
+futer_gimme_palette_pen(futer_palette_index_t paletteindex) {
     futer_palette_entry_t *entryp;
     futer_drawable_t *fdp;
 
@@ -135,10 +135,8 @@ futer_gimme_palette_pen(futer_palette_index_t paletteindex, void *p) {
     return futer_palette_check_gcs(entryp)->gc;
 }
 
-uint32_t futer_gimme_palette_rgb(futer_palette_index_t paletteindex,
-                                 void *p) {
+uint32_t futer_gimme_palette_rgb(futer_palette_index_t paletteindex) {
     futer_palette_entry_t *entryp;
-    futer_drawable_t *fdp;
 
     entryp = futer_palette_get_entry_by_index(futer->screen->palette,
                                               paletteindex);

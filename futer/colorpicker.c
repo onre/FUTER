@@ -50,12 +50,12 @@ void futer_colorpicker_mark_selected(futer_colorpicker *colorpickerp,
 
     if (paletteindex > 16 && paletteindex < 232) {
         negindex = ~paletteindex;
-        plp->pen = &futer_gimme_palette_pen(negindex, NULL)[linewidth];
+        plp->pen = &futer_gimme_palette_pen(negindex)[linewidth];
     } else if (paletteindex < 8
                || (paletteindex >= 232 && paletteindex < 240)) {
-        plp->pen = &futer_gimme_palette_pen(15, NULL)[linewidth];
+        plp->pen = &futer_gimme_palette_pen(15)[linewidth];
     } else {
-        plp->pen = &futer_gimme_palette_pen(0, NULL)[linewidth];
+        plp->pen = &futer_gimme_palette_pen(0)[linewidth];
     }
 
     futer_drawinfo_add_primitive(colorpickerp->_drawinfo,
@@ -115,7 +115,7 @@ void futer_colorpicker_recalc(void *p) {
         futer_polyfill_add_point(pfp, x + eff_xstep, y + ystep);
         futer_polyfill_add_point(pfp, x, y + ystep);
 
-        pfp->pen = &futer_gimme_palette_pen(paletteindex, NULL)[1];
+        pfp->pen = &futer_gimme_palette_pen(paletteindex)[1];
         futer_drawinfo_add_primitive(colorpickerp->_drawinfo,
                                      (futer_primitive *) pfp);
 
@@ -144,7 +144,7 @@ void futer_colorpicker_recalc(void *p) {
             futer_polyfill_add_point(pfp, x + xstep, y + ystep);
             futer_polyfill_add_point(pfp, x, y + ystep);
 
-            pfp->pen = &futer_gimme_palette_pen(paletteindex, NULL)[1];
+            pfp->pen = &futer_gimme_palette_pen(paletteindex)[1];
 
             futer_drawinfo_add_primitive(colorpickerp->_drawinfo,
                                          (futer_primitive *) pfp);
@@ -184,7 +184,7 @@ void futer_colorpicker_recalc(void *p) {
         futer_polyfill_add_point(pfp, x + xstep, y + ystep);
         futer_polyfill_add_point(pfp, x, y + ystep);
 
-        pfp->pen = &futer_gimme_palette_pen(paletteindex, NULL)[1];
+        pfp->pen = &futer_gimme_palette_pen(paletteindex)[1];
 
         futer_drawinfo_add_primitive(colorpickerp->_drawinfo,
                                      (futer_primitive *) pfp);

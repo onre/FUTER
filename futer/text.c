@@ -23,10 +23,8 @@ static void futer_text_alloc_substrings(futer_text *ftp) {
 void futer_text_recalc(void *p) {
     futer_text *ftp;
     futer_extents *subextents, *prevextents;
-    futer_position_t *pp;
     futer_copyarea *cap;
     futer_primitives *renderedp;
-    uint32_t mask, values[4];
     uint16_t pixmapw, pixmaph;
     int16_t x, y, lineheight;
 
@@ -37,24 +35,6 @@ void futer_text_recalc(void *p) {
 
     if (!ftp->string)
         return;
-
-#ifdef DEBUG_BOUNDING_BOX
-    if (!ftp->pens[5]) {
-        ftp->pens[5] = futer->screen->palette->pen(FUTER_WHITE, 1);
-        ftp->pens[7] = futer->screen->palette->pen(FUTER_GRAY, 1);
-
-        mask =
-            XCB_GC_LINE_STYLE | XCB_GC_DASH_OFFSET | XCB_GC_DASH_LIST;
-
-        values[0] = XCB_LINE_STYLE_ON_OFF_DASH;
-        values[1] = (uint32_t) 3;
-        values[2] = (uint32_t) 8;
-        values[3] = 0;
-
-        xcb_change_gc(futer->screen->xcb_conn, ftp->pens[7], mask,
-                      values);
-    }
-#endif
 
     futer_text_alloc_substrings(ftp);
 
@@ -142,22 +122,44 @@ void futer_text_recalc(void *p) {
     }
 
 
-#ifdef FUTER_DEBUG_BOUNDING_BOX
+#ifndef FUTER_DEBUG_BOUNDING_BOX
+    {
+        uint32_t mask, values[4], rgb;
+        static futer_pen_t *bbpen;
+        futer_polyline *plp;
 
-    plp      = futer_polyline_new(5);
+        if (!bbpen) {
+            calloc_and_check(bbpen, 1, sizeof(futer_pen_t));
+            *bbpen = futer_get_xcb_id(ftp, FUTER_XI_PEN_GC);
 
-    plp->pen = &ftp->pens[7];
+            rgb    = futer_gimme_palette_rgb(248);
 
-    futer_polyline_add_point(plp, 0, 0);
-    futer_polyline_add_point(plp, 0, ftp->size->height - 1);
-    futer_polyline_add_point(plp, ftp->size->width - 1,
-                             ftp->size->height - 1);
-    futer_polyline_add_point(plp, ftp->size->width - 1, 0);
-    futer_polyline_add_point(plp, 0, 0);
+            mask   = XCB_GC_FOREGROUND | XCB_GC_LINE_STYLE
+                   | XCB_GC_DASH_OFFSET | XCB_GC_DASH_LIST;
 
-    futer_drawinfo_add_primitive(ftp->_drawinfo,
-                                 (futer_primitive *) plp);
+            values[0] = rgb;
+            values[1] = XCB_LINE_STYLE_ON_OFF_DASH;
+            values[2] = (uint32_t) 3;
+            values[3] = (uint32_t) 8;
 
+            xcb_create_gc(futer->screen->xcb_conn, *bbpen,
+                          ftp->frontbuf, mask, values);
+        }
+
+        plp      = futer_polyline_new(5);
+
+        plp->pen = bbpen;
+
+        futer_polyline_add_point(plp, 0, 0);
+        futer_polyline_add_point(plp, 0, ftp->size->height - 1);
+        futer_polyline_add_point(plp, ftp->size->width - 1,
+                                 ftp->size->height - 1);
+        futer_polyline_add_point(plp, ftp->size->width - 1, 0);
+        futer_polyline_add_point(plp, 0, 0);
+
+        futer_drawinfo_add_primitive(ftp->_drawinfo,
+                                     (futer_primitive *) plp);
+    }
 #endif
 
     if (1 || memcmp(prevextents, ftp->extents, sizeof(futer_extents))) {

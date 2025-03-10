@@ -73,7 +73,7 @@ int main(int argc, char **argv) {
     colorpicker->set_position(colorpicker, positionp);
     colorpicker->set_placement(colorpicker, placementp);
 
-    /* futer_window_add_child(mainwin, colorpicker); */
+    mainwin->add_sub(mainwin, colorpicker);
 
     futer_window_set_title(mainwin, futer_string_new("Color picker"));
 

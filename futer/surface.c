@@ -32,7 +32,7 @@ void futer_surface_init(void *p) {
     surfacep->relayout = futer_surface_relayout;
 }
 
-/* clear the area occupied by the sub on the surface's backbuf
+/* clear the area occupied by the sub on the surface's frontbuf
  * by painting a filled rectangle of correct size with surface's
  * background pen.
  */
@@ -48,29 +48,32 @@ void futer_surface_clear_sub_rect(void *p, void *s) {
         return;
 
     xcb_poly_fill_rectangle(
-        futer->screen->xcb_conn, surfacep->backbuf,
+        futer->screen->xcb_conn, surfacep->frontbuf,
         futer_gimme_pen(FUTER_COLPURP_BG, surfacep)[1], 1, rect);
 
     free(rect);
 }
 
-/* copy the sub's front to the surface's front or back depending on
- *  whether it claims to use the back buffer.
+/* copy subdrawable s's either buf on surface p.
+ * @param void *p the surface to copy on
+ * @param void *s the subdrawable to copy
+ *
+ * the buffer from which the copying commences is indicated in the
+ * subdrawable's drawinfo flags.
  */
 void futer_surface_copy_sub(void *p, void *s) {
     futer_surface_t *surfacep;
     futer_drawable_t *subp;
 
     _p_to_surfacep;
-    _p_to_subp;
+    _s_to_subp;
 
-    futer_copy_area(surfacep->frontbuf, subp->frontbuf, subp->position,
-                    futer->zero_position, subp->size, 1, 0);
-#if 0
-    futer_copy_area(surfacep->frontbuf, surfacep->backbuf,
-                    subp->position, subp->position, subp->size, 1, 1);
-#endif
-    surfacep->redraw(surfacep);
+    futer_copy_area(
+        surfacep->frontbuf,
+        (subp->_drawinfo->flags & FUTER_DRAWINFO_USE_BACKBUF)
+            ? subp->backbuf
+            : subp->frontbuf,
+        subp->position, futer->zero_position, subp->size, 1, 0);
 }
 
 void futer_surface_add_sub(void *p, void *s) {
@@ -96,24 +99,31 @@ void futer_surface_add_sub(void *p, void *s) {
     subp->surface = (futer_drawable_t *) surfacep;
 }
 
-/* copy the surface's back to the surface's front. this might, for example,
- * update the actual visible window.
+/* go through the surface's subdrawables, copy the redrawn ones upwards,
+ * clear the flag and redraw self if any were found.
  */
 void futer_surface_update(void *p) {
     futer_surface_t *surfacep;
+    int found = 0;
 
     _p_to_surfacep;
 
-    if (surfacep->state->draw & FUTER_S_MUST_RECALC)
-        surfacep->recalc(surfacep);
-    if (surfacep->state->draw & FUTER_S_MUST_REDRAW)
+    for (int i = 0; i < surfacep->nsubs; i++) {
+        if (surfacep->subs[i]->state->draw & FUTER_S_REDRAWN) {
+            futer_surface_clear_sub_rect(surfacep, surfacep->subs[i]);
+            futer_surface_copy_sub(surfacep, surfacep->subs[i]);
+            found++;
+            surfacep->subs[i]->state->draw &= ~FUTER_S_REDRAWN;
+        }
+    }
+
+    if (found)
         surfacep->redraw(surfacep);
-
-    futer_drawable_back_to_front(surfacep);
-
-    surfacep->state->draw &= ~FUTER_S_MUST_UPDATE;
 }
 
+/**
+ * re-layout all subs on the surface.
+ */
 void futer_surface_relayout(void *p) {
     futer_surface_t *surfacep;
 

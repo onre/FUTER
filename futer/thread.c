@@ -30,7 +30,7 @@ void futer_thread_usr2_handler(int signum) {
 
     calloc_and_check(myname, 1, 32);
     pthread_getname_np(pthread_self(), myname, 31);
-    debugprintf(D_LOL "[%s]: USR2! excuse me while I die...\n", myname);
+    debugprintf(D_RIP "[%s]: USR2! dying...\n", myname);
     free(myname);
     pthread_exit(0);
 }
@@ -39,12 +39,15 @@ void futer_thread_shutdown(void) {
     debugprintf(D_ANGSTA "KILLING EVERYONE\n");
 
     for (int i = 0; i < futer->nthreads; i++)
-        pthread_sigqueue(futer->threads[i]->thread_id, SIGKILL,
-                         (union sigval) 0);
+        if (futer->threads[i]->type != FUTER_THREAD_MA1N)
+            pthread_sigqueue(futer->threads[i]->thread_id, SIGUSR2,
+                             (union sigval) 0);
 
     debugprintf(D_ANGSTA "waiting for everyone to die\n");
+
     for (int i = 0; i < futer->nthreads; i++)
-        pthread_join(futer->threads[i]->thread_id, NULL);
+        if (futer->threads[i]->type != FUTER_THREAD_MA1N)
+            pthread_join(futer->threads[i]->thread_id, NULL);
 
     debugprintf(D_GANGSTA "everyone died\n");
 }
@@ -56,7 +59,7 @@ void futer_thread_init(void) {
 
     futer_thread_create(FUTER_THREAD_MA1N, futer, NULL,
                         "main thread" /* futer->prog->name->bytes */);
-    debugprintf(">> %16s [%lx]\n", "ma1n", pthread_self());
+    debugprintf(" >>> %16s [%lx]\n", "ma1n", pthread_self());
 }
 
 void futer_thread_realloc(void) {
@@ -195,10 +198,18 @@ void futer_thread_create(futer_thread_type_enum type, void *owner,
 }
 
 void futer_thread_runner_init(futer_thread_t *me) {
+    struct sigaction sa_shutdown;
     sigset_t ignsigs;
     int err;
 
     pthread_once(&_me_ptr_once, futer_thread_me_ptr_key_alloc);
+
+    memset(&sa_shutdown, 0, sizeof(struct sigaction));
+
+    sa_shutdown.sa_handler = futer_thread_usr2_handler;
+
+    if (sigaction(SIGUSR2, &sa_shutdown, NULL) == -1)
+        NOPE("can't set thread shutdown handler");
 
 #ifdef _GNU_SOURCE
     pthread_setname_np(me->thread_id, me->name);
@@ -212,7 +223,6 @@ void futer_thread_runner_init(futer_thread_t *me) {
     /* ma1n takes care of these. */
     sigemptyset(&ignsigs);
 
-    sigaddset(&ignsigs, SIGTERM);
     sigaddset(&ignsigs, SIGINT);
     sigaddset(&ignsigs, SIGQUIT);
     sigaddset(&ignsigs, SIGHUP);

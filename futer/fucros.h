@@ -15,6 +15,7 @@
 #define D_FUTER        "  F U T E R "
 #define D_GANGSTA      "      d:)   "
 #define D_GANGSTALOL   "      dxD   "
+#define D_RIP          "         +- "
 #define D_HAPPY        "        <|) "
 #define D_HMM          "       .oO( "
 #define D_HOORAY       "\\o/ \\ö/ \\o/ "

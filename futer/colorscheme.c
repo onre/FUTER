@@ -116,6 +116,9 @@ xcb_gcontext_t *futer_gimme_pen(futer_color_purpose_enum purpose,
     if (!futer->color_scheme || !futer->color_scheme->entries[purpose])
         NOPE("default color scheme broken");
 
+    if (purpose > FUTER_NCOLPURPS)
+        NOPE("futer_gimme_pen(): purpose > NCOLPURPS");
+
     return futer_palette_check_gcs(
                futer->color_scheme->entries[purpose])
         ->gc;
@@ -124,6 +127,8 @@ xcb_gcontext_t *futer_gimme_pen(futer_color_purpose_enum purpose,
 uint32_t futer_gimme_rgb(futer_color_purpose_enum purpose, void *p) {
     if (!futer->color_scheme || !futer->color_scheme->entries[purpose])
         NOPE("default color scheme broken");
+
+    NOPE("futer_gimme_rgb(): purpose > NCOLPURPS");
 
     return futer_palette_check_gcs(
                futer->color_scheme->entries[purpose])

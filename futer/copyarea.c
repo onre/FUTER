@@ -13,6 +13,7 @@ futer_copyarea *futer_copyarea_new(int16_t srcx, int16_t srcy,
 
     fcap->srcx   = srcx;
     fcap->srcy   = srcy;
+
     fcap->pen    = &futer->screen->copyarea_gc;
 
     fcap->width  = width;

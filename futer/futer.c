@@ -76,11 +76,9 @@ void futer_set_pressed(void *p) {
 
     FUCHECK_DRAWABLE(fdp);
 
-    futer->pressed              = fdp;
-    futer->pressed->state->draw = FUTER_S_MUST_RECALC;
-    futer->pressed->refresh(futer->pressed);
-    if (futer->pressed->surface)
-        futer->pressed->surface->refresh(futer->pressed->surface);
+    futer->pressed = fdp;
+    futer->pressed->state->draw |= FUTER_S_MUST_REDRAW;
+    futer_drawable_provoke(futer->pressed);
 }
 
 void futer_set_focused(void *p) {
@@ -95,15 +93,14 @@ void futer_set_focused(void *p) {
     if (futer->focused)
         prevfocused = futer->focused;
 
-    futer->focused              = fdp;
-    futer->focused->state->draw = FUTER_S_MUST_RECALC;
+    futer->focused = fdp;
+    futer->focused->state->draw |= FUTER_S_MUST_REDRAW;
+    futer_drawable_provoke(futer->focused);
 
     if (!prevfocused)
         return;
-    prevfocused->state->draw = FUTER_S_MUST_RECALC;
-    prevfocused->refresh(prevfocused);
-    if (prevfocused->surface)
-        prevfocused->surface->refresh(prevfocused->surface);
+    prevfocused->state->draw |= FUTER_S_MUST_REDRAW;
+    futer_drawable_provoke(prevfocused);
 }
 
 futer_drawable_t *futer_unset_pressed(void) {
@@ -111,13 +108,14 @@ futer_drawable_t *futer_unset_pressed(void) {
 
     ppressed       = futer->pressed;
     futer->pressed = NULL;
+
     if (!ppressed)
         return NULL;
+
     FUCHECK_DRAWABLE(ppressed);
-    ppressed->state->draw = FUTER_S_MUST_RECALC;
-    ppressed->refresh(ppressed);
-    if (ppressed->surface)
-        ppressed->surface->refresh(ppressed->surface);
+    ppressed->state->draw |= FUTER_S_MUST_REDRAW;
+    futer_drawable_provoke(ppressed);
+
     return ppressed;
 }
 

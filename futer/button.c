@@ -36,25 +36,24 @@ static void futer_button_draw_state(void *p, int pressed) {
 
     textpen      = &futer_gimme_pen(FUTER_COLPURP_FG, fbp)[1];
     smalltextpen = &futer_gimme_pen(FUTER_COLPURP_FG, fbp)[0];
+    bgpen        = &futer_gimme_pen(FUTER_COLPURP_BG, fbp)[1];
 
     futer_primitives_clear(fbp->_drawinfo->primitives);
 
     if (pressed) {
-        bgpen = &futer_gimme_pen(FUTER_COLPURP_BG, fbp)[1];
-
         topleftpen =
-            &futer_gimme_pen(FUTER_COLPURP_BOTTOMRIGHT, fbp)[1];
+            &futer_gimme_pen(FUTER_COLPURP_BOTTOMRIGHT, fbp)[2];
         bottomrightpen =
-            &futer_gimme_pen(FUTER_COLPURP_TOPLEFT, fbp)[1];
+            &futer_gimme_pen(FUTER_COLPURP_TOPLEFT, fbp)[2];
 
         off->xoff = 2;
         off->yoff = 2;
 
         pos->y    = fbp->size->height;
     } else {
-        topleftpen = &futer_gimme_pen(FUTER_COLPURP_TOPLEFT, fbp)[1];
+        topleftpen = &futer_gimme_pen(FUTER_COLPURP_TOPLEFT, fbp)[2];
         bottomrightpen =
-            &futer_gimme_pen(FUTER_COLPURP_BOTTOMRIGHT, fbp)[1];
+            &futer_gimme_pen(FUTER_COLPURP_BOTTOMRIGHT, fbp)[2];
 
         off->xoff = 0;
         off->yoff = 0;
@@ -87,7 +86,7 @@ static void futer_button_draw_state(void *p, int pressed) {
     futer_drawinfo_add_primitive(fbp->_drawinfo,
                                  (futer_primitive *) plp);
 
-    if (futer->pressed == (futer_drawable_t *) fbp) {
+    if (pressed) {
         pfp = futer_polyfill_new(4);
         futer_polyfill_add_point(pfp, zerocorr + onecorr,
                                  fbp->size->height - zerocorr
@@ -168,10 +167,10 @@ void futer_button_recalc(void *p) {
     if (fbp->scratchpad)
         futer_drawable_destroy_scratchpad(fbp->scratchpad);
     fbp->scratchpad = futer_drawable_create_scratchpad(
-        fbp, fbp->size->height * 2, fbp->size->width);
+        fbp, fbp->size->width, fbp->size->height * 2);
 
-    futer_button_draw_state(p, 0);
-    futer_button_draw_state(p, 1);
+    futer_button_draw_state(fbp, 0);
+    futer_button_draw_state(fbp, 1);
 
     fbp->_drawinfo->flags |= FUTER_DRAWINFO_CLEAR;
 }
@@ -215,14 +214,13 @@ futer_button *futer_button_create(futer_widget_config *confp) {
 
     ONE_OF_FUTYPE(fbp, FUTYPE_BUTTON);
 
-    fbp->traits = FUTER_TRAIT_WANT_HITBOX | FUTER_TRAIT_WANT_BACKBUF;
+    fbp->traits = FUTER_TRAIT_WANT_HITBOX;
 
     futer_drawable_init(fbp, futer_drawable_refresh,
                         futer_button_recalc, futer_button_draw);
 
     fbp->process_event = futer_drawable_process_event;
-    fbp->eventmask = FUTER_E_REDRAW_REQUEST | FUTER_E_REFRESH_REQUEST
-                     | FUTER_E_BUTTON_PRESS | FUTER_E_BUTTON_RELEASE;
+    fbp->eventmask     = FUTER_E_BUTTON_PRESS | FUTER_E_BUTTON_RELEASE;
 
 
     calloc_and_check(fbp->label, 1, sizeof(futer_label));

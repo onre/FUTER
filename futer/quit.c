@@ -52,9 +52,10 @@ void futer_quit(int retval) {
         xcb_unmap_window(futer->screen->xcb_conn,
                          futer->screen->windows[i]->xcb_window);
     }
-    futer_thread_shutdown();
 
+    FUTER_SET_LCP(FUTER_GS_XCB_DISCONNECTED);
     xcb_disconnect(futer->screen->xcb_conn);
+    FUTER_SET_LCP(FUTER_GS_DYING);
 
     futer_print_stats();
 

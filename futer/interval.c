@@ -15,6 +15,7 @@ static void futer_interval_on(void);
 static void futer_interval_state_apply(void);
 
 void *futer_interval_thread_run(void *arg) {
+    futer_lifecycle_phase_enum lcp;
     futer_thread_t *me;
     int sig;
     int err;

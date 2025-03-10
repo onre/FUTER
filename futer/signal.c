@@ -3,7 +3,17 @@
 #include "os.h"
 
 void futer_signal_int_handler(int signum) {
+    sigset_t usr2;
+
+    debugprintf(D_GANGSTA "y0 look what I got! it's a SIGINT!\n");
+
     eprintf("-- interrupt signal received, exiting...\n");
+
+    sigemptyset(&usr2);
+    sigaddset(&usr2, SIGUSR2);
+
+    if (pthread_sigmask(SIG_BLOCK, &usr2, NULL) == -1)
+        NOPE("could not set sigmask at shutdown");
 
     futer_thread_shutdown();
 
@@ -16,7 +26,6 @@ void futer_signal_init(void) {
     sigemptyset(&futer->sigset);
     sigaddset(&futer->sigset, SIGALRM);
     sigaddset(&futer->sigset, SIGUSR1);
-    sigaddset(&futer->sigset, SIGUSR2);
 
     if (pthread_sigmask(SIG_BLOCK, &futer->sigset, NULL) == -1)
         NOPE(

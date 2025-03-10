@@ -50,12 +50,12 @@ void futer_colorpicker_mark_selected(futer_colorpicker *colorpickerp,
 
     if (paletteindex > 16 && paletteindex < 232) {
         negindex = ~paletteindex;
-        plp->pen = &futer_gimme_pen(negindex, NULL)[linewidth];
+        plp->pen = &futer_gimme_palette_pen(negindex, NULL)[linewidth];
     } else if (paletteindex < 8
                || (paletteindex >= 232 && paletteindex < 240)) {
-        plp->pen = &futer_gimme_pen(15, NULL)[linewidth];
+        plp->pen = &futer_gimme_palette_pen(15, NULL)[linewidth];
     } else {
-        plp->pen = &futer_gimme_pen(0, NULL)[linewidth];
+        plp->pen = &futer_gimme_palette_pen(0, NULL)[linewidth];
     }
 
     futer_drawinfo_add_primitive(colorpickerp->_drawinfo,
@@ -115,7 +115,7 @@ void futer_colorpicker_recalc(void *p) {
         futer_polyfill_add_point(pfp, x + eff_xstep, y + ystep);
         futer_polyfill_add_point(pfp, x, y + ystep);
 
-        pfp->pen = &futer_gimme_pen(paletteindex, NULL)[1];
+        pfp->pen = &futer_gimme_palette_pen(paletteindex, NULL)[1];
         futer_drawinfo_add_primitive(colorpickerp->_drawinfo,
                                      (futer_primitive *) pfp);
 
@@ -144,7 +144,7 @@ void futer_colorpicker_recalc(void *p) {
             futer_polyfill_add_point(pfp, x + xstep, y + ystep);
             futer_polyfill_add_point(pfp, x, y + ystep);
 
-            pfp->pen = &futer_gimme_pen(paletteindex, NULL)[1];
+            pfp->pen = &futer_gimme_palette_pen(paletteindex, NULL)[1];
 
             futer_drawinfo_add_primitive(colorpickerp->_drawinfo,
                                          (futer_primitive *) pfp);
@@ -184,7 +184,7 @@ void futer_colorpicker_recalc(void *p) {
         futer_polyfill_add_point(pfp, x + xstep, y + ystep);
         futer_polyfill_add_point(pfp, x, y + ystep);
 
-        pfp->pen = &futer_gimme_pen(paletteindex, NULL)[1];
+        pfp->pen = &futer_gimme_palette_pen(paletteindex, NULL)[1];
 
         futer_drawinfo_add_primitive(colorpickerp->_drawinfo,
                                      (futer_primitive *) pfp);
@@ -217,14 +217,11 @@ void futer_colorpicker_recalc(void *p) {
     }
 
     colorpickerp->_drawinfo->flags |= FUTER_DRAWINFO_CLEAR;
-    colorpickerp->state->draw &= ~FUTER_S_MUST_RECALC;
-    colorpickerp->state->draw |= FUTER_S_MUST_REDRAW;
 }
 
 void futer_colorpicker_click(void *p, futer_event *fep) {
     futer_colorpicker *colorpickerp;
     futer_pixel_t *pixelp;
-    futer_event *nfep;
     uint32_t new_color;
     int16_t x, y;
 
@@ -258,11 +255,7 @@ void futer_colorpicker_click(void *p, futer_event *fep) {
         colorpickerp->index =
             futer_colorpicker_find_index_by_rgb(new_color);
 
-        colorpickerp->recalc(colorpickerp);
-
-        ((futer_surface_t *) colorpickerp->surface)
-            ->draw_sub(((futer_surface_t *) colorpickerp->surface),
-                       colorpickerp);
+        colorpickerp->state->draw |= FUTER_S_MUST_RECALC;
     }
 }
 
@@ -281,8 +274,7 @@ futer_colorpicker *futer_colorpicker_create(uint32_t color) {
                         futer_colorpicker_recalc, futer_drawable_draw);
 
     colorpickerp->eventmask =
-        FUTER_E_REDRAW_REQUEST | FUTER_E_REFRESH_REQUEST
-        | FUTER_E_BUTTON_PRESS | FUTER_E_BUTTON_RELEASE;
+        FUTER_E_BUTTON_PRESS | FUTER_E_BUTTON_RELEASE;
 
     colorpickerp->current_color = color;
     colorpickerp->color         = color;

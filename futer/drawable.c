@@ -42,7 +42,8 @@ void futer_drawable_init(void *p, void (*refresh)(void *),
     if (drawablep->traits & FUTER_TRAIT_WANT_HITBOX)
         drawablep->process_event = futer_drawable_process_event;
 
-    drawablep->state->draw = FUTER_S_MUST_RECALC;
+    drawablep->state->draw =
+        FUTER_S_MUST_RECALC | FUTER_S_MUST_REDRAW | FUTER_S_MUST_UPDATE;
 }
 
 void futer_drawable_react(void *p) {
@@ -105,6 +106,9 @@ void futer_drawable_react(void *p) {
             drawablep->state->draw &= ~FUTER_S_MUST_REDRAW;
             drawablep->state->draw |=
                 FUTER_S_REDRAWN | FUTER_S_MUST_UPDATE;
+
+            if (drawablep->surface != drawablep)
+                futer_drawable_provoke(drawablep->surface);
         } else
             debugprintf(D_WTF "%s has no redraw()\n", drawablestr);
     }
@@ -117,7 +121,6 @@ void futer_drawable_react(void *p) {
 #endif
             drawablep->update(drawablep);
             drawablep->state->draw &= ~FUTER_S_MUST_UPDATE;
-            drawablep->state->draw &= ~FUTER_S_REDRAWN;
         } else
             debugprintf(D_WTF "%s has no update()\n", drawablestr);
     }
@@ -137,8 +140,7 @@ void futer_drawable_update(void *p) {
     C();
 
     if (drawablep->traits & FUTER_TRAIT_SURFACE)
-        for (int i = 0; i < surfacep->nsubs; i++)
-            surfacep->subs[i]->react(surfacep->subs[i]);
+        futer_surface_update(p);
 }
 
 void futer_drawable_refresh(void *p) {
@@ -440,6 +442,17 @@ void futer_drawable_check(void *p) {
         fdp->state->error |= FUTER_S_STYLE_MISSING;
 }
 
+void futer_drawable_provoke(void *p) {
+    futer_drawable_t *drawablep;
+    futer_event *fep;
+
+    _p_to_drawablep;
+
+    fep         = futer_event_new(FUTER_E_PROVOCATION);
+    fep->target = drawablep;
+    futer_event_add(fep, p);
+}
+
 void futer_drawable_request_refresh(void *p) {
     futer_drawable_t *fdp;
     futer_event *fep;
@@ -470,6 +483,7 @@ void futer_drawable_request_redraw(void *p) {
     futer_event_add(fep, p);
 }
 
+/* draw subdrawable s on surface p. */
 void futer_drawable_draw_sub(void *p, void *s) {
     futer_surface_t *surfacep;
     futer_drawable_t *subp;
@@ -479,11 +493,9 @@ void futer_drawable_draw_sub(void *p, void *s) {
 
     C();
 
-    /* futer_surface_clear_sub_rect(surfacep,  subp); */
-    /* futer_surface_copy_sub(surfacep, subp); */
+    futer_surface_clear_sub_rect(surfacep, subp);
+    futer_surface_copy_sub(surfacep, subp);
 
-    futer_window_draw_sub(p, s);
-    futer_window_draw(p);
     /* TODO: pester surface about redrawing itself? */
 }
 
@@ -548,9 +560,6 @@ void futer_drawable_draw(void *p) {
             ? drawablep->backbuf
             : drawablep->frontbuf,
         futer->zero_position);
-
-    futer_drawable_draw_sub((futer_surface_t *) drawablep->surface,
-                            drawablep);
 }
 
 void futer_drawable_set_font(futer_drawable_t *fdp,
@@ -587,6 +596,8 @@ void futer_drawable_process_event(void *p, futer_event *fep) {
     case FUTER_E_KEYDOWN:
         if (drawablep->keydown)
             drawablep->keydown(drawablep, fep);
+        break;
+    case FUTER_E_PROVOCATION:
         break;
     default:
 #ifdef FUTER_DEBUG_EVENTS

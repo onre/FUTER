@@ -121,34 +121,30 @@ futer_palette_get_entry_by_index(const futer_palette_t *palette,
     return futer_palette_check_gcs(palette->entries[paletteindex]);
 }
 
-#if 0
-void futer_palette_gc_init(futer_palette_t *palette,
-                           futer_window *fwp) {
-    uint32_t mask;
-    uint32_t values[2];
+xcb_gcontext_t *
+futer_gimme_palette_pen(futer_palette_index_t paletteindex, void *p) {
+    futer_palette_entry_t *entryp;
+    futer_drawable_t *fdp;
 
-    FUCHECK(fwp, FUTYPE_WINDOW);
+    entryp = futer_palette_get_entry_by_index(futer->screen->palette,
+                                              paletteindex);
 
-    mask = XCB_GC_FOREGROUND | XCB_GC_LINE_WIDTH;
+    if (!entryp)
+        return NULL;
 
-    for (int colour = 0; colour < FUTER_PALETTE_COLOURS; colour++) {
-        palette->entries[colour].rgb   = palette->rgb[colour];
-        palette->entries[colour].index = colour;
-        for (int weight = 0; weight < FUTER_LINE_WEIGHTS; weight++) {
-            futer_pen_t pen;
-
-            pen = futer_get_xcb_id(palette, FUTER_XI_PEN_GC);
-
-            palette->entries[colour].gc[weight] = pen;
-            palette->pen(colour, weight)        = pen; /* LEGACY */
-
-            values[0]                           = palette->rgb[colour];
-            values[1]                           = weight;
-
-            xcb_create_gc(futer->screen->xcb_conn,
-                          palette->pen(colour, weight), fwp->xcb_window,
-                          mask, values);
-        }
-    }
+    return futer_palette_check_gcs(entryp)->gc;
 }
-#endif
+
+uint32_t futer_gimme_palette_rgb(futer_palette_index_t paletteindex,
+                                 void *p) {
+    futer_palette_entry_t *entryp;
+    futer_drawable_t *fdp;
+
+    entryp = futer_palette_get_entry_by_index(futer->screen->palette,
+                                              paletteindex);
+
+    if (!entryp)
+        return 0;
+
+    return futer_palette_check_gcs(entryp)->rgb;
+}

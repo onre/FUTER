@@ -46,9 +46,6 @@ void futer_canvas_recalc(void *p) {
     futer_clear_xcb_drawable_by_size(
         canvasp->size, canvasp->xcb_drawable,
         futer_gimme_pen(FUTER_COLPURP_BG, canvasp)[1]);
-
-    canvasp->state->draw |= FUTER_S_MUST_REDRAW;
-    canvasp->state->draw &= ~FUTER_S_MUST_RECALC;
 }
 
 void futer_canvas_draw(void *p) {

@@ -143,14 +143,6 @@ void futer_draw_one_on_xcb_drawable(void *p,
 
     memset(&tline, 0, sizeof tline);
     memset(&trect, 0, sizeof trect);
-#ifdef FUTER_DEBUG_DRAWING
-    char *strwhat;
-    strwhat = FUPRINT(fdp);
-    debugprintf(D_WTF "drawing: %s\n", strwhat);
-    debugprintf(D_WTF "surface: %d\n", xcb_drawable);
-
-    free(strwhat);
-#endif
 
     if (!xcb_drawable) {
         debugprintf(D_WTF "no xcb_drawable\n");
@@ -168,6 +160,16 @@ void futer_draw_one_on_xcb_drawable(void *p,
         x = pp->x;
         y = pp->y;
     }
+
+#ifdef FUTER_DEBUG_DRAWING
+    char *strwhat;
+    strwhat = FUPRINT(fdp);
+    debugprintf(D_WTF "drawing: %s\n", strwhat);
+    debugprintf(D_WTF "surface: %d, coordinates: %d, %d\n",
+                xcb_drawable, x, y);
+
+    free(strwhat);
+#endif
 
     for (int n = 0; n < fdp->_drawinfo->primitives->nprimitives; n++) {
         if (!fdp->_drawinfo->primitives->primitives[n]) {
@@ -189,12 +191,19 @@ void futer_draw_one_on_xcb_drawable(void *p,
             cap = (futer_copyarea *)
                       fdp->_drawinfo->primitives->primitives[n];
 
-            if (cap->src)
+            if (cap->src) {
+#ifdef FUTER_DEBUG_COPYAREA
+                debugprintf(
+                    D_PLZ
+                    "copyarea: %dx%d from %d,%d @%d to %d,%d @%d\n",
+                    cap->width, cap->height, cap->srcx, cap->srcy,
+                    cap->src, x, y, xcb_drawable);
+#endif
                 xcb_copy_area(futer->screen->xcb_conn, cap->src,
                               xcb_drawable, futer->screen->copyarea_gc,
                               cap->srcx, cap->srcy, x, y, cap->width,
                               cap->height);
-            else {
+            } else {
                 debugprintf(D_LOL "copyarea has no src\n");
                 fdp->state->error |= FUTER_S_COPYAREA_SRC_MISSING;
                 return;

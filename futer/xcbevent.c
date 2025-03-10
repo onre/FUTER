@@ -13,6 +13,7 @@ void futer_xcbevent_init(void) {
 }
 
 void *futer_xcbevent_thread_run(void *arg) {
+    futer_lifecycle_phase_enum lcp;
     futer_thread_t *me;
 
     me = (futer_thread_t *) arg;
@@ -28,8 +29,13 @@ void *futer_xcbevent_thread_run(void *arg) {
         "...and thus begun the saga of \"handling XCB events in a separate thread\"...\n");
 
     while (1) {
+        FUTER_GET_LCP(lcp);
+        if (lcp == FUTER_GS_DYING)
+            pthread_exit(0);
+
         futer_handle_pending_xcb_events();
     }
+    pthread_exit(0);
 }
 
 void futer_handle_pending_xcb_events(void) {
@@ -51,6 +57,8 @@ void futer_handle_pending_xcb_events(void) {
     futer_event *fep;
 
     while ((e = xcb_wait_for_event(futer->screen->xcb_conn))) {
+        if (!e) /* I/O error, so we are probably shutting down */
+            return;
 
         if (!(e->response_type & ~0x80))
             continue;

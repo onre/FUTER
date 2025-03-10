@@ -7,8 +7,10 @@
 #include "os.h"
 
 #include "smallstamps.h"
+#include "funum.h"
 #include "futypes.h"
 #include "futypemacros.h"
+#include "fugeo.h"
 #include "hershey.h"
 #include "thread.h"
 
@@ -19,6 +21,15 @@
 #define FUTER_INITIAL_CHOICES                   8
 #define FUTER_INITIAL_ANYTHING                  8
 #define FUTER_STRING_MAX                        1024
+
+#define FUTER_PALETTE_COLOURS                   256
+#define FUTER_LINE_WEIGHTS                      8
+
+#define FUTER_BASE_SCALE                        0x40
+#define FUTER_BASE_FACTOR                       FUTER_BASE_SCALE
+#define FUTER_BASE_SCALE_FACTOR                 FUTER_BASE_FACTOR
+
+#define FUTER_OTHER_SCALE                       8
 
 #define FUTER_DIR                               "./futer"
 
@@ -41,126 +52,29 @@
 #define FUTER_THREAD_NAME_OTHER                 "other"
 
 #ifdef DEBUG
-#define FUTER_THREAD_START_TIMEOUT 60 /* seconds */
+#define FUTER_THREAD_START_TIMEOUT 2     /* seconds */
 #else
-#define FUTER_THREAD_START_TIMEOUT 1  /* seconds */
+#define FUTER_THREAD_START_TIMEOUT 1     /* seconds */
 #endif
 
-#define FUTER_EGA_BLACK   0x0         /* 0x0 */
-#define FUTER_EGA_BLUE    0xaa        /* 0x1 */
-#define FUTER_EGA_GREEN   0xaa00      /* 0x2 */
-#define FUTER_EGA_CYAN    0xaaaa      /* 0x3 */
-#define FUTER_EGA_RED     0xaa0000    /* 0x4 */
-#define FUTER_EGA_PURPLE  0xaa00aa    /* 0x5 */
-#define FUTER_EGA_BROWN   0xaa5500    /* 0x7 */
-#define FUTER_EGA_LTGRAY  0xaaaaaa    /* 0x6 */
-#define FUTER_EGA_GRAY    0x555555    /* 0x8 */
-#define FUTER_EGA_LTBLUE  0x5555ff    /* 0x9 */
-#define FUTER_EGA_LTGREEN 0x55ff55    /* 0xa */
-#define FUTER_EGA_LTCYAN  0x55ffff    /* 0xb */
-#define FUTER_EGA_PINK    0xff5555    /* 0xc */
-#define FUTER_EGA_MAGENTA 0xff55ff    /* 0xd */
-#define FUTER_EGA_YELLOW  0xffff55    /* 0xe */
-#define FUTER_EGA_WHITE   0xffffff    /* 0xf */
+#define FUTER_EGA_BLACK         0x0      /* 0x0 */
+#define FUTER_EGA_BLUE          0xaa     /* 0x1 */
+#define FUTER_EGA_GREEN         0xaa00   /* 0x2 */
+#define FUTER_EGA_CYAN          0xaaaa   /* 0x3 */
+#define FUTER_EGA_RED           0xaa0000 /* 0x4 */
+#define FUTER_EGA_PURPLE        0xaa00aa /* 0x5 */
+#define FUTER_EGA_BROWN         0xaa5500 /* 0x7 */
+#define FUTER_EGA_LTGRAY        0xaaaaaa /* 0x6 */
+#define FUTER_EGA_GRAY          0x555555 /* 0x8 */
+#define FUTER_EGA_LTBLUE        0x5555ff /* 0x9 */
+#define FUTER_EGA_LTGREEN       0x55ff55 /* 0xa */
+#define FUTER_EGA_LTCYAN        0x55ffff /* 0xb */
+#define FUTER_EGA_PINK          0xff5555 /* 0xc */
+#define FUTER_EGA_MAGENTA       0xff55ff /* 0xd */
+#define FUTER_EGA_YELLOW        0xffff55 /* 0xe */
+#define FUTER_EGA_WHITE         0xffffff /* 0xf */
 
-#define FUTER_PIXEL_ERROR 0xffffdeaf
-
-typedef enum futer_coordinate_x_origin_enum {
-    FUTER_X_ORIGIN_LEFT,
-    FUTER_X_ORIGIN_RIGHT,
-    FUTER_X_ORIGIN_PARENT
-} futer_coordinate_x_origin_enum;
-
-typedef enum futer_coordinate_y_origin_enum {
-    FUTER_Y_ORIGIN_TOP,
-    FUTER_Y_ORIGIN_BOTTOM,
-    FUTER_Y_ORIGIN_PARENT
-} futer_coordinate_y_origin_enum;
-
-typedef enum futer_placement_gravitational_h_enum {
-    FUTER_POS_H_ABS,
-    FUTER_POS_H_LEFT,
-    FUTER_POS_H_CENTER,
-    FUTER_POS_H_RIGHT,
-} futer_placement_gravitational_h_enum;
-
-typedef enum futer_placement_gravitational_v_enum {
-    FUTER_POS_V_ABS,
-    FUTER_POS_V_TOP,
-    FUTER_POS_V_CENTER,
-    FUTER_POS_V_BOTTOM,
-} futer_placement_gravitational_v_enum;
-
-typedef enum futer_align_enum {
-    FUTER_ALIGN_LEFT,
-    FUTER_ALIGN_CENTER,
-    FUTER_ALIGN_RIGHT,
-} futer_align_enum;
-
-typedef enum futer_valign_enum {
-    FUTER_VALIGN_TOP,
-    FUTER_VALIGN_CENTER,
-    FUTER_VALIGN_BOTTOM,
-} futer_valign_enum;
-
-typedef enum futer_corner_t {
-    FUTER_CORNER_TOP_LEFT,
-    FUTER_CORNER_TOP_RIGHT,
-    FUTER_CORNER_BOTTOM_RIGHT,
-    FUTER_CORNER_BOTTOM_LEFT,
-} futer_corner_t;
-
-typedef enum futer_placement_mode_enum {
-    FUTER_PLACEMENT_ABSOLUTE,
-    FUTER_PLACEMENT_GRAVITATIONAL,
-    FUTER_PLACEMENT_CORNER,
-} futer_placement_mode_enum;
-
-/**
- * attempts at dimensions.
- */
-typedef struct futer_size_t {
-    FU_TYPED;
-    uint16_t width;
-    uint16_t height;
-    uint16_t eff_width;
-    uint16_t eff_height;
-} futer_size_t;
-
-typedef struct futer_offset {
-    FU_TYPED;
-    int16_t xoff;
-    int16_t yoff;
-} futer_offset;
-
-typedef struct futer_corner_position_t {
-    futer_corner_t which;
-    futer_coordinate_x_origin_enum x_origin;
-    futer_coordinate_y_origin_enum y_origin;
-} futer_corner_position_t;
-
-typedef struct futer_position_t {
-    FU_TYPED;
-    int16_t x;
-    int16_t y;
-
-    int16_t eff_x;
-    int16_t eff_y;
-} futer_position_t;
-
-typedef struct futer_placement_t {
-    FU_TYPED;
-
-    futer_coordinate_x_origin_enum x_origin;
-    futer_coordinate_y_origin_enum y_origin;
-
-    futer_placement_gravitational_h_enum horiz_placement;
-    futer_placement_gravitational_v_enum vert_placement;
-
-    futer_placement_mode_enum mode;
-
-    futer_corner_position_t *corners[4];
-} futer_placement_t;
+#define FUTER_PIXEL_ERROR       0xffffdeaf
 
 #define FUTER_INITIAL_DRAWABLES 16
 
@@ -178,25 +92,7 @@ typedef struct futer_drawinfo_cache_t {
 typedef struct futer_drawinfo {
     FU_IDENTIFIABLE;
 
-    enum {
-        FUTER_DRAWINFO_NO_FLAGS         = 0,
-        FUTER_DRAWINFO_CLEAR            = 1,
-        FUTER_DRAWINFO_NOT_ON_SURFACE   = (1 << 1),
-        FUTER_DRAWINFO_NO_BACK_BUFFER   = (1 << 2),
-        /* makes futer_draw_one_on_xcb_drawable()
-	 * use effective coords as the base offset
-	 * instead of absolute ones. used by drawables
-	 * which want to draw on themselves.
-	 */
-        FUTER_DRAWINFO_USE_EFFECTIVE_XY = (1 << 3),
-
-        /* copy from back to surface instead of front.
-	 * handy for things like buttons with two state
-	 * graphics - both can be predrawn and then just
-	 * change this back and forth as required.
-	 */
-        FUTER_DRAWINFO_USE_BACKBUF      = (1 << 4),
-    } flags;
+    futer_drawinfo_flag_enum flags;
 
     futer_primitives *primitives;
 
@@ -215,62 +111,6 @@ typedef struct futer_drawinfo {
     futer_size_t *size;
 } futer_drawinfo;
 
-typedef enum futer_colorname_enum {
-    FUTER_BLACK,
-    FUTER_MAROON,
-    FUTER_GREEN,
-    FUTER_BROWN,
-    FUTER_BLUE,
-    FUTER_PURPLE,
-    FUTER_CYAN,
-    FUTER_GRAY,
-    FUTER_LTGRAY,
-    FUTER_RED,
-    FUTER_LTGREEN,
-    FUTER_YELLOW,
-    FUTER_LTBLUE,
-    FUTER_MAGENTA,
-    FUTER_LTCYAN,
-    FUTER_WHITE,
-} futer_colorname_enum;
-
-#define FUTER_PALETTE_COLOURS 256
-#define FUTER_LINE_WEIGHTS    8
-
-/* use a futer_colorname_enum as colour */
-#define pen(colour, weight)   gc[((colour) << 3) + ((weight) & 0x7)]
-/* grays go from 0 to 23, 23 being the brightest */
-#define pencil(grayscale, weight) gc[(232 + (grayscale)) << 3) + ((weight) & 0x7)]
-
-#define _DEFAULT_BG_GC                                                 \
-    futer->screen->palette->pen(futer->prog->style->colormap->bg, 1)
-#define _DEFAULT_FG_GC                                                 \
-    futer->screen->palette->pen(futer->prog->style->colormap->fg, 2)
-#define _DEFAULT_OOH_GC                                                \
-    futer->screen->palette->pen(futer->prog->style->colormap->ooh, 1)
-#define _DEFAULT_WOW_GC                                                \
-    futer->screen->palette->pen(futer->prog->style->colormap->wow, 1)
-
-#define _OOH_GC(_width)                                                \
-    futer->screen->palette->pen(futer->prog->style->colormap->ooh,     \
-                                _width)
-#define _WOW_GC(_width)                                                \
-    futer->screen->palette->pen(futer->prog->style->colormap->ooh,     \
-                                _width)
-#define _BG_GC(_width)                                                 \
-    futer->screen->palette->pen(futer->prog->style->colormap->ooh,     \
-                                _width)
-#define _FG_GC(_width)                                                 \
-    futer->screen->palette->pen(futer->prog->style->colormap->ooh,     \
-                                _width)
-
-#define _DEFAULT_TEXT_GC                                               \
-    futer->screen->palette->pen(futer->prog->style->colormap->fg, 2)
-#define _DEFAULT_SMALL_TEXT_GC                                         \
-    futer->screen->palette->pen(futer->prog->style->colormap->fg, 1)
-#define _DEFAULT_TINY_TEXT_GC                                          \
-    futer->screen->palette->pen(futer->prog->style->colormap->fg, 0)
-
 typedef struct futer_palette_entry_t {
     uint8_t index;
     union {
@@ -286,23 +126,6 @@ typedef struct futer_palette_t {
 
     futer_palette_entry_t **entries;
 } futer_palette_t;
-
-
-/**
- * UPDATE THIS DEFINE WHEN ADDING COLOR PURPOSES
- */
-#define FUTER_NCOLPURPS 9
-typedef enum futer_color_purpose_enum {
-    FUTER_COLPURP_BG,
-    FUTER_COLPURP_FG,
-    FUTER_COLPURP_EMPHASIS,
-    FUTER_COLPURP_TOPLEFT,
-    FUTER_COLPURP_BOTTOMRIGHT,
-    FUTER_COLPURP_TEXTBG,
-    FUTER_COLPURP_TEXTFG,
-    FUTER_COLPURP_SUCCESS,
-    FUTER_COLPURP_FAILURE,
-} futer_color_purpose_enum;
 
 typedef struct futer_color_scheme_t {
     FU_IDENTIFIABLE;
@@ -339,16 +162,6 @@ typedef struct futer_keymap {
     uint16_t enter;
 } futer_keymap;
 
-typedef enum futer_xcb_id_usage_enum {
-    FUTER_XI_OTHER,
-    FUTER_XI_PEN_GC,
-    FUTER_XI_COPYAREA_GC,
-    FUTER_XI_DRAWABLE,
-    FUTER_XI_DRAWINFO_DRAWABLE,
-    FUTER_XI_WINDOW,
-    FUTER_XI_PIXMAP,
-} futer_xcb_id_usage_enum;
-
 typedef struct futer_xcb_id_t {
     uint32_t xcb_id;
     void *owner;
@@ -360,78 +173,6 @@ typedef struct futer_xcb_id_usage_map_t {
     uint32_t nids;
     uint32_t aids;
 } futer_xcb_id_usage_map_t;
-
-typedef enum futer_pointerstate_t {
-    FUTER_S_NONE,
-    FUTER_S_PRESSED,
-    FUTER_S_HOVERED,
-    FUTER_S_FOCUSED,
-} futer_pointerstate_t;
-
-typedef enum futer_drawstate_t {
-    /* the drawable is fine.
-     */
-    FUTER_S_ALL_GOOD      = 0,
-
-    /* the drawable must redraw itself prior to any buffer copying. the redraw
-     * operation should suffice for UI state changes such as button press/release
-     * etc.
-     */
-    FUTER_S_MUST_REDRAW   = 1,
-
-    /* the drawable must recalculate its contents because of various reasons and
-     * won't be copied prior to this being done.
-     */
-    FUTER_S_MUST_RECALC   = (1 << 1),
-
-    /* the drawable must update its contents by, say, reprinting the displayed
-     * string as its value has changed.
-     */
-    FUTER_S_MUST_UPDATE   = (1 << 2),
-
-    /* the drawable has completed the redraw operation and the frontbuf should
-     * be copied to the surface.
-     */
-    FUTER_S_REDRAWN       = (1 << 3),
-
-    /* the drawable has been resized. can be cleared once bufs etc are of right
-     * size.
-     */
-    FUTER_S_RESIZED       = (1 << 4),
-
-    /* the drawable needs to be laid out prior to any buffer operations.
-     */
-    FUTER_S_MUST_RELAYOUT = (1 << 5),
-} futer_drawstate_t;
-
-typedef enum futer_eventstate_t {
-    /* the drawable is willing to accept events.
-     */
-    FUTER_S_NORMAL_EVENTSTATE,
-
-    /* the drawable requests all events directed to itself to be dropped.
-     */
-    FUTER_S_DROP_EVENTS,
-} futer_eventstate_t;
-
-typedef enum futer_errorstate_t {
-    FUTER_S_NO_NEWS,
-    FUTER_S_SIZE_MISSING         = 1,
-    FUTER_S_STYLE_MISSING        = (1 << 1),
-    FUTER_S_POSITION_MISSING     = (1 << 2),
-    FUTER_S_PLACEMENT_MISSING    = (1 << 3),
-    FUTER_S_XCB_DRAWABLE_MISSING = (1 << 4),
-    FUTER_S_DRAWINFO_CORRUPTED   = (1 << 5),
-    FUTER_S_DRAWINFO_PEN_MISSING = (1 << 6),
-    FUTER_S_COPYAREA_SRC_MISSING = (1 << 7),
-    FUTER_S_DRAWINFO_MISSING     = (1 << 8),
-} futer_errorstate_t;
-
-typedef enum futer_visibility_t {
-    FUTER_V_HIDDEN,
-    FUTER_V_VISIBLE,
-    FUTER_V_INVISIBLE,
-} futer_visibility_t;
 
 typedef struct futer_state {
     FU_IDENTIFIABLE;
@@ -460,12 +201,6 @@ typedef struct futer_state {
 #define _ftems(_integer, _fraction, _x)                                \
     (_x)->em16ths[_ftemindex(_integer, _fraction)]
 
-
-#define FUTER_BASE_SCALE        0x40
-#define FUTER_BASE_FACTOR       FUTER_BASE_SCALE
-#define FUTER_BASE_SCALE_FACTOR FUTER_BASE_FACTOR
-
-#define FUTER_OTHER_SCALE       8
 
 typedef struct futer_style {
     FU_IDENTIFIABLE;
@@ -680,14 +415,7 @@ typedef struct futer_window {
 
     futer_string *title;
 
-    enum futer_window_state {
-        FUTER_W_WITHOUT_FORM_AND_VOID = 0,
-        FUTER_W_INITIALIZED           = 1,
-        FUTER_W_XCB_CREATED           = (1 << 2),
-        FUTER_W_MAPPED                = (1 << 3),
-        FUTER_W_ICONIFIED             = (1 << 4),
-        FUTER_W_NEVER_MAPPED          = (1 << 5),
-    } wstate;
+    futer_window_state_enum wstate;
     void (*map_callback)(void *, futer_event *);
     void (*first_map_callback)(void *, futer_event *);
     void (*unmap_callback)(void *, futer_event *);
@@ -761,18 +489,6 @@ typedef struct futer_prog_t {
 
 } futer_prog_t;
 
-/**
- * check for FUTER_GS_DYING on thread wakeup and if we are dying, wrap
- * things up.
- */
-typedef enum futer_lifecycle_phase_enum {
-    FUTER_GS_NONE,
-    FUTER_GS_INITIALIZING,
-    FUTER_GS_XCB_CONNECTED,
-    FUTER_GS_READY,
-    FUTER_GS_DYING,
-} futer_lifecycle_phase_enum;
-
 #define FUTER_GET_LCP(_var)                                            \
     do {                                                               \
         pthread_mutex_lock(&futer->mutex.lcp);                         \
@@ -788,13 +504,6 @@ typedef enum futer_lifecycle_phase_enum {
         pthread_mutex_unlock(&futer->mutex.lcp);                       \
     } while (0)
 
-
-typedef enum futer_interval_state_t {
-    FUTER_INTERVAL_UNINITIALIZED, /* can't start yet */
-    FUTER_INTERVAL_INITIALIZED, /* ready to run, but has not run yet */
-    FUTER_INTERVAL_RUNNING,
-    FUTER_INTERVAL_PAUSED,
-} futer_interval_state_t;
 
 /**
  * FUTER - the only of its kind
@@ -988,7 +697,6 @@ void futer_draw_all_windows(void);
 futer_hitbox *futer_hitbox_new(futer_drawable_t *fdp, futer_size_t *fsp,
                                futer_position_t *fpp, int16_t z);
 
-void *futer_get_pressed(void);
 void futer_set_pressed(void *p);
 void futer_set_focused(void *p);
 futer_drawable_t *futer_unset_pressed(void);
@@ -1065,8 +773,11 @@ void futer_window_setup_back_buffer(futer_window *fwp);
 void futer_window_draw(void *p);
 void futer_window_update(void *p);
 void futer_window_relayout(void *p);
-void futer_window_draw_sub(void *p, void *s);
 void futer_window_map_callback(void *p, futer_event *fep);
+void futer_window_clear_rect(futer_window *fwp, int16_t x, int16_t y,
+                             uint16_t width, uint16_t height);
+
+
 /**
  * print.c
  */
@@ -1156,6 +867,7 @@ void futer_drawable_init(void *p, void (*refresh)(void *),
                          void (*redraw)(void *));
 void futer_drawable_draw(void *p);
 void futer_drawable_react(void *p);
+void futer_drawable_provoke(void *p);
 void futer_drawable_refresh(void *p);
 void futer_drawable_set_position(void *p, futer_position_t *positionp);
 void futer_drawable_set_placement(void *p,
@@ -1182,7 +894,6 @@ xcb_drawable_t futer_drawable_create_scratchpad(void *p, uint16_t width,
 xcb_drawable_t futer_drawable_create_mask(void *p, uint16_t width,
                                           uint16_t height);
 void futer_drawable_destroy_scratchpad(xcb_drawable_t scratchpad);
-
 
 void futer_drawable_back_to_front(void *p);
 void futer_drawable_draw_sub(void *p, void *s);
@@ -1303,3 +1014,7 @@ void futer_palette_gc_init(futer_palette_t *palette, futer_window *fwp);
 futer_palette_t *futer_palette_init(void);
 futer_palette_entry_t *
 futer_palette_check_gcs(futer_palette_entry_t *entryp);
+xcb_gcontext_t *
+futer_gimme_palette_pen(futer_palette_index_t paletteindex, void *p);
+uint32_t futer_gimme_palette_rgb(futer_palette_index_t paletteindex,
+                                 void *p);

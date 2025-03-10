@@ -334,7 +334,7 @@ int main(int argc, char **argv) {
     s->quit->click = quit_cb;
 
     futer_button_set_label(s->quit, futer_string_new("Quit"));
-    futer_window_add_child(mainwin, s->quit);
+    mainwin->add_sub(mainwin, s->quit);
 
     /**
      * "Magnify -" button
@@ -355,7 +355,7 @@ int main(int argc, char **argv) {
 
     futer_button_set_label(s->magnify_minus,
                            futer_string_new("Magnify -"));
-    futer_window_add_child(mainwin, s->magnify_minus);
+    mainwin->add_sub(mainwin, s->magnify_minus);
 
     /**
      * "Magnify 0" button
@@ -378,7 +378,7 @@ int main(int argc, char **argv) {
 
     futer_button_set_label(s->magnify_zero,
                            futer_string_new("Magnify 0"));
-    futer_window_add_child(mainwin, s->magnify_zero);
+    mainwin->add_sub(mainwin, s->magnify_zero);
     /**
      * "Magnify +" button
      */
@@ -400,7 +400,7 @@ int main(int argc, char **argv) {
 
     futer_button_set_label(s->magnify_plus,
                            futer_string_new("Magnify +"));
-    futer_window_add_child(mainwin, s->magnify_plus);
+    mainwin->add_sub(mainwin, s->magnify_plus);
 
     /**
      * "Render" button
@@ -421,7 +421,7 @@ int main(int argc, char **argv) {
     s->render->click = render_cb;
 
     futer_button_set_label(s->render, futer_string_new("Render"));
-    futer_window_add_child(mainwin, s->render);
+    mainwin->add_sub(mainwin, s->render);
 
     /**
      * "Line width +" button
@@ -444,7 +444,7 @@ int main(int argc, char **argv) {
 
     futer_button_set_label(s->linewidthplus,
                            futer_string_new("Line width +"));
-    futer_window_add_child(mainwin, s->linewidthplus);
+    mainwin->add_sub(mainwin, s->linewidthplus);
 
     /**
      * "Line width -" button
@@ -468,7 +468,7 @@ int main(int argc, char **argv) {
 
     futer_button_set_label(s->linewidthminus,
                            futer_string_new("Line width -"));
-    futer_window_add_child(mainwin, s->linewidthminus);
+    mainwin->add_sub(mainwin, s->linewidthminus);
     /**
      * "Line width +" button
      */
@@ -490,7 +490,7 @@ int main(int argc, char **argv) {
     s->scale_plus->click = scale_plus_cb;
 
     futer_button_set_label(s->scale_plus, futer_string_new("Scale +"));
-    futer_window_add_child(mainwin, s->scale_plus);
+    mainwin->add_sub(mainwin, s->scale_plus);
 
     /**
      * "Line width -" button
@@ -513,7 +513,7 @@ int main(int argc, char **argv) {
     s->scale_minus->click = scale_minus_cb;
 
     futer_button_set_label(s->scale_minus, futer_string_new("Scale -"));
-    futer_window_add_child(mainwin, s->scale_minus);
+    mainwin->add_sub(mainwin, s->scale_minus);
 
     /**
      * "Next font" button
@@ -535,7 +535,7 @@ int main(int argc, char **argv) {
     s->next_font->click = next_font_cb;
 
     futer_button_set_label(s->next_font, futer_string_new("Next font"));
-    futer_window_add_child(mainwin, s->next_font);
+    mainwin->add_sub(mainwin, s->next_font);
 
     /**
      * "Previous font" button
@@ -558,7 +558,7 @@ int main(int argc, char **argv) {
 
     futer_button_set_label(s->previous_font,
                            futer_string_new("Previous font"));
-    futer_window_add_child(mainwin, s->previous_font);
+    mainwin->add_sub(mainwin, s->previous_font);
 
     /**
      * the glyph canvas component, whose existence is a bit questionable
@@ -612,8 +612,10 @@ int main(int argc, char **argv) {
      * which would then copy the area to the display server. however,
      * this requires more backend code to be written.
      */
-    futer_canvas_add_child(s->glyphcanvas, s->glyphgrid);
-    futer_window_add_child(mainwin, s->glyphcanvas);
+
+    /* s->glyphcanvas->add_sub(s->glyphcanvas, s->glyphgrid); */
+
+    mainwin->add_sub(mainwin, s->glyphcanvas);
 
     /**
      * a simple text drawable with empty contents, placed with
@@ -638,7 +640,7 @@ int main(int argc, char **argv) {
      */
     s->info->traits = FUTER_TRAIT_WANT_FRAME;
 
-    futer_window_add_child(mainwin, s->info);
+    mainwin->add_sub(mainwin, s->info);
 
 
     /**
@@ -657,7 +659,7 @@ int main(int argc, char **argv) {
                             FUTER_X_ORIGIN_LEFT, FUTER_Y_ORIGIN_TOP,
                             FUTER_POS_H_CENTER, FUTER_POS_V_TOP));
 
-    futer_window_add_child(mainwin, s->font_name);
+    mainwin->add_sub(mainwin, s->font_name);
 
 
     /**

@@ -267,8 +267,6 @@ int futer_event_process(void) {
         free(estr);
 #endif
         switch (fep->type) {
-        case FUTER_E_REFRESH_REQUEST:
-        case FUTER_E_REDRAW_REQUEST:
         case FUTER_E_MAPPED:
         case FUTER_E_RESIZED:
         case FUTER_E_EXPOSED:
@@ -276,9 +274,14 @@ int futer_event_process(void) {
         case FUTER_E_BUTTON_RELEASE:
         case FUTER_E_KEYDOWN:
         case FUTER_E_KEYUP:
+        case FUTER_E_PROVOCATION:
             fdp = (futer_drawable_t *) fep->target;
             if (fdp->process_event)
                 fdp->process_event(fdp, fep);
+            break;
+        case FUTER_E_REDRAW_REQUEST:
+        case FUTER_E_REFRESH_REQUEST:
+            debugprintf(D_WTF "<< legacy redraw/refresh event >>\n");
             break;
         default:
             debugprintf(D_LOL "lol no idea what is event type %d\n",

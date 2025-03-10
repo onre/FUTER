@@ -5,6 +5,12 @@
 /**
  * all the simple typedefs should go here.
  */
+
+typedef uint8_t futer_smallindex_t;
+typedef uint16_t futer_mediumindex_t;
+typedef uint32_t futer_largeindex_t;
+
+typedef uint16_t futer_tabindex_order_t;
 typedef uint32_t futid_t;
 
 typedef xcb_gcontext_t futer_pen_t;
@@ -76,8 +82,11 @@ typedef enum futer_event_type {
     FUTER_E_BUTTON_RELEASE,
     FUTER_E_MENU_OPEN,
     FUTER_E_MENU_SELECT,
+    /* these need to go */
     FUTER_E_REDRAW_REQUEST,
     FUTER_E_REFRESH_REQUEST,
+    /* this one replaces them, it... provokes a reaction. */
+    FUTER_E_PROVOCATION,
     FUTER_E_CANCEL,
     FUTER_E_OK,
     FUTER_E_TAB,
@@ -246,16 +255,6 @@ typedef struct futer_hitbox futer_hitbox;
 
 typedef struct futer_event futer_event;
 
-typedef enum futer_drawable_traits_enum {
-    FUTER_TRAIT_NONE        = 0,
-    FUTER_TRAIT_WANT_HITBOX = 1,
-    FUTER_TRAIT_WANT_FRAME  = (1 << 1),
-    FUTER_TRAIT_SURFACE     = (1 << 2), /* can add subdrawables */
-    FUTER_TRAIT_WANT_BACKBUF =
-        (1 << 3), /* will get both front and back buffer */
-    FUTER_TRAIT_WANT_MASK = (1 << 4), /* 1bpp clip/plane mask */
-} futer_drawable_traits_enum;
-
 #define FU_DRAWABLE                                                    \
     FU_IDENTIFIABLE;                                                   \
     futer_state *state;                                                \
@@ -264,7 +263,6 @@ typedef enum futer_drawable_traits_enum {
     futer_position_t *position;                                        \
     futer_placement_t *placement;                                      \
     futer_drawable_t *surface;                                         \
-    xcb_drawable_t xcb_drawable;                                       \
     xcb_drawable_t frontbuf;                                           \
     xcb_drawable_t backbuf;                                            \
     futer_drawinfo *_drawinfo;                                         \
@@ -308,8 +306,8 @@ typedef struct futer_surface_t {
 /**
  * coordinates'n'stuff
  *
- * all primitives have a win and pen,
- * ones with points have the standard issue n/a,
+ * all primitives have a win and pen, ones with points have the
+ * usual nitems/aitems method of keeping track of allocation,
  * rest are a mess
  */
 
@@ -326,13 +324,6 @@ typedef struct futer_primitive {
     futer_point **points;                                              \
     size_t npoints;                                                    \
     size_t apoints;
-
-typedef enum futer_pixel_source_enum {
-    FUTER_PIXEL_SOURCE_NONE,
-    FUTER_PIXEL_SOURCE_XCB_DRAWABLE,
-    FUTER_PIXEL_SOURCE_XCB_DRAWINFO_DRAWABLE,
-    FUTER_PIXEL_SOURCE_XCB_WINDOW,
-} futer_pixel_source_enum;
 
 #ifdef _FUTER_PIXEL_MACROS
 #define futer_pixel_a(_pxp) (_pxp->octet[3])
@@ -527,3 +518,28 @@ typedef struct futer_thread_t {
     const char *debug_prefix;
     sigset_t sigset;
 } futer_thread_t;
+
+typedef struct futer_tabindex_entry_t futer_tabindex_entry_t;
+
+typedef struct futer_tabindex_entry_t {
+    /* this drawable will become futer->focused */
+    void *drawable;
+
+    /* can be used for anything */
+    void *state;
+
+    futer_smallindex_t n;
+
+    futer_tabindex_entry_t *next;
+    futer_tabindex_entry_t *prev;
+} futer_tabindex_entry_t;
+
+typedef struct futer_tabindex_t {
+    futer_tabindex_entry_t **entries;
+
+    futer_smallindex_t nentries;
+    futer_smallindex_t aentries;
+
+    futer_tabindex_entry_t *head;
+    futer_tabindex_entry_t *tail;
+} futer_tabindex_t;

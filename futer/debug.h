@@ -5,15 +5,15 @@
 #define FUTER_DEBUG_ANNOUNCE_THREADS
 #define FUTER_DEBUG_BACK_BUFFER_ALLOC
 #define FUTER_DEBUG_BINDINGS
-#define FUTER_DEBUG_CALLED_HERE
-#define FUTER_DEBUG_DRAWING
+#undef FUTER_DEBUG_CALLED_HERE
+#undef FUTER_DEBUG_DRAWING
 #undef FUTER_DEBUG_EVENTS
 #undef FUTER_DEBUG_EXTENTS
 #define FUTER_DEBUG_KEYCODES
-#define FUTER_DEBUG_COPYAREA
+#undef FUTER_DEBUG_COPYAREA
 #undef FUTER_DEBUG_LAYOUT
 #define FUTER_DEBUG_PERFORMANCE
-#define FUTER_DEBUG_POSITION
+#undef FUTER_DEBUG_POSITION
 #undef FUTER_DEBUG_PRINT_EVENTS
 #define FUTER_DEBUG_REACTIONS
 #undef FUTER_DEBUG_BOUNDING_BOX
@@ -43,5 +43,10 @@
 #else
 #define C()
 #define HERE()
-#define FYI()
+#define FYI(__FYI__)
 #endif
+
+
+
+#define FUTER_IPSUM                                                    \
+    "Lorem ipsum dolor sit amet, consectetur adipiscing elit,\nsed do eiusmod tempor incididunt ut labore et dolore\nmagna aliqua. Ut enim ad minim veniam, quis nostrud\nexercitation ullamco laboris nisi ut aliquip ex ea\ncommodo consequat. Duis aute irure dolor in reprehenderit\nin voluptate velit esse cillum dolore eu fugiat nulla\npariatur. Excepteur sint occaecat cupidatat non proident,\nsunt in culpa qui officia deserunt mollit anim id est laborum.\n"

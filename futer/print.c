@@ -140,9 +140,8 @@ char *futype_str(futyped *fp, int verbosity) {
             case FUTYPE_DRAWSTUFF:
             case FUTYPE_CANVAS:
                 fdp = (futer_drawable_t *) fp;
-                retp +=
-                    sprintf(ret, "%s[%d]:", futype_to_str(fdp->futype),
-                            fdp->futid);
+                retp += sprintf(ret, D_U "%s[%d]" D_NO ":",
+                                futype_to_str(fdp->futype), fdp->futid);
                 switch (fp->futype) {
                 case FUTYPE_BUTTON:
                     fbp = (futer_button *) fp;
@@ -189,14 +188,15 @@ char *futype_str(futyped *fp, int verbosity) {
                 }
                 break;
             default:
-                retp += sprintf(ret, "%s", futype_to_str(fp->futype));
+                retp += sprintf(ret, D_U "%s" D_NO,
+                                futype_to_str(fp->futype));
                 break;
             }
         }
         return ret;
     }
 
-    retp += sprintf(ret, "%s", futype_to_str(fp->futype));
+    retp += sprintf(ret, D_U "%s" D_NO, futype_to_str(fp->futype));
     switch (fp->futype) {
         /* non-identifiables */
     case FUTYPE_CHOICE:

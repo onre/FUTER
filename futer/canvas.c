@@ -2,6 +2,7 @@
 #include "futypes.h"
 #include "fucros.h"
 #include "event.h"
+#include "drawinfo.h"
 #include "xcb.h"
 
 void futer_canvas_recalc(void *p) {
@@ -11,6 +12,7 @@ void futer_canvas_recalc(void *p) {
 
     _p_to_canvasp;
 
+#if 0
     if (!canvasp->canvas_drawable)
 
 
@@ -46,6 +48,11 @@ void futer_canvas_recalc(void *p) {
     futer_clear_xcb_drawable_by_size(
         canvasp->size, canvasp->frontbuf,
         futer_gimme_pen(FUTER_COLPURP_BG, canvasp)[1]);
+#endif
+    futer_drawinfo_clear_primitives(canvasp->_drawinfo);
+
+    futer_drawable_asprintf(canvasp, 512, 512, FUTER_BASE_SCALE,
+                            FUTER_IPSUM);
 }
 
 void futer_canvas_draw(void *p) {
@@ -53,6 +60,7 @@ void futer_canvas_draw(void *p) {
 
     _p_to_canvasp;
 
+#if 0 
     futer_clear_xcb_drawable_by_size(
         canvasp->size, canvasp->backbuf,
         futer_gimme_pen(FUTER_COLPURP_BG, canvasp)[1]);
@@ -64,8 +72,9 @@ void futer_canvas_draw(void *p) {
             canvasp->children[i]->position, futer->zero_position,
             canvasp->children[i]->size, 1, 0);
     }
+#endif
 
-    futer_drawable_draw(p);
+    /* futer_drawable_draw(p); */
 }
 
 futer_canvas *futer_canvas_create(futer_size_t *fszp,
@@ -80,18 +89,18 @@ futer_canvas *futer_canvas_create(futer_size_t *fszp,
                      sizeof(futer_drawable_t *));
     canvasp->achildren = FUTER_INITIAL_ANYTHING;
 
-    futer_drawable_init((futer_drawable_t *) canvasp,
-                        futer_drawable_refresh, futer_canvas_recalc,
-                        futer_canvas_draw);
+    futer_drawable_init(canvasp, futer_drawable_refresh,
+                        futer_canvas_recalc, futer_canvas_draw);
 
     canvasp->set_size(canvasp, fszp);
     canvasp->set_position(canvasp, fpp);
 
-    canvasp->traits = FUTER_TRAIT_WANT_FRAME | FUTER_TRAIT_SURFACE;
+    canvasp->traits =
+        FUTER_TRAIT_WANT_FRAME; /*  | FUTER_TRAIT_SURFACE */
 
     canvasp->set_canvas_size = futer_canvas_set_canvas_size;
 
-    canvasp->state->draw |= FUTER_S_MUST_RELAYOUT;
+    /* canvasp->state->draw |= FUTER_S_MUST_RELAYOUT;*/
 
     return canvasp;
 }

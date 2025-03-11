@@ -19,6 +19,8 @@ void info_cb(void *p, futer_binding_t *bip) {
     kerningclub_state_t *s;
     futer_string *str;
 
+    return;
+
     if (bip->now) {
         /**
 	 * FUCHEK will refuse to continue if it can't identify the
@@ -580,8 +582,8 @@ int main(int argc, char **argv) {
         futer_placement_new(FUTER_PLACEMENT_ABSOLUTE, 0, 0,
                             FUTER_POS_H_ABS, FUTER_POS_V_ABS));
 
-    s->glyphcanvas->set_style(s->glyphcanvas, futer_style_new(NULL));
 #if 0
+    s->glyphcanvas->set_style(s->glyphcanvas, futer_style_new(NULL));
     s->glyphcanvas->style->color_scheme =
         futer_color_scheme_copy(futer_create_default_color_scheme());
     s->glyphcanvas->style->color_scheme->entries[FUTER_COLPURP_BG] =
@@ -622,7 +624,8 @@ int main(int argc, char **argv) {
      * absolute coordinates with origin set to the bottom left corner.
      */
     s->info = futer_drawable_simpletext_create(
-        "", &futer_gimme_pen(FUTER_COLPURP_FG, NULL)[0], NULL);
+        "toimimisen nykytila",
+        &futer_gimme_pen(FUTER_COLPURP_FG, NULL)[0], NULL);
     s->info->set_size(s->info,
                       futer_size_new(buttonwidth, buttonheight * 4));
     s->info->set_position(

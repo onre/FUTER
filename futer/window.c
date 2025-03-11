@@ -13,11 +13,11 @@
  * fwp->frontbuf			the "front" buffer (default)
  * fwp->backbuf				the "back" buffer (what for?)
  *
- * futer_window_recalc()		iterate children telling them to
+ * futer_window_recalc()		iterate subdrawables telling them to
  *					redraw, then figure out a layout
  *
  * futer_window_refresh()		check for redraw/recalc needs of
- *					chilren and
+ *					subdrawables and
  *					act accordingly, finally redrawing
  *					the window on a buffer
  *
@@ -43,31 +43,6 @@ void futer_window_recalc(void *p) {
             futer_drawable_add_frame(p, surfacep->subs[i]);
     }
 }
-
-#if 0
-void futer_window_draw_one(void *p, void *pp) {
-    futer_window *fwp;
-    futer_drawable_t *drawablep;
-
-    _p_to_fwp;
-
-    C();
-
-    drawablep = (futer_drawable_t *) pp;
-
-    FUCHECK_DRAWABLE(drawablep);
-
-    futer_clear_xcb_drawable(drawablep, fwp->xcb_drawable);
-
-    futer_copy_area(fwp->xcb_drawable, drawablep->xcb_drawable,
-                    drawablep->position, futer->zero_position,
-                    drawablep->size, 1, 0);
-
-    xcb_copy_area(futer->screen->xcb_conn, fwp->xcb_drawable,
-                  fwp->xcb_window, futer->screen->copyarea_gc, 0, 0, 0,
-                  0, fwp->size->width, fwp->size->height);
-}
-#endif
 
 /**
  * draw window frontbuf to xcb_window.
@@ -231,26 +206,6 @@ void futer_window_clear_rect(futer_window *fwp, int16_t x, int16_t y,
 
     xcb_clear_area(fwp->screen->xcb_conn, 0, fwp->xcb_window, x, y,
                    width, height);
-}
-
-futer_window *futer_window_add_child(futer_window *fwp, void *p) {
-    futer_drawable_t *child;
-    FUCHECK(fwp, FUTYPE_WINDOW);
-    FUCHECK_DRAWABLE(p);
-
-    child = (futer_drawable_t *) p;
-
-    if (fwp->achildren == fwp->nchildren)
-        reallocarray_and_check(fwp->children, (fwp->achildren *= 2),
-                               sizeof(futer_drawable_t *));
-
-    futer_drawable_check(child);
-
-    fwp->children[fwp->nchildren] = child;
-    child->surface                = (futer_drawable_t *) fwp;
-
-    fwp->nchildren++;
-    return fwp;
 }
 
 futer_window *futer_window_map(futer_window *fwp) {
@@ -432,11 +387,6 @@ futer_window *futer_window_create(futer_size_t *fszp,
         FUCHECK(fpp, FUTYPE_POSITION);
         fwp->set_position((futer_drawable_t *) fwp, fpp);
     }
-
-    calloc_and_check(fwp->children, FUTER_INITIAL_CHILDREN,
-                     sizeof(futer_generic *));
-
-    fwp->achildren   = FUTER_INITIAL_CHILDREN;
 
     fwp->style       = futer->prog->style;
 

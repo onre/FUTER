@@ -39,8 +39,8 @@ void futer_drawable_init(void *p, void (*refresh)(void *),
     drawablep->set_position  = futer_drawable_set_position;
     drawablep->set_placement = futer_drawable_set_placement;
     drawablep->set_style     = futer_drawable_set_style;
-    if (drawablep->traits & FUTER_TRAIT_WANT_HITBOX)
-        drawablep->process_event = futer_drawable_process_event;
+
+    drawablep->process_event = futer_drawable_process_event;
 
     drawablep->state->draw =
         FUTER_S_MUST_RECALC | FUTER_S_MUST_REDRAW | FUTER_S_MUST_UPDATE;

@@ -7,8 +7,13 @@
 
 #define INITIAL_ZOOM 4
 
-#define GRID_WIDTH   (1024 + 512)
-#define GRID_HEIGHT  1024
+#if 0
+#define GRID_WIDTH  (1024 + 512)
+#define GRID_HEIGHT 1024
+#else
+#define GRID_WIDTH  2048
+#define GRID_HEIGHT 2048
+#endif
 #define GRID_SCALE   16
 #define GRID_H_LINES (GRID_WIDTH / GRID_SCALE)
 #define GRID_V_LINES (GRID_HEIGHT / GRID_SCALE)

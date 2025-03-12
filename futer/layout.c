@@ -3,20 +3,13 @@
 #include "fucros.h"
 #include "event.h"
 
-void futer_layout_drawables_on_drawable(void *p, void *pp,
-                                        int nthings) {
-    futer_surface_t *surfacep;
-    futer_drawable_t **itemsp;
-    futer_drawable_t *fdp;
-    futer_event *fep;
-    uint16_t w, h, cnt;
-
-    _p_to_surfacep;
+void futer_layout_drawables(void *pp, int nthings, uint16_t w,
+                            uint16_t h) {
+    futer_drawable_t **itemsp, *fdp;
+    uint16_t cnt;
 
     itemsp = (futer_drawable_t **) pp;
 
-    w      = surfacep->size->width;
-    h      = surfacep->size->height;
     cnt    = 0;
 
     for (int i = 0; i < nthings; i++) {
@@ -103,22 +96,14 @@ void futer_layout_drawables_on_drawable(void *p, void *pp,
             }
 
 #ifdef FUTER_DEBUG_LAYOUT
-            char *debugstr, *debugstr2;
-            debugstr  = FUPR(surfacep);
+            char *debugstr2;
             debugstr2 = FUPR(fdp);
-            debugprintf(D_FUTER "layout: %s: %s goes to %d, %d\n",
-                        debugstr, debugstr2, fdp->position->eff_x,
+            debugprintf(D_FUTER "layout: %s goes to %d, %d\n",
+                        debugstr2, fdp->position->eff_x,
                         fdp->position->eff_y);
-            free(debugstr);
             free(debugstr2);
 #endif
 
-            /* these are to be drawn in futer_window_refresh() */
-
-            if (fdp->traits & FUTER_TRAIT_WANT_FRAME)
-                futer_drawable_add_frame(surfacep, fdp);
-
-            fdp->state->draw = FUTER_S_MUST_RECALC;
             cnt++;
         } else {
             debugprintf(D_FUTER
@@ -130,6 +115,14 @@ void futer_layout_drawables_on_drawable(void *p, void *pp,
     debugprintf(D_FUTER "layout: calculated %d/%d positions\n", cnt,
                 nthings);
 #endif
+}
 
-    surfacep->state->draw &= ~FUTER_S_MUST_RELAYOUT;
+void futer_layout_drawables_on_drawable(void *p, void *pp,
+                                        int nthings) {
+    futer_surface_t *surfacep;
+
+    _p_to_surfacep;
+
+    futer_layout_drawables(pp, nthings, surfacep->size->width,
+                           surfacep->size->height);
 }

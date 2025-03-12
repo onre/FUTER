@@ -11,8 +11,8 @@
 #define GRID_WIDTH  (1024 + 512)
 #define GRID_HEIGHT 1024
 #else
-#define GRID_WIDTH  2048
-#define GRID_HEIGHT 2048
+#define GRID_WIDTH  8192
+#define GRID_HEIGHT 8192
 #endif
 #define GRID_SCALE   16
 #define GRID_H_LINES (GRID_WIDTH / GRID_SCALE)
@@ -50,6 +50,9 @@ typedef struct kerningclub_state_t {
 
     futer_drawable_simpletext_t *info;
     futer_drawable_simpletext_t *font_name;
+
+    futer_drawable_simpletext_t *lorem;
+
 } kerningclub_state_t;
 
 void render_cb(void *p, futer_event *fep);

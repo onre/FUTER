@@ -10,6 +10,8 @@ void futer_print_stats(void) {
     eprintf("        the following took place:\n\n");
     eprintf("                       %8ld ticks tocked\n",
             futer->stats.ticks);
+    eprintf("                       %8ld iv actions taken\n",
+            futer->stats.ivactions);
     eprintf("                       %8ld XCB ids generated\n",
             futer->stats.xcbids);
     eprintf("                       %8ld threads kicked off\n",
@@ -31,7 +33,7 @@ void futer_print_stats(void) {
             futer->stats.events);
     eprintf(
         "                       %8ld kicks directed at poor even7runner :(\n",
-        futer->stats.events);
+        futer->stats.eventrunnerwakeups);
 #if 0
     eprintf("                              0 fucks given\n");
 #endif
@@ -54,12 +56,12 @@ void futer_quit(int retval) {
                              futer->screen->windows[i]->xcb_window);
         }
 
-    FUTER_SET_LCP(FUTER_GS_XCB_DISCONNECTED);
+    FUTER_SET_LCP(FUTER_LCP_XCB_DISCONNECTED);
 
     if (futer->screen)
         xcb_disconnect(futer->screen->xcb_conn);
 
-    FUTER_SET_LCP(FUTER_GS_DYING);
+    FUTER_SET_LCP(FUTER_LCP_DYING);
 
     futer_print_stats();
 

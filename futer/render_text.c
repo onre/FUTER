@@ -181,7 +181,7 @@ futer_primitives *futer_render_text(futer_string *text,
                             "unmapped non-printable character (%d)\n",
                             text->bytes[i]);
         } else if (glyfpp[i] == futer_font_hershey_newline) {
-            yoff += font->lineheight;
+            yoff += LUT8(lut, font->lineheight);
             xoff = 0;
         } else if (glyfpp[i] == futer_font_hershey_space) {
             xoff += LUT8(lut, font->em / 2);

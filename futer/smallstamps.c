@@ -4,11 +4,11 @@
  *
  * https://stackoverflow.com/a/67731965/1357133
  *
- * It's part of the poster's github repo, which can be found here:
+ * it's part of the poster's github repo, which can be found here:
  *
  * https://github.com/ElectricRCAircraftGuy/eRCaGuy_hello_world
  *
- * original LICENSE follows:
+ * original license text follows:
 
 MIT License
 
@@ -39,7 +39,7 @@ SOFTWARE.
 #include <time.h>
 #include <stdint.h>
 
-#include "smallstamps.h"
+#include "futypes.h"
 
 #define SEC_TO_MS(sec) ((sec) * 1000)
 #define SEC_TO_US(sec) ((sec) * 1000 * 1000)

@@ -44,7 +44,7 @@ void *futer_event_thread_run(void *arg) {
 
     FUTER_GET_LCP(lcp);
 
-    while (lcp < FUTER_GS_XCB_CONNECTED) {
+    while (lcp < FUTER_LCP_XCB_CONNECTED) {
         pthread_cond_wait(&futer->condvar.lcp_changed,
                           &futer->mutex.event_q);
         FUTER_GET_LCP(lcp);

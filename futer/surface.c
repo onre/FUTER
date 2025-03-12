@@ -97,6 +97,8 @@ void futer_surface_add_sub(void *p, void *s) {
     surfacep->nsubs++;
 
     subp->surface = (futer_drawable_t *) surfacep;
+
+    surfacep->state->draw |= FUTER_S_MUST_RELAYOUT;
 }
 
 /* go through the surface's subdrawables, copy the redrawn ones upwards,
@@ -131,4 +133,21 @@ void futer_surface_relayout(void *p) {
 
     futer_layout_drawables_on_drawable(surfacep, surfacep->subs,
                                        surfacep->nsubs);
+}
+
+void futer_surface_provoke_recursively(void *p) {
+    futer_surface_t *surfacep;
+
+    _p_to_surfacep;
+
+    for (int i = 0; i < surfacep->nsubs; i++) {
+        if (surfacep->subs[i]->state->draw
+            & (FUTER_S_MUST_REDRAW | FUTER_S_MUST_RECALC
+               | FUTER_S_MUST_UPDATE)) {
+            if (surfacep->subs[i]->traits & FUTER_TRAIT_SURFACE) {
+                futer_surface_provoke_recursively(surfacep->subs[i]);
+            }
+            futer_drawable_provoke(surfacep->subs[i]);
+        }
+    }
 }

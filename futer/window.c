@@ -112,12 +112,7 @@ void futer_window_process_event(void *p, futer_event *fep) {
 
     switch (fep->type) {
     case FUTER_E_EXPOSED:
-        for (int i = 0; i < fwp->nsubs; i++)
-            if (fwp->subs[i]->state->draw
-                & (FUTER_S_MUST_REDRAW | FUTER_S_MUST_RECALC
-                   | FUTER_S_MUST_UPDATE))
-                futer_drawable_provoke(fwp->subs[i]);
-
+        futer_surface_provoke_recursively(fwp);
         break;
     case FUTER_E_BUTTON_PRESS:
         for (int i = 0; i < fwp->nhitboxes; i++) {
@@ -388,7 +383,7 @@ futer_window *futer_window_create(futer_size_t *fszp,
         fwp->set_position((futer_drawable_t *) fwp, fpp);
     }
 
-    fwp->style       = futer->prog->style;
+    fwp->style       = futer->style;
 
     fwp->surface     = (futer_drawable_t *) fwp;
 

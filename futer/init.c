@@ -28,7 +28,7 @@ void futer_init(char *progname) {
     pthread_cond_init(&futer->condvar.events_pending, NULL);
     pthread_cond_init(&futer->condvar.lcp_changed, NULL);
 
-    FUTER_SET_LCP(FUTER_GS_INITIALIZING);
+    FUTER_SET_LCP(FUTER_LCP_INITIALIZING);
 
     futer->next_free_futid = 1;
 
@@ -46,9 +46,10 @@ void futer_init(char *progname) {
 
     futer_xcb_init();
 
-    FUTER_SET_LCP(FUTER_GS_XCB_CONNECTED);
+    FUTER_SET_LCP(FUTER_LCP_XCB_CONNECTED);
 
     futer_font_hershey_init(NULL);
+    futer_set_default_style(NULL);
 
     futer->prog->name        = futer_string_new(progname);
     futer->zero_position     = futer_position_new(0, 0);
@@ -56,5 +57,5 @@ void futer_init(char *progname) {
         FUTER_PLACEMENT_GRAVITATIONAL, FUTER_X_ORIGIN_LEFT,
         FUTER_Y_ORIGIN_TOP, FUTER_POS_H_LEFT, FUTER_POS_V_TOP);
 
-    FUTER_SET_LCP(FUTER_GS_READY);
+    FUTER_SET_LCP(FUTER_LCP_READY);
 }

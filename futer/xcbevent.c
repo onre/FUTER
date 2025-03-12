@@ -22,7 +22,7 @@ void *futer_xcbevent_thread_run(void *arg) {
 
     while (1) {
         FUTER_GET_LCP(lcp);
-        if (lcp == FUTER_GS_DYING)
+        if (lcp == FUTER_LCP_DYING)
             pthread_exit(0);
 
         futer_handle_pending_xcb_events();
@@ -66,13 +66,11 @@ void futer_handle_pending_xcb_events(void) {
 #endif
 
         switch (e->response_type & ~0x80) {
-#if 0
         case XCB_MOTION_NOTIFY:
             motionnotify     = (xcb_motion_notify_event_t *) e;
             futer->pointer_x = motionnotify->event_x;
             futer->pointer_y = motionnotify->event_y;
             break;
-#endif
         case XCB_MAP_NOTIFY:
             mapnotify = (xcb_map_notify_event_t *) e;
 

@@ -231,6 +231,8 @@ void quit_cb(void *p, futer_event *fep) { futer_quit(0); }
 void map_cb(void *p, futer_event *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
 
+
+    return;
     /**
      * here we set up bindings for watching the grid zoom variable in
      * the drawable instance object and the line weight variable in
@@ -618,6 +620,23 @@ int main(int argc, char **argv) {
     /* s->glyphcanvas->add_sub(s->glyphcanvas, s->glyphgrid); */
 
     mainwin->add_sub(mainwin, s->glyphcanvas);
+
+
+    s->lorem = futer_drawable_simpletext_create(
+        FUTER_IPSUM, &futer_gimme_pen(FUTER_COLPURP_TEXTFG, NULL)[3],
+        NULL);
+    s->lorem->set_size(s->lorem, futer_size_new(1400, 1400));
+    s->lorem->set_position(s->lorem, futer_position_new(300, 300));
+    s->lorem->scale = 0xfd;
+    s->lorem->set_placement(
+        s->lorem,
+        futer_placement_new(FUTER_PLACEMENT_ABSOLUTE,
+                            FUTER_X_ORIGIN_LEFT, FUTER_Y_ORIGIN_TOP,
+                            FUTER_POS_H_ABS, FUTER_POS_V_ABS));
+
+    s->glyphcanvas->add_sub(s->glyphcanvas, s->lorem);
+
+
 
     /**
      * a simple text drawable with empty contents, placed with

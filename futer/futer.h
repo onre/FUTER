@@ -34,6 +34,8 @@
 #define FUTER_DIR                               "./futer"
 
 #define FUTER_HZ                                60
+#define FUTER_TICK_MS                           (1000 / FUTER_HZ)
+
 #define FUTER_EVSYS_Q_LEN                       1024
 
 #define FUTER_LINE_THIN                         1
@@ -125,19 +127,6 @@ typedef struct futer_color_scheme_t {
     uint8_t aentries;
 } futer_color_scheme_t;
 
-typedef struct futer_colormap_t {
-    FU_IDENTIFIABLE;
-
-    futer_colorname_enum bg;
-    futer_colorname_enum fg;
-
-    futer_colorname_enum ooh;
-    futer_colorname_enum wow;
-
-    futer_colorname_enum yay;
-    futer_colorname_enum nay;
-} futer_colormap_t;
-
 typedef struct futer_keymap {
     FU_IDENTIFIABLE;
 
@@ -151,10 +140,12 @@ typedef struct futer_keymap {
     uint16_t enter;
 } futer_keymap;
 
-typedef struct futer_xcb_id_t {
+typedef struct futer_xcb_id {
     uint32_t xcb_id;
     void *owner;
     futer_xcb_id_usage_enum usage;
+    char *(*str)(struct futer_xcb_id *);
+    char *_str;
 } futer_xcb_id_t;
 
 typedef struct futer_xcb_id_usage_map_t {
@@ -182,8 +173,7 @@ typedef struct futer_state {
     (_fdp)->style->em16ths[((_integer & 0xf) << 4) + (_fraction & 0xf)]
 
 #define EMS(_integer, _fraction)                                       \
-    (futer->prog->style                                                \
-         ->em16ths[((_integer & 0xf) << 4) + (_fraction & 0xf)])
+    (futer->style->em16ths[((_integer & 0xf) << 4) + (_fraction & 0xf)])
 
 #define _ftemindex(_integer, _fraction)                                \
     ((_integer & 0xf) << 4) + (_fraction & 0xf)
@@ -202,8 +192,6 @@ typedef struct futer_style {
     uint16_t em16ths[256];
 
     futer_font_hershey_t *font;
-
-    futer_colormap_t *colormap;
 
     futer_color_scheme_t *color_scheme;
 } futer_style;
@@ -283,13 +271,22 @@ typedef struct futer_canvas {
 
     futer_size_t *canvas_size;
 
-    xcb_drawable_t canvas_drawable;
+    int16_t canvas_x;
+    int16_t canvas_y;
+
+    int16_t origin_x;
+    int16_t origin_y;
+
+    int16_t prev_x;
+    int16_t prev_y;
+
+    xcb_drawable_t canvasbuf;
+
+    uint8_t following;
+
+    futer_interval_action_t *follower;
 
     void (*set_canvas_size)(futer_canvas *, futer_size_t *);
-
-    uint16_t nchildren;
-    uint16_t achildren;
-    futer_drawable_t **children;
 } futer_canvas;
 
 typedef enum futer_grid_options {
@@ -471,8 +468,6 @@ typedef struct futer_prog_t {
     futer_string *name;
     int argc;
     char **argv;
-    futer_style *style;
-    futer_colormap_t *colormap;
 
     void *state;
 
@@ -511,20 +506,20 @@ typedef struct futer_t {
     int16_t pointer_x;
     int16_t pointer_y;
 
+    futer_style *style;
     futer_color_scheme_t *color_scheme;
 
     futer_event **event_q, **event_q_w, **event_q_r, **event_q_head,
         **event_q_tail;
     size_t event_q_len;
     futer_event_state_t event_system_state;
+
     futer_position_t *zero_position;
     futer_placement_t *default_placement;
 
     futer_thread_t **threads;
     uint8_t nthreads;
     uint8_t athreads;
-
-    futer_thread_t *even7runner;
 
     futer_thread_type_enum systhreads;
 
@@ -542,6 +537,8 @@ typedef struct futer_t {
         pthread_mutex_t thread_start;
         /* enable/disable timer tick */
         pthread_mutex_t interval_state;
+        /* modify interval actions list */
+        pthread_mutex_t interval_actions;
         /* statistics */
         pthread_mutex_t stats;
         /* "lifecycle phase" :----D */
@@ -581,6 +578,7 @@ typedef struct futer_t {
         uint64_t cached_luts;
         uint64_t dichits;
         uint64_t dicmisses;
+        uint64_t ivactions;
         uint64_t eventrunnerwakeups;
     } stats;
 
@@ -640,10 +638,9 @@ futer_placement_t *futer_placement_new(
     futer_coordinate_y_origin_enum y_origin,
     futer_placement_gravitational_h_enum horiz_placement,
     futer_placement_gravitational_v_enum vert_placement);
-futer_colormap_t *futer_create_default_colormap(void);
-futer_colormap_t *futer_get_default_colormap(void);
 futer_color_scheme_t *futer_get_default_color_scheme(void);
 
+void futer_set_default_style(futer_style *);
 futer_style *futer_get_default_style(void);
 futer_label *futer_get_default_label(void);
 
@@ -804,6 +801,7 @@ void futer_polysegment_add_new_segment(futer_polysegment *fpsgp,
 /**
  * string.c
  */
+
 futer_string *futer_string_new(char *);
 futer_string *futer_string_copy(futer_string *);
 futer_string *futer_string_substring(futer_string *, uint16_t,
@@ -816,19 +814,27 @@ futer_string *futer_string_new_asprintf(const char *fmt, ...);
 /**
  * primitives.c
  */
+
 futer_primitives *futer_primitives_new(size_t n);
 void futer_primitives_add(futer_primitives *fprip, futer_primitive *fp);
 void futer_primitives_clear(futer_primitives *fprip);
 void futer_primitives_destroy(futer_primitives *fprip);
+
 /**
  * interval.c
  */
+
 void futer_interval_handler(int signum);
 void futer_interval_init(void);
 void *futer_interval_thread_run(void *);
 futer_interval_state_t
 futer_interval_state_set(futer_interval_state_t state);
 void futer_interval_state_reset(futer_interval_state_t state);
+futer_interval_action_t *futer_interval_action_add(
+    void *owner, void *state, int (*action)(void *owner, void *state),
+    futer_millis interval, futer_interval_action_flags_enum flags);
+void futer_interval_action_delete(futer_interval_action_t *actionp);
+void futer_interval_iterate_actions(void);
 
 /**
  * binding.c
@@ -896,6 +902,8 @@ void futer_canvas_set_canvas_size(futer_canvas *fcp,
                                   futer_size_t *fszp);
 futer_canvas *futer_canvas_create(futer_size_t *fszp,
                                   futer_position_t *fpp);
+void futer_canvas_click(void *p, futer_event *fep);
+void futer_canvas_unclick(void *p, futer_event *fep);
 
 /**
  * grid.c
@@ -960,6 +968,8 @@ void futer_signal_init(void);
 /**
  * layout.c
  */
+void futer_layout_drawables(void *pp, int nthings, uint16_t w,
+                            uint16_t h);
 void futer_layout_drawables_on_drawable(void *p, void *pp, int nthings);
 
 /**
@@ -980,6 +990,7 @@ void futer_surface_copy_sub(void *p, void *s);
 void futer_surface_add_sub(void *p, void *s);
 void futer_surface_update(void *p);
 void futer_surface_relayout(void *p);
+void futer_surface_provoke_recursively(void *p);
 
 /** colorscheme.c
  * 
@@ -1004,3 +1015,10 @@ futer_palette_check_gcs(futer_palette_entry_t *entryp);
 xcb_gcontext_t *
 futer_gimme_palette_pen(futer_palette_index_t paletteindex);
 uint32_t futer_gimme_palette_rgb(futer_palette_index_t paletteindex);
+
+/**
+ * smallstamps.c
+ */
+futer_millis millis(void);
+futer_micros micros(void);
+futer_nanos nanos(void);

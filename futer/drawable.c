@@ -205,6 +205,8 @@ void futer_drawable_resized(void *p) {
 
     _p_to_fdp;
 
+    futer_drawable_allocate_buffers(p);
+
     fdp->state->draw |= FUTER_S_RESIZED;
 }
 
@@ -237,7 +239,7 @@ xcb_drawable_t futer_drawable_create_mask(void *p, uint16_t width,
 
     _p_to_fdp;
 
-    drawable = futer_get_xcb_id(fdp, FUTER_XI_PIXMAP);
+    drawable = futer_get_xcb_id(fdp, FUTER_XI_MASK);
 
     xcb_create_pixmap(futer->screen->xcb_conn, 1, drawable,
                       futer->screen->xcb_screen->root, width, height);
@@ -269,7 +271,7 @@ xcb_drawable_t futer_drawable_create_scratchpad(void *p, uint16_t width,
 
     _p_to_fdp;
 
-    drawable = futer_get_xcb_id(fdp, FUTER_XI_PIXMAP);
+    drawable = futer_get_xcb_id(fdp, FUTER_XI_SCRATCHPAD);
 
     xcb_create_pixmap(futer->screen->xcb_conn,
                       futer->screen->root_depth, drawable,
@@ -302,8 +304,7 @@ void futer_drawable_allocate_buffers(void *p) {
     if (drawablep->backbuf)
         futer_destroy_pixmap(drawablep->backbuf);
 
-    drawablep->frontbuf =
-        futer_get_xcb_id(p, FUTER_XI_DRAWINFO_DRAWABLE);
+    drawablep->frontbuf = futer_get_xcb_id(p, FUTER_XI_FRONTBUF);
 
     xcb_create_pixmap(futer->screen->xcb_conn,
                       futer->screen->root_depth, drawablep->frontbuf,
@@ -321,8 +322,7 @@ void futer_drawable_allocate_buffers(void *p) {
         futer_gimme_pen(FUTER_COLPURP_BG, drawablep)[1]);
 
     if (drawablep->traits & FUTER_TRAIT_WANT_BACKBUF) {
-        drawablep->backbuf =
-            futer_get_xcb_id(p, FUTER_XI_DRAWINFO_DRAWABLE);
+        drawablep->backbuf = futer_get_xcb_id(p, FUTER_XI_BACKBUF);
 
         xcb_create_pixmap(
             futer->screen->xcb_conn, futer->screen->root_depth,
@@ -473,8 +473,11 @@ void futer_drawable_draw(void *p) {
 
     if (!drawablep->frontbuf
         || (!drawablep->backbuf
-            && (drawablep->traits & FUTER_TRAIT_WANT_BACKBUF)))
+            && (drawablep->traits & FUTER_TRAIT_WANT_BACKBUF))) {
+        debugprintf(D_PLZ "late buffer alloc for ");
+        FUPRINL(drawablep);
         futer_drawable_allocate_buffers(drawablep);
+    }
 
     if (drawablep->_drawinfo->flags & FUTER_DRAWINFO_CLEAR)
         futer_clear_xcb_drawable_by_size(
@@ -522,8 +525,10 @@ void futer_drawable_set_font(futer_drawable_t *fdp,
 /* calls event handlers such as click et al */
 void futer_drawable_process_event(void *p, futer_event *fep) {
     futer_drawable_t *drawablep;
+    futer_surface_t *surfacep;
 
     _p_to_drawablep;
+    surfacep = (futer_surface_t *) p;
 
     switch (fep->type) {
     case FUTER_E_BUTTON_PRESS:
@@ -543,6 +548,8 @@ void futer_drawable_process_event(void *p, futer_event *fep) {
             drawablep->keydown(drawablep, fep);
         break;
     case FUTER_E_PROVOCATION:
+        if (drawablep->traits & FUTER_TRAIT_SURFACE)
+            futer_surface_provoke_recursively(surfacep);
         break;
     default:
 #ifdef FUTER_DEBUG_EVENTS
@@ -590,7 +597,7 @@ void futer_drawable_add_frame(void *sp, void *p) {
 
     plp      = futer_polyline_new(3);
 
-    plp->pen = &futer_gimme_pen(FUTER_COLPURP_TOPLEFT, fdp)[0];
+    plp->pen = &futer_gimme_pen(FUTER_COLPURP_BOTTOMRIGHT, fdp)[0];
 
     /* lower left -> upper left -> upper right */
     futer_polyline_add_point(plp, corr_x, corr_y + corr_h);
@@ -601,7 +608,7 @@ void futer_drawable_add_frame(void *sp, void *p) {
 
     plp      = futer_polyline_new(3);
 
-    plp->pen = &futer_gimme_pen(FUTER_COLPURP_BOTTOMRIGHT, fdp)[0];
+    plp->pen = &futer_gimme_pen(FUTER_COLPURP_TOPLEFT, fdp)[0];
 
     futer_polyline_add_point(plp, corr_x + corr_w, corr_y);
     futer_polyline_add_point(plp, corr_x + corr_w, corr_y + corr_h);

@@ -9,6 +9,46 @@
 
 static futer_xcb_id_usage_map_t *futer_xcb_id_usage_map;
 
+typedef struct futer_xcb_id_usage_str {
+    const futer_xcb_id_usage_enum usage;
+    const char *desc;
+} futer_xcb_id_usage_str_t;
+
+static const futer_xcb_id_usage_str_t _usage_map[] = {
+    {FUTER_XI_OTHER, "other"},
+    {FUTER_XI_PEN_GC, "pen gc"},
+    {FUTER_XI_COPYAREA_GC, "copyarea gc"},
+    {FUTER_XI_WINDOW, "window"},
+    {FUTER_XI_PIXMAP, "pixmap"},
+    {FUTER_XI_FRONTBUF, "frontbuf"},
+    {FUTER_XI_BACKBUF, "backbuf"},
+    {FUTER_XI_SCRATCHPAD, "scratchpad"},
+    {FUTER_XI_MASK, "mask"},
+};
+static const int _usage_cnt =
+    sizeof _usage_map / sizeof(futer_xcb_id_usage_str_t);
+
+static char *futer_xcb_id_str(futer_xcb_id_t *fxip) {
+    const char *ustr = NULL;
+    char *tstr;
+
+    if (!fxip)
+        return NULL;
+    if (!fxip->_str) {
+        for (int i = 0; i < _usage_cnt; i++)
+            if (_usage_map[i].usage == fxip->usage) {
+                ustr = _usage_map[i].desc;
+                break;
+            }
+        if (!ustr)
+            NOPE("unknown xcb id usage\n");
+
+        tstr = FUPR(fxip->owner);
+        asprintf(&fxip->_str, "%s (%s)", tstr, ustr);
+    }
+    return fxip->_str;
+}
+
 uint32_t futer_get_xcb_id(void *owner, futer_xcb_id_usage_enum usage) {
     futer_xcb_id_t *fxip;
     uint32_t ret;
@@ -34,6 +74,8 @@ uint32_t futer_get_xcb_id(void *owner, futer_xcb_id_usage_enum usage) {
     fxip->xcb_id                                              = ret;
     fxip->owner                                               = owner;
     fxip->usage                                               = usage;
+
+
 
     futer_xcb_id_usage_map->ids[futer_xcb_id_usage_map->nids] = fxip;
     futer_xcb_id_usage_map->nids++;

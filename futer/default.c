@@ -11,30 +11,6 @@ futer_color_scheme_t *futer_get_default_color_scheme(void) {
     return futer->color_scheme;
 }
 
-futer_colormap_t *futer_create_default_colormap(void) {
-    futer_colormap_t *colormapp;
-
-    calloc_and_check(colormapp, 1, sizeof(futer_colormap_t));
-
-    colormapp->bg  = 0;
-    colormapp->fg  = 0;
-
-    colormapp->ooh = 238;
-    colormapp->wow = 248;
-
-    colormapp->yay = FUTER_GREEN;
-    colormapp->nay = FUTER_RED;
-
-    return colormapp;
-}
-
-futer_colormap_t *futer_get_default_colormap(void) {
-    if (!futer->prog->colormap)
-        futer->prog->colormap = futer_create_default_colormap();
-
-    return futer->prog->colormap;
-}
-
 void futer_print_style(futer_style *stylep) {
     eprintf(" -- style futid        %d\n", stylep->futid);
     eprintf(" -- font               %s\n", stylep->font->name);
@@ -45,41 +21,39 @@ void futer_print_style(futer_style *stylep) {
     eprintf(" -- padding            %d px\n", stylep->padding);
 }
 
-futer_style *futer_get_default_style(void) {
-    if (!futer->prog->style) {
-        futer_style *fstylep;
+void futer_set_default_style(futer_style *stylep) {
+    if (stylep) {
+        FUCHECK(stylep, FUTYPE_STYLE);
+    } else {
 
-        calloc_and_check(fstylep, 1, sizeof(futer_style));
+        calloc_and_check(stylep, 1, sizeof(futer_style));
 
-        ONE_OF_FUTYPE(fstylep, FUTYPE_STYLE);
+        ONE_OF_FUTYPE(stylep, FUTYPE_STYLE);
 
-        fstylep->button_border_width =
+        stylep->button_border_width =
             FUTER_DEFAULT_STYLE_BUTTON_BORDER_WIDTH;
-        fstylep->border_width = FUTER_DEFAULT_STYLE_BORDER_WIDTH;
-        fstylep->margin       = FUTER_DEFAULT_STYLE_MARGIN;
-        fstylep->padding      = FUTER_DEFAULT_STYLE_PADDING;
+        stylep->border_width = FUTER_DEFAULT_STYLE_BORDER_WIDTH;
+        stylep->margin       = FUTER_DEFAULT_STYLE_MARGIN;
+        stylep->padding      = FUTER_DEFAULT_STYLE_PADDING;
 
-        fstylep->colormap     = futer_get_default_colormap();
+        stylep->color_scheme = futer_get_default_color_scheme();
 
-        fstylep->color_scheme = futer_get_default_color_scheme();
+        stylep->font         = futer_font_get_by_name("Principal");
 
-        if (!fstylep->colormap)
-            NOPE("colormap NULL");
-
-        fstylep->font = futer_font_get_by_name("Principal");
-
-        if (!fstylep->font)
+        if (!stylep->font)
             NOPE("font NULL");
 
-        futer_style_calculate_em16ths(fstylep, FUTER_BASE_SCALE);
+        futer_style_calculate_em16ths(stylep, FUTER_BASE_SCALE);
 
-        futer->prog->style = fstylep;
+        futer->style = stylep;
 
-        futer_print_style(fstylep);
+        futer_print_style(stylep);
     }
 
-    return futer->prog->style;
+    futer->style = stylep;
 }
+
+futer_style *futer_get_default_style(void) { return futer->style; }
 
 futer_label *futer_get_default_label(void) {
     static futer_label *default_label;

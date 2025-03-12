@@ -2,6 +2,7 @@
 
 #include "os.h"
 #include "funum.h"
+#include "queue.h"
 
 /**
  * all the simple typedefs should go here.
@@ -39,7 +40,6 @@ typedef enum futer_type {
     FUTYPE_CANVAS,
     FUTYPE_CHOICE,
     FUTYPE_CHOICES,
-    FUTYPE_COLORMAP,
     FUTYPE_COLORPICKER,
     FUTYPE_COLORSCHEME,
     FUTYPE_COPYAREA,
@@ -51,6 +51,7 @@ typedef enum futer_type {
     FUTYPE_FUTERPROG,
     FUTYPE_GRID,
     FUTYPE_HITBOX,
+    FUTYPE_IVACTION,
     FUTYPE_KEYMAP,
     FUTYPE_LABEL,
     FUTYPE_MENU,
@@ -58,6 +59,7 @@ typedef enum futer_type {
     FUTYPE_MENUITEM,
     FUTYPE_OFFSET,
     FUTYPE_PALETTE,
+    FUTYPE_PALETTE_ENTRY,
     FUTYPE_PLACEMENT,
     FUTYPE_POLYFILL,
     FUTYPE_POLYLINE,
@@ -154,9 +156,8 @@ static const futer_type_str_t futer_type_str_map[] = {
     {FUTYPE_CANVAS, "Canvas"},
     {FUTYPE_CHOICE, "Choice"},
     {FUTYPE_CHOICES, "Choices"},
-    {FUTYPE_COLORMAP, "Colormap"},
     {FUTYPE_COLORPICKER, "ColorPicker"},
-    {FUTYPE_COLORPICKER, "ColorScheme"},
+    {FUTYPE_COLORSCHEME, "ColorScheme"},
     {FUTYPE_COPYAREA, "CopyArea"},
     {FUTYPE_DRAWINFO, "DrawInfo"},
     {FUTYPE_DRAWSTUFF, "DrawStuff"},
@@ -166,6 +167,7 @@ static const futer_type_str_t futer_type_str_map[] = {
     {FUTYPE_FUTERPROG, "FUTERprogram"},
     {FUTYPE_GRID, "Grid"},
     {FUTYPE_HITBOX, "Hitbox"},
+    {FUTYPE_IVACTION, "1ntervalAction"},
     {FUTYPE_KEYMAP, "Keymap"},
     {FUTYPE_LABEL, "Label"},
     {FUTYPE_MENU, "Menu"},
@@ -173,6 +175,7 @@ static const futer_type_str_t futer_type_str_map[] = {
     {FUTYPE_MENUITEM, "Menuitem"},
     {FUTYPE_OFFSET, "Offset"},
     {FUTYPE_PALETTE, "Palette"},
+    {FUTYPE_PALETTE_ENTRY, "PaletteEntry"},
     {FUTYPE_PLACEMENT, "Placement"},
     {FUTYPE_POLYFILL, "Polyfill"},
     {FUTYPE_POLYLINE, "Polyline"},
@@ -549,3 +552,21 @@ typedef struct futer_tabindex_t {
      */
     futer_tabindex_entry_t *first;
 } futer_tabindex_t;
+
+typedef struct futer_interval_action {
+    FU_IDENTIFIABLE;
+
+    futer_smallindex_t id;
+
+    futyped *owner;
+    void *state;
+    int (*action)(void *owner, void *state);
+
+    futer_millis interval;
+    futer_millis last_run;
+    futer_millis next_run;
+
+    futer_interval_action_flags_enum flags;
+
+    TAILQ_ENTRY(futer_interval_action) actions;
+} futer_interval_action_t;

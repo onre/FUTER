@@ -273,7 +273,6 @@ char *futype_str(futyped *fp, int verbosity) {
             break;
         }
         break;
-    case FUTYPE_COLORMAP:
     case FUTYPE_DRAWINFO:
     case FUTYPE_KEYMAP:
     case FUTYPE_STATE:
@@ -281,7 +280,6 @@ char *futype_str(futyped *fp, int verbosity) {
         fgp = (futer_generic *) fp;
         retp += sprintf(retp, "[%d]", fgp->futid);
         switch (fp->futype) {
-        case FUTYPE_COLORMAP:
         case FUTYPE_DRAWINFO:
         case FUTYPE_KEYMAP:
         case FUTYPE_STATE:

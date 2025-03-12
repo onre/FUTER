@@ -130,7 +130,6 @@ void futer_thread_create(futer_thread_type_enum type, void *owner,
 
     switch (type) {
     case FUTER_THREAD_EVEN7RUNNER:
-        futer->even7runner    = threadp;
         threadp->debug_prefix = _even7runner_colour;
         threadp->name         = strdup(_even7runner_name);
         futer->systhreads &= type;

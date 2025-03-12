@@ -189,13 +189,12 @@ typedef enum futer_xcb_id_usage_enum {
     FUTER_XI_OTHER,
     FUTER_XI_PEN_GC,
     FUTER_XI_COPYAREA_GC,
-    FUTER_XI_DRAWABLE,
-    FUTER_XI_DRAWINFO_DRAWABLE,
     FUTER_XI_WINDOW,
     FUTER_XI_PIXMAP,
     FUTER_XI_FRONTBUF,
     FUTER_XI_BACKBUF,
     FUTER_XI_SCRATCHPAD,
+    FUTER_XI_MASK,
 } futer_xcb_id_usage_enum;
 
 typedef enum futer_window_state_enum {
@@ -211,12 +210,12 @@ typedef enum futer_window_state_enum {
  * things up.
  */
 typedef enum futer_lifecycle_phase_enum {
-    FUTER_GS_NONE,
-    FUTER_GS_INITIALIZING,
-    FUTER_GS_XCB_CONNECTED,
-    FUTER_GS_READY,
-    FUTER_GS_XCB_DISCONNECTED,
-    FUTER_GS_DYING,
+    FUTER_LCP_NONE,
+    FUTER_LCP_INITIALIZING,
+    FUTER_LCP_XCB_CONNECTED,
+    FUTER_LCP_READY,
+    FUTER_LCP_XCB_DISCONNECTED,
+    FUTER_LCP_DYING,
 } futer_lifecycle_phase_enum;
 
 typedef enum futer_interval_state_t {
@@ -262,3 +261,8 @@ typedef enum futer_drawable_traits_enum {
     /* this gives the drawable a 1bpp clip/plane mask */
     FUTER_TRAIT_WANT_MASK    = (1 << 4),
 } futer_drawable_traits_enum;
+
+typedef enum futer_interval_action_flags_enum {
+    FUTER_IVA_NONE    = 0,
+    FUTER_IVA_ONESHOT = 1,
+} futer_interval_action_flags_enum;

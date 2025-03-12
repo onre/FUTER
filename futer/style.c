@@ -47,7 +47,6 @@ void futer_style_copy_values(futer_style *dst, futer_style *src) {
     dst->border_width        = src->border_width;
     dst->font                = src->font;
     dst->margin              = src->margin;
-    dst->colormap            = src->colormap;
     dst->color_scheme = futer_color_scheme_copy(src->color_scheme);
 
     memcpy(dst->em16ths, src->em16ths, sizeof dst->em16ths);

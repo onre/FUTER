@@ -73,7 +73,7 @@ futer_drawable_simpletext_create(char *str, futer_pen_t *pen,
     if (font)
         simpletextp->font = font;
     else
-        simpletextp->font = futer->prog->style->font;
+        simpletextp->font = futer->style->font;
 
     return simpletextp;
 }

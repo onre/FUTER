@@ -1,5 +1,6 @@
 #include "futer.h"
 #include "os.h"
+#include "xcb.h"
 #include "futypes.h"
 #include "fucros.h"
 
@@ -50,16 +51,7 @@ void futer_panic(char *why) {
 }
 
 void futer_quit(int retval) {
-    if (futer->screen)
-        for (int i = 0; i < futer->screen->nwindows; i++) {
-            xcb_unmap_window(futer->screen->xcb_conn,
-                             futer->screen->windows[i]->xcb_window);
-        }
-
-    FUTER_SET_LCP(FUTER_LCP_XCB_DISCONNECTED);
-
-    if (futer->screen)
-        xcb_disconnect(futer->screen->xcb_conn);
+    futer_xcb_shutdown();
 
     FUTER_SET_LCP(FUTER_LCP_DYING);
 

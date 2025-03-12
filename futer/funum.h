@@ -261,6 +261,9 @@ typedef enum futer_drawable_traits_enum {
 
     /* this gives the drawable a 1bpp clip/plane mask */
     FUTER_TRAIT_WANT_MASK    = (1 << 4),
+
+    /* use TEXTFG/BG instead of FG/BG */
+    FUTER_TRAIT_DISPLAY_TEXT = (1 << 5),
 } futer_drawable_traits_enum;
 
 typedef enum futer_interval_action_flags_enum {

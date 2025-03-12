@@ -346,19 +346,19 @@ void futer_drawable_allocate_buffers(void *p) {
 }
 
 void futer_drawable_set_style(void *p, futer_style *fstp) {
-    futer_drawable_t *fdp;
+    futer_drawable_t *drawablep;
 
-    _p_to_fdp;
+    _p_to_drawablep;
 
     if (!fstp)
         fstp = futer_get_default_style();
     else
         FUCHECK(fstp, FUTYPE_STYLE);
 
-    if (fdp->style == futer_get_default_style())
-        fdp->style = futer_style_new(fstp);
+    if (drawablep->style == futer_get_default_style())
+        drawablep->style = futer_style_new(fstp);
     else
-        futer_style_copy_values(fdp->style, fstp);
+        futer_style_copy_values(drawablep->style, fstp);
 }
 
 void futer_drawable_check(void *p) {

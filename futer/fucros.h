@@ -17,6 +17,7 @@
 #define D_GANGSTALOL   "      dxD   "
 #define D_RIP          "         +- "
 #define D_HAPPY        "        <|) "
+#define D_MEM          "  010001011 "
 #define D_HMM          "       .oO( "
 #define D_HOORAY       "\\o/ \\ö/ \\o/ "
 #define D_LOL          "       \":D\" "

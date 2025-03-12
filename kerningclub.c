@@ -628,6 +628,9 @@ int main(int argc, char **argv) {
     s->lorem->set_size(s->lorem, futer_size_new(1400, 1400));
     s->lorem->set_position(s->lorem, futer_position_new(300, 300));
     s->lorem->scale = 0xfd;
+    s->lorem->set_style(s->lorem, futer_style_new(NULL));
+    s->lorem->style->color_scheme->entries[FUTER_COLPURP_BG] =
+        s->lorem->style->color_scheme->entries[FUTER_COLPURP_TEXTBG];
     s->lorem->set_placement(
         s->lorem,
         futer_placement_new(FUTER_PLACEMENT_ABSOLUTE,

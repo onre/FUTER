@@ -85,6 +85,14 @@ uint32_t futer_get_xcb_id(void *owner, futer_xcb_id_usage_enum usage) {
     return ret;
 }
 
+char *futer_get_xcb_id_str(uint32_t xcb_id) {
+    for (int i = 0; i < futer_xcb_id_usage_map->nids; i++)
+        if (futer_xcb_id_usage_map->ids[i]->xcb_id == xcb_id)
+            return futer_xcb_id_str(futer_xcb_id_usage_map->ids[i]);
+
+    return NULL;
+}
+
 futer_xcb_id_t *futer_get_xcb_id_owner(uint32_t xcb_id) {
     for (int i = 0; i < futer_xcb_id_usage_map->nids; i++)
         if (futer_xcb_id_usage_map->ids[i]->xcb_id == xcb_id)
@@ -143,6 +151,9 @@ void futer_xcb_init(void) {
     futer->screen->width  = futer->screen->xcb_screen->width_in_pixels;
     futer->screen->height = futer->screen->xcb_screen->height_in_pixels;
     futer->screen->root_depth = futer->screen->xcb_screen->root_depth;
+
+    xcb_errors_context_new(futer->screen->xcb_conn,
+                           &futer->screen->xcb_errctx);
 
     calloc_and_check(futer->screen->windows, FUTER_INITIAL_WINDOWS,
                      sizeof(futer_window *));
@@ -243,4 +254,20 @@ int futer_sync(void) {
         NOPE("no futer->screen?");
     xcb_aux_sync(futer->screen->xcb_conn);
     return futer_check_xcb_error();
+}
+
+void futer_xcb_shutdown(void) {
+    if (futer->screen && futer->screen->nwindows)
+        for (int i = 0; i < futer->screen->nwindows; i++) {
+            xcb_unmap_window(futer->screen->xcb_conn,
+                             futer->screen->windows[i]->xcb_window);
+        }
+
+    if (futer->screen && futer->screen->xcb_errctx)
+        xcb_errors_context_free(futer->screen->xcb_errctx);
+
+    FUTER_SET_LCP(FUTER_LCP_XCB_DISCONNECTED);
+
+    if (futer->screen)
+        xcb_disconnect(futer->screen->xcb_conn);
 }

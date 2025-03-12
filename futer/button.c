@@ -192,8 +192,6 @@ void futer_button_draw(void *p) {
     }
 
     futer_drawinfo_add_primitive(fbp->_drawinfo, cap);
-
-    fbp->_drawinfo->flags |= FUTER_DRAWINFO_CLEAR;
 }
 
 static void futer_button_default_action(void *p, futer_event *e) {

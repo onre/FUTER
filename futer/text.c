@@ -265,7 +265,6 @@ void futer_text_set_valign(void *p, futer_valign_enum valign) {
 
 void futer_text_set_string(void *p, futer_string *fsp) {
     futer_text *ftp;
-    futer_event *fep;
 
     _p_to_ftp;
 
@@ -276,11 +275,5 @@ void futer_text_set_string(void *p, futer_string *fsp) {
 
     ftp->string = futer_string_copy(fsp);
 
-    ftp->state->draw |= FUTER_S_MUST_RECALC;
-
-#if 0
-    fep         = futer_event_new(FUTER_E_REFRESH_REQUEST);
-    fep->target = (futer_drawable *) ftp;
-    futer_event_add(fep, p);
-#endif
+    ftp->state->draw |= FUTER_S_MUST_UPDATE;
 }

@@ -2,7 +2,7 @@ TARGET_EXEC	:= hersheybrowse
 
 CC		:= gcc
 TARGET_LDFLAGS	:= -lreadline -lhistory -lpthread
-XCB_LDFLAGS	:= $(shell pkg-config --libs xcb xcb-aux xcb-image)
+XCB_LDFLAGS	:= $(shell pkg-config --libs xcb xcb-aux xcb-image xcb-errors)
 XCB_CFLAGS	:= $(shell pkg-config --cflags xcb)
 LDFLAGS		:= 
 CFLAGS		:= -g -Wall -std=c23 -DDEBUG -D_GNU_SOURCE -D_DEFAULT_SOURCE -I. $(XCB_CFLAGS)

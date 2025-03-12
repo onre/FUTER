@@ -2,6 +2,7 @@
 
 #include <xcb/xcb.h>
 #include <xcb/xproto.h>
+#include <xcb/xcb_errors.h>
 
 #include "debug.h"
 #include "os.h"
@@ -43,6 +44,10 @@
 #define FUTER_LINE_THIN                         1
 #define FUTER_LINE_MEDIUM                       2
 #define FUTER_LINE_THICK                        4
+
+#define FUTER_XCB_POINTS                        1024
+#define FUTER_XCB_RECTANGLES                    1024
+#define FUTER_XCB_SEGMENTS                      1024
 
 #define FUTER_DEFAULT_STYLE_BUTTON_BORDER_WIDTH 4
 #define FUTER_DEFAULT_STYLE_BORDER_WIDTH        2
@@ -382,6 +387,7 @@ typedef struct futer_screen {
 
     xcb_connection_t *xcb_conn;
     xcb_screen_t *xcb_screen;
+    xcb_errors_context_t *xcb_errctx;
     uint16_t width;
     uint16_t height;
     uint8_t root_depth;

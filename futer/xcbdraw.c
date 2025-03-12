@@ -27,7 +27,6 @@ static void _check_draw_op(void *owner, xcb_drawable_t xcb_drawable) {
             errorprintf("xcb error drawing %s", FUPRINT(owner));
         else
             errorprintf("xcb error drawing to %d", xcb_drawable);
-        raise(SIGINT);
     }
 }
 #else
@@ -36,27 +35,27 @@ static void _check_draw_op(void *owner, xcb_drawable_t xcb_drawable) {
 
 
 void futer_draw_print_stats(void) {
-    debugprintf(" -- max points     %8d\n", _max_xcb_points);
-    debugprintf(" -- max rectangles %8d\n", _max_xcb_rectangles);
-    debugprintf(" -- max segments   %8d\n\n", _max_xcb_segments);
-    debugprintf(" -- %ld polylines with %ld points\n",
-                futer->drawstats.polylines,
-                futer->drawstats.polylinepoints);
-    debugprintf(" -- %ld polyfills with %ld points\n",
-                futer->drawstats.polyfills,
-                futer->drawstats.polyfillpoints);
-    debugprintf(" -- %ld polyrectangles consisting of %ld rectangles\n",
-                futer->drawstats.polyrectangles,
-                futer->drawstats.rectangles);
-    debugprintf(" -- %ld polysegments consisting of %ld segments\n",
-                futer->drawstats.polysegments,
-                futer->drawstats.segments);
+    eprintf("\n -- drawing statistics\n\n");
+    eprintf(" -- max points     %8d\n", _max_xcb_points);
+    eprintf(" -- max rectangles %8d\n", _max_xcb_rectangles);
+    eprintf(" -- max segments   %8d\n\n", _max_xcb_segments);
+    eprintf(" -- %ld polylines with %ld points\n",
+            futer->drawstats.polylines,
+            futer->drawstats.polylinepoints);
+    eprintf(" -- %ld polyfills with %ld points\n",
+            futer->drawstats.polyfills,
+            futer->drawstats.polyfillpoints);
+    eprintf(" -- %ld polyrectangles consisting of %ld rectangles\n",
+            futer->drawstats.polyrectangles,
+            futer->drawstats.rectangles);
+    eprintf(" -- %ld polysegments consisting of %ld segments\n",
+            futer->drawstats.polysegments, futer->drawstats.segments);
 }
 
 static void futer_draw_allocate_xcb_structures(void) {
-    _xcb_point_count     = 64;
-    _xcb_rectangle_count = 64;
-    _xcb_segment_count   = 64;
+    _xcb_point_count     = FUTER_XCB_POINTS;
+    _xcb_rectangle_count = FUTER_XCB_RECTANGLES;
+    _xcb_segment_count   = FUTER_XCB_SEGMENTS;
 
     calloc_and_check(_xcb_points, _xcb_point_count,
                      sizeof(xcb_point_t));
@@ -115,6 +114,9 @@ futer_draw_primitive(futer_primitive *primitivep,
         polyfillp = (futer_polyfill *) primitivep;
 
         for (int j = 0; j < polyfillp->npoints; j++) {
+            if (j == _xcb_point_count)
+                NOPE("increase FUTER_XCB_POINTS");
+
             _xcb_points[j].x = _XLUT16(polyfillp->points[j]->x) + x;
             _xcb_points[j].y = _YLUT16(polyfillp->points[j]->y) + y;
 
@@ -132,6 +134,8 @@ futer_draw_primitive(futer_primitive *primitivep,
         polylinep = (futer_polyline *) primitivep;
 
         for (int j = 0; j < polylinep->npoints; j++) {
+            if (j == _xcb_point_count)
+                NOPE("increase FUTER_XCB_POINTS");
             _xcb_points[j].x = _XLUT16(polylinep->points[j]->x) + x;
             _xcb_points[j].y = _YLUT16(polylinep->points[j]->y) + y;
 
@@ -148,6 +152,8 @@ futer_draw_primitive(futer_primitive *primitivep,
         polyrectp = (futer_polyrect *) primitivep;
 
         for (int j = 0; j < polyrectp->nrects; j++) {
+            if (j == _xcb_rectangle_count)
+                NOPE("increase FUTER_XCB_RECTANGLES");
             _xcb_rectangles[j].x = _XLUT16(polyrectp->rects[j]->x) + x;
             _xcb_rectangles[j].y = _YLUT16(polyrectp->rects[j]->y) + y;
             _xcb_rectangles[j].width =
@@ -168,6 +174,14 @@ futer_draw_primitive(futer_primitive *primitivep,
         polysegmentp = (futer_polysegment *) primitivep;
 
         for (int j = 0; j < polysegmentp->nsegments; j++) {
+            if (j == _xcb_segment_count) {
+                reallocarray_and_check(_xcb_segments,
+                                       (_xcb_segment_count *= 2),
+                                       sizeof(xcb_segment_t));
+                debugprintf(D_MEM "reallocated _xcb_segments to %d\n",
+                            _xcb_segment_count);
+            }
+
             _xcb_segments[j].x1 =
                 _XLUT16(polysegmentp->segments[j]->x1) + x;
             _xcb_segments[j].y1 =
@@ -290,33 +304,60 @@ void futer_clear_xcb_drawable_by_size(futer_size_t *szp,
 /* clear the area occupied by *p on xcb_drawable. uses *p size and eff_xy. */
 void futer_clear_xcb_drawable(void *p, xcb_drawable_t xcb_drawable) {
     xcb_rectangle_t rect;
-    futer_drawable_t *fdp;
-    _p_to_fdp;
+    futer_drawable_t *drawablep;
 
-    FUCHECK_DRAWABLE(fdp);
+    _p_to_drawablep;
 
-    rect.x      = fdp->position->eff_x;
-    rect.y      = fdp->position->eff_y;
-    rect.width  = fdp->size->width;
-    rect.height = fdp->size->height;
+    FUCHECK_DRAWABLE(drawablep);
 
-    xcb_poly_fill_rectangle(futer->screen->xcb_conn, xcb_drawable,
-                            futer_gimme_pen(FUTER_COLPURP_BG, fdp)[1],
-                            1, &rect);
+    futer_clear(p, xcb_drawable);
+
+    return;
+
+    rect.x      = drawablep->position->eff_x;
+    rect.y      = drawablep->position->eff_y;
+    rect.width  = drawablep->size->width;
+    rect.height = drawablep->size->height;
+
+    xcb_poly_fill_rectangle(
+        futer->screen->xcb_conn, xcb_drawable,
+        futer_gimme_pen((drawablep->traits & FUTER_TRAIT_DISPLAY_TEXT)
+                            ? FUTER_COLPURP_TEXTBG
+                            : FUTER_COLPURP_BG,
+                        drawablep)[1],
+        1, &rect);
     _check_draw_op(0, xcb_drawable);
 }
 
 /* works only with windows. clears the area from eff_xy to width x height. */
 void futer_clear(void *p, xcb_drawable_t xcb_drawable) {
-    futer_drawable_t *fdp;
+    xcb_rectangle_t rect;
+    futer_drawable_t *drawablep;
 
-    _p_to_fdp;
+    _p_to_drawablep;
 
-    FUCHECK_DRAWABLE(fdp);
+    FUCHECK_DRAWABLE(drawablep);
 
-    xcb_clear_area(futer->screen->xcb_conn, 0, xcb_drawable,
-                   fdp->position->eff_x, fdp->position->eff_y,
-                   fdp->size->width, fdp->size->height);
+    if (drawablep->futype == FUTYPE_WINDOW) {
+        xcb_clear_area(futer->screen->xcb_conn, 0, xcb_drawable,
+                       drawablep->position->eff_x,
+                       drawablep->position->eff_y,
+                       drawablep->size->width, drawablep->size->height);
+    } else {
+        rect.x      = drawablep->position->eff_x;
+        rect.y      = drawablep->position->eff_y;
+        rect.width  = drawablep->size->width;
+        rect.height = drawablep->size->height;
+
+        xcb_poly_fill_rectangle(
+            futer->screen->xcb_conn, xcb_drawable,
+            futer_gimme_pen(
+                (drawablep->traits & FUTER_TRAIT_DISPLAY_TEXT)
+                    ? FUTER_COLPURP_TEXTBG
+                    : FUTER_COLPURP_BG,
+                drawablep)[1],
+            1, &rect);
+    }
     _check_draw_op(0, xcb_drawable);
 }
 

@@ -38,6 +38,11 @@ futer_primitives *futer_render_text(futer_string *text,
                                     futer_font_hershey_t *font,
                                     xcb_gcontext_t *pen, uint16_t scale,
                                     int16_t x, int16_t y);
+futer_primitives *futer_render_text2(futer_string *text,
+                                     futer_font_hershey_t *font,
+                                     xcb_gcontext_t *pen,
+                                     uint16_t scale, int16_t x,
+                                     int16_t y);
 
 futer_font_hershey_glyph_t **
 futer_render_text_utf8_to_glyphpp(futer_string *text,

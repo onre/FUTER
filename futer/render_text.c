@@ -149,24 +149,21 @@ futer_primitives *futer_render_text(futer_string *text,
     futer_uint8_lut_state *lut;
     futer_font_hershey_glyph_t **glyfpp;
     futer_primitives *ret;
-    futer_polyline *plp;
-    size_t polylinecount;
+    futer_polysegment *polysegp;
     int16_t xoff, yoff;
 
-    lut    = (futer_uint8_lut_state *) futer_lut_manager(1, scale,
-                                                         FUTER_LUT_LIN);
+    lut      = (futer_uint8_lut_state *) futer_lut_manager(1, scale,
+                                                           FUTER_LUT_LIN);
 
-    glyfpp = futer_render_text_utf8_to_glyphpp(text, font);
+    glyfpp   = futer_render_text_utf8_to_glyphpp(text, font);
 
-    xoff   = 0;
-    yoff   = 0;
-    polylinecount = 0;
+    xoff     = 0;
+    yoff     = 0;
 
-    for (int i = 0; i < text->len; i++)
-        if (glyfpp[i])
-            polylinecount += glyfpp[i]->meta->npolylines;
+    ret      = futer_primitives_new(1);
 
-    ret = futer_primitives_new(polylinecount);
+    polysegp = futer_polysegment_new(256);
+    polysegp->pen = pen;
 
     for (int i = 0; i < text->len - 1; i++) {
         if (!glyfpp[i]) {
@@ -188,29 +185,34 @@ futer_primitives *futer_render_text(futer_string *text,
         } else {
             xoff -= LUT8(lut, glyfpp[i]->left);
             for (int j = 0; j < glyfpp[i]->meta->npolylines; j++) {
-                plp = futer_polyline_new(
-                    glyfpp[i]->meta->polylines[j]->npoints);
-                plp->pen = pen;
-
-                for (int k = 0;
+                for (int k = 1;
                      k < glyfpp[i]->meta->polylines[j]->npoints; k++) {
-                    int16_t lx, ly;
+                    int16_t lx1, ly1, lx2, ly2;
 
-                    lx = LUT8(
+                    lx1 = LUT8(
                         lut,
                         glyfpp[i]->meta->polylines[j]->points[k]->x);
-                    ly = LUT8(
+                    ly1 = LUT8(
                         lut,
                         glyfpp[i]->meta->polylines[j]->points[k]->y);
+                    lx2 = LUT8(lut, glyfpp[i]
+                                        ->meta->polylines[j]
+                                        ->points[k - 1]
+                                        ->x);
+                    ly2 = LUT8(lut, glyfpp[i]
+                                        ->meta->polylines[j]
+                                        ->points[k - 1]
+                                        ->y);
 
-                    futer_polyline_add_point(plp, lx + x + xoff,
-                                             ly + y + yoff);
+                    futer_polysegment_add_new_segment(
+                        polysegp, lx1 + x + xoff, ly1 + y + yoff,
+                        lx2 + x + xoff, ly2 + y + yoff);
                 }
-                futer_primitives_add(ret, (futer_primitive *) plp);
             }
         }
         xoff += LUT8(lut, glyfpp[i]->right);
     }
+    futer_primitives_add(ret, (futer_primitive *) polysegp);
 
     free(glyfpp);
 

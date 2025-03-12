@@ -56,6 +56,8 @@ futer_drawable_simpletext_create(char *str, futer_pen_t *pen,
     simpletextp->set_string = futer_drawable_simpletext_set_string;
     simpletextp->scale      = FUTER_BASE_SCALE;
 
+    simpletextp->traits     = FUTER_TRAIT_DISPLAY_TEXT;
+
     if (str)
         stringp = futer_string_new(str);
     else
@@ -68,7 +70,7 @@ futer_drawable_simpletext_create(char *str, futer_pen_t *pen,
         simpletextp->pen = pen;
     else
         simpletextp->pen =
-            &futer_gimme_pen(FUTER_COLPURP_FG, simpletextp)[0];
+            &futer_gimme_pen(FUTER_COLPURP_TEXTFG, simpletextp)[0];
 
     if (font)
         simpletextp->font = font;

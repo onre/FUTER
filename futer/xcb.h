@@ -8,6 +8,7 @@
 #include <xcb/xcb_aux.h>
 #include <xcb/xcb_icccm.h>
 #include <xcb/xcb_image.h>
+#include <xcb/xcb_errors.h>
 #include <xcb/xproto.h>
 
 #define FUTER_XCB_PLANE_MASK_ALL (uint32_t) (~0UL)
@@ -41,3 +42,6 @@ void futer_draw_drawinfo_on_xcb_drawable(futer_drawinfo *fdip,
                                          futer_int16_lut_state *xlut,
                                          futer_int16_lut_state *ylut,
                                          futer_pen_t pen);
+char *futer_get_xcb_id_str(uint32_t xcb_id);
+
+void futer_xcb_shutdown(void);

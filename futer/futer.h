@@ -25,6 +25,8 @@
 #define FUTER_PALETTE_COLOURS                   256
 #define FUTER_LINE_WEIGHTS                      8
 
+#define FUTER_DRAWING_STATS                     1
+
 #define FUTER_BASE_SCALE                        0x40
 #define FUTER_BASE_FACTOR                       FUTER_BASE_SCALE
 #define FUTER_BASE_SCALE_FACTOR                 FUTER_BASE_FACTOR
@@ -95,6 +97,8 @@ typedef struct futer_drawinfo {
     FU_IDENTIFIABLE;
 
     futer_drawinfo_flag_enum flags;
+
+    futer_errorstate_t error;
 
     futer_primitives *primitives;
 
@@ -541,6 +545,8 @@ typedef struct futer_t {
         pthread_mutex_t interval_actions;
         /* statistics */
         pthread_mutex_t stats;
+        /* drawing statistics */
+        pthread_mutex_t drawstats;
         /* "lifecycle phase" :----D */
         pthread_mutex_t lcp;
         /* for operating on the related condvar */
@@ -582,6 +588,18 @@ typedef struct futer_t {
         uint64_t eventrunnerwakeups;
     } stats;
 
+    struct {
+        uint64_t polylines;
+        uint64_t polylinepoints;
+        uint64_t polyfills;
+        uint64_t polyfillpoints;
+        uint64_t polyrectangles;
+        uint64_t rectangles;
+        uint64_t polysegments;
+        uint64_t segments;
+        uint64_t copyareas;
+    } drawstats;
+
     sigset_t sigset;
 } futer_t;
 
@@ -591,6 +609,17 @@ typedef struct futer_t {
         futer->stats.__stat++;                                         \
         pthread_mutex_unlock(&futer->mutex.stats);                     \
     } while (0)
+
+#if FUTER_DRAWING_STATS
+#define INCDRAWSTAT(__stat)                                            \
+    do {                                                               \
+        pthread_mutex_lock(&futer->mutex.drawstats);                   \
+        futer->drawstats.__stat++;                                     \
+        pthread_mutex_unlock(&futer->mutex.drawstats);                 \
+    } while (0)
+#else
+#define INCDRAWSTAT(__state)
+#endif
 
 extern futer_t *futer;
 
@@ -667,6 +696,8 @@ void futer_draw(futer_drawable_t **fdpp, size_t n);
  */
 void futer_draw_on_xcb_drawable(futer_drawable_t **fdpp, size_t n,
                                 xcb_drawable_t xcb_drawable);
+
+void futer_draw_print_stats(void);
 /**
  * draw p on xcb_drawable at position pp
  */
@@ -687,9 +718,6 @@ void futer_set_pressed(void *p);
 void futer_set_focused(void *p);
 futer_drawable_t *futer_unset_pressed(void);
 
-void futer_flush(void);
-void futer_sync(void);
-
 void futer_quit(int retval);
 
 futer_style *futer_style_new(futer_style *copy_from);
@@ -708,7 +736,7 @@ void futer_destroy_pixmap(xcb_pixmap_t pixmap_id);
 /**
  * error.c
  */
-void futer_check_xcb_error(void);
+int futer_check_xcb_error(void);
 void futer_handle_xcb_error(xcb_generic_error_t *error);
 
 /**
@@ -1022,3 +1050,9 @@ uint32_t futer_gimme_palette_rgb(futer_palette_index_t paletteindex);
 futer_millis millis(void);
 futer_micros micros(void);
 futer_nanos nanos(void);
+
+/**
+ * xcb.c
+ */
+int futer_flush(void);
+int futer_sync(void);

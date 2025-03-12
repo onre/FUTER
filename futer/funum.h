@@ -65,6 +65,7 @@ typedef enum futer_errorstate_t {
     FUTER_S_DRAWINFO_PEN_MISSING = (1 << 6),
     FUTER_S_COPYAREA_SRC_MISSING = (1 << 7),
     FUTER_S_DRAWINFO_MISSING     = (1 << 8),
+    FUTER_S_UNKNOWN_PRIMITIVE    = (1 << 9),
 } futer_errorstate_t;
 
 typedef enum futer_visibility_t {

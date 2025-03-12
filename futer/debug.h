@@ -27,6 +27,7 @@
  */
 #undef FUTER_DEBUG_FLUSH_IS_SYNC
 #undef FUTER_DEBUG_SIGINT_ON_X11_ERRORS
+#undef FUTER_DEBUG_CHECK_EVERY_DRAW_OP
 
 /**
  * just don't.

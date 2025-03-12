@@ -98,7 +98,7 @@ void futer_handle_xcb_error(xcb_generic_error_t *error) {
     }
 }
 
-void futer_check_xcb_error(void) {
+int futer_check_xcb_error(void) {
     xcb_generic_event_t *e;
     xcb_generic_error_t *error;
 
@@ -107,9 +107,9 @@ void futer_check_xcb_error(void) {
         case 0:
             error = (xcb_generic_error_t *) e;
             futer_handle_xcb_error(error);
-            break;
+            return 1;
         default:
-            break;
+            return 0;
         }
         free(e);
 

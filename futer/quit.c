@@ -63,6 +63,7 @@ void futer_quit(int retval) {
 
     FUTER_SET_LCP(FUTER_LCP_DYING);
 
+    futer_draw_print_stats();
     futer_print_stats();
 
     debugprintf("\n\t\t" D_WOW "kthxbai " D_WOW "\n\n");

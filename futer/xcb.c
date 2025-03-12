@@ -226,7 +226,7 @@ futer_get_pixel_from_xcb_drawable(xcb_drawable_t xcb_drawable,
 }
 
 
-void futer_flush(void) {
+int futer_flush(void) {
     if (!futer->screen)
         NOPE("no futer->screen?");
 #ifdef FUTER_DEBUG_FLUSH_IS_SYNC
@@ -235,12 +235,12 @@ void futer_flush(void) {
 #else
     xcb_flush(futer->screen->xcb_conn); /* in futer_flush() */
 #endif
-    futer_check_xcb_error();
+    return futer_check_xcb_error();
 }
 
-void futer_sync(void) {
+int futer_sync(void) {
     if (!futer->screen)
         NOPE("no futer->screen?");
     xcb_aux_sync(futer->screen->xcb_conn);
-    futer_check_xcb_error();
+    return futer_check_xcb_error();
 }

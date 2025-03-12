@@ -71,5 +71,13 @@ static inline void _wtf_drawable(futer_drawable_t *drawablep,
         fflush(stderr);                                                \
     } while (0)
 
+#define errorprintf(fmt, ...)                                          \
+    do {                                                               \
+        char *fmtp = NULL;                                             \
+        asprintf(&fmtp, D_RED "ERROR" D_NC ": %s", fmt);               \
+        fprintf(stderr, fmtp, __VA_ARGS__);                            \
+        free(fmtp);                                                    \
+        fflush(stderr);                                                \
+    } while (0)
 
 #define wprintf(...) eprintf(__VA_ARGS__)

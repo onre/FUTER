@@ -67,9 +67,10 @@ void futer_handle_pending_xcb_events(void) {
 
         switch (e->response_type & ~0x80) {
         case XCB_MOTION_NOTIFY:
-            motionnotify     = (xcb_motion_notify_event_t *) e;
-            futer->pointer_x = motionnotify->event_x;
-            futer->pointer_y = motionnotify->event_y;
+            motionnotify         = (xcb_motion_notify_event_t *) e;
+            futer->pointer_x     = motionnotify->event_x;
+            futer->pointer_y     = motionnotify->event_y;
+            futer->pointer_state = motionnotify->state;
             break;
         case XCB_MAP_NOTIFY:
             mapnotify = (xcb_map_notify_event_t *) e;

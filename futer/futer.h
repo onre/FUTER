@@ -251,7 +251,13 @@ typedef struct futer_text {
     void (*set_align)(void *, futer_align_enum);
     void (*set_valign)(void *, futer_valign_enum);
     void (*set_string)(void *, futer_string *);
+
+    xcb_drawable_t scratchpad;
+
+
     futer_string *string;
+
+
     futer_string **substrings;
     uint16_t nsubstrings;
     uint16_t asubstrings;
@@ -498,6 +504,11 @@ typedef struct futer_prog_t {
         pthread_mutex_unlock(&futer->mutex.lcp);                       \
     } while (0)
 
+#define FUTER_MOUSE1 (1 << 8)
+#define FUTER_MOUSE2 (1 << 9)
+#define FUTER_MOUSE3 (1 << 10)
+#define FUTER_MOUSE4 (1 << 11)
+#define FUTER_MOUSE5 (1 << 12)
 
 /**
  * FUTER - the only of its kind
@@ -515,6 +526,7 @@ typedef struct futer_t {
 
     int16_t pointer_x;
     int16_t pointer_y;
+    uint16_t pointer_state;
 
     futer_style *style;
     futer_color_scheme_t *color_scheme;

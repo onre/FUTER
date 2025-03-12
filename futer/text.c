@@ -225,6 +225,8 @@ futer_text *futer_text_create(char *str) {
     ftp->set_valign = futer_text_set_valign;
     ftp->set_string = futer_text_set_string;
 
+    ftp->traits     = FUTER_TRAIT_DISPLAY_TEXT;
+
     if (str) {
         fsp = futer_string_new(str);
         ftp->set_string(ftp, fsp);

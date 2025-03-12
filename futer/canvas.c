@@ -140,22 +140,25 @@ int futer_canvas_follower(void *p, void *s) {
     canvasp->prev_x = futer->pointer_x;
     canvasp->prev_y = futer->pointer_y;
 
-    return !canvasp->following;
+    if (!(futer->pointer_state & FUTER_MOUSE3)) {
+        canvasp->following = 0;
+        return 1;
+    }
+
+    return 0;
 }
 
-void futer_canvas_set_following(futer_canvas *canvasp, int following) {
-    if (following) {
-        canvasp->following = 1;
-        canvasp->prev_x    = futer->pointer_x;
-        canvasp->prev_y    = futer->pointer_y;
+void futer_canvas_set_following(futer_canvas *canvasp, int ms) {
+    if (!ms)
+        ms = 50;
 
-        canvasp->follower  = futer_interval_action_add(
-            canvasp, NULL, futer_canvas_follower, 50, FUTER_IVA_NONE);
-        debugprintf(D_YAY " -> following\n");
-    } else {
-        canvasp->following = 0;
-        debugprintf(D_ANGSTA " ...no longer following\n");
-    }
+    canvasp->following = 1;
+    canvasp->prev_x    = futer->pointer_x;
+    canvasp->prev_y    = futer->pointer_y;
+
+    canvasp->follower  = futer_interval_action_add(
+        canvasp, NULL, futer_canvas_follower, ms, FUTER_IVA_NONE);
+    debugprintf(D_YAY " -> following\n");
 }
 
 void futer_canvas_unclick(void *p, futer_event *fep) {
@@ -163,6 +166,8 @@ void futer_canvas_unclick(void *p, futer_event *fep) {
 
     _p_to_canvasp;
 
+    canvasp->following = 0;
+    return;
     futer_canvas_set_following(canvasp, 0);
 
     debugprintf(D_WTF "futer_canvas_unclick(): xy %d, %d\n",
@@ -186,7 +191,7 @@ void futer_canvas_click(void *p, futer_event *fep) {
         canvasp->canvas_y += (fep->position->y - canvasp->origin_y);
         break;
     case 3:
-        futer_canvas_set_following(canvasp, 1);
+        futer_canvas_set_following(canvasp, 0);
         break;
     default:
         debugprintf(D_MISC "button %d\n", fep->code);

@@ -717,17 +717,21 @@ int main(int argc, char **argv) {
      * the grid to be able to render itself full-size on the canvas,
      * which would then copy the area to the display server. however,
      * this requires more backend code to be written.
+     *
+     * ...it is all written now...
      */
 
     /* s->glyphcanvas->s.add_sub(s->glyphcanvas, s->glyphgrid); */
 
     mainwin->s.add_sub(mainwin, s->glyphcanvas);
 
-
     s->lorem =
         futer_drawable_simpletext_create(FUTER_IPSUM, NULL, NULL);
-    s->lorem->d.set_size(s->lorem, futer_size_new(1400, 1400));
-    s->lorem->d.set_position(s->lorem, futer_position_new(300, 300));
+    s->lorem->d.set_size(
+        s->lorem, futer_size_new(GRID_WIDTH, GRID_HEIGHT)
+    );
+    s->lorem->d.set_position(s->lorem, futer->zero_position);
+    s->lorem->traits |= FUTER_TRAIT_WANT_FRAME;
     s->lorem->scale = 0xfd;
     s->lorem->d.set_placement(
         s->lorem,

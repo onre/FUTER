@@ -49,11 +49,6 @@ void futer_canvas_recalc(void *p) {
             futer_drawable_add_frame(p, surfacep->subs[i]);
     }
 
-#if 0
-    futer_draw_on_xcb_drawable(
-			       surfacep->subs, surfacep->nsubs, canvasp->canvasbuf
-    );
-#endif
     futer_draw_on_gfxbuf(
         surfacep->subs, surfacep->nsubs, canvasp->canvasbuf
     );
@@ -64,31 +59,21 @@ void futer_canvas_draw(void *p) {
 
     _p_to_canvasp;
 
-    canvasp->front->v->clear(canvasp->front);
-
+    canvasp->front->v->clear(canvasp->front)
+        ->v
+        ->copy_area(
+            canvasp->front,
+            canvasp->canvasbuf,
+            canvasp->canvas_x,
+            canvasp->canvas_y,
+            0,
+            0,
+            canvasp->size->width,
+            canvasp->size->height
+        )
+        ->v->draw(canvasp->front, canvasp->_drawinfo);
 
     return;
-#if 0
-    futer_draw_one_on_xcb_drawable(
-        (futer_drawable_t *) canvasp,
-        canvasp->canvasbuf,
-        futer->zero_position
-    );
-
-
-    xcb_copy_area(
-        futer->screen->xcb_conn,
-        /* fwp->xcb_drawable, */ canvasp->canvasbuf,
-        canvasp->front,
-        futer->screen->copyarea_gc,
-        canvasp->canvas_x,
-        canvasp->canvas_y,
-        0,
-        0,
-        canvasp->size->width,
-        canvasp->size->height
-    );
-#endif
 }
 
 futer_canvas *

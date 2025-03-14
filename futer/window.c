@@ -80,7 +80,7 @@ void futer_window_draw(void *p) {
 
     fwp->front->v->draw(fwp->front, fwp->_drawinfo);
 
-/**
+    /**
      * note to self: draw to window, not to drawable.
      */
 #if 0

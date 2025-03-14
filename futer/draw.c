@@ -107,17 +107,6 @@ void futer_draw_one(void *p, futer_position_t *positionp) {
     if (drawablep->_drawinfo->flags & FUTER_DRAWINFO_CLEAR)
         bufp->v->clear(bufp);
 
-#ifdef FUTER_DEBUG_DRAWING
-    char *strwhat;
-    strwhat = FUPRINT(fdp);
-    debugprintf(D_WTF "drawing: %s\n", strwhat);
-    debugprintf(
-        D_WTF "surface: %d, coordinates: %d, %d\n", xcb_drawable, x, y
-    );
-
-    free(strwhat);
-#endif
-
     bufp->v->draw(bufp, drawablep->_drawinfo);
 }
 

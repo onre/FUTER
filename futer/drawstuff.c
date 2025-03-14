@@ -68,21 +68,17 @@ futer_drawstuff_new(futer_size_t *fszp, futer_position_t *fpp) {
 
     ONE_OF_FUTYPE(ret, FUTYPE_DRAWSTUFF);
 
-    futer_drawable_init(
-        (futer_drawable_t *) ret,
-        futer_drawable_refresh,
-        futer_drawstuff_recalc,
-        futer_drawable_draw
-    );
+    futer_drawable_init(ret);
+    ret->d.recalc = futer_drawstuff_recalc;
 
     if (fszp) {
         FUCHECK(fszp, FUTYPE_SIZE);
-        ret->set_size((futer_drawable_t *) ret, fszp);
+        ret->d.set_size((futer_drawable_t *) ret, fszp);
     }
 
     if (fpp) {
         FUCHECK(fpp, FUTYPE_POSITION);
-        ret->set_position((futer_drawable_t *) ret, fpp);
+        ret->d.set_position((futer_drawable_t *) ret, fpp);
     }
 
     return ret;

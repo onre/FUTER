@@ -26,8 +26,8 @@
  * these change the way the program works.
  */
 #undef FUTER_DEBUG_FLUSH_IS_SYNC
-#define FUTER_DEBUG_SIGINT_ON_X11_ERRORS
-#define FUTER_DEBUG_CHECK_EVERY_DRAW_OP
+#undef FUTER_DEBUG_SIGINT_ON_X11_ERRORS
+#undef FUTER_DEBUG_CHECK_EVERY_DRAW_OP
 
 /**
  * just don't.

@@ -46,12 +46,13 @@ void info_cb(void *p, futer_binding_t *bip) {
         s->info->set_string(s->info, str);
         futer_string_destroy(str);
 #else
-        str = futer_string_new_asprintf("%d, %d\n", futer->pointer_x,
-                                        futer->pointer_y);
+        str = futer_string_new_asprintf(
+            "%d, %d\n", futer->pointer_x, futer->pointer_y
+        );
         s->info->set_string(s->info, str);
         futer_string_destroy(str);
 #endif
-        s->info->recalc(s->info);
+        s->info->d.recalc(s->info);
         futer_drawable_request_redraw(s->info);
         update(s);
     }
@@ -115,8 +116,7 @@ void next_font_cb(void *p, futer_event *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
     if (s->font_index == futer_font_get_index_max() - 1)
         s->font_index = 0;
-    else
-        s->font_index++;
+    else s->font_index++;
 
     s->font = futer_font_get_by_index(s->font_index);
     render_cb(p, fep);
@@ -126,8 +126,7 @@ void previous_font_cb(void *p, futer_event *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
     if (s->font_index == 0)
         s->font_index = futer_font_get_index_max() - 1;
-    else
-        s->font_index--;
+    else s->font_index--;
 
     s->font = futer_font_get_by_index(s->font_index);
     render_cb(p, fep);
@@ -144,7 +143,8 @@ void render_cb(void *p, futer_event *fep) {
     futer_grid_clear(s->glyphgrid);
 
     str = futer_string_new(
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n1234567890\n\nThe quick brown fox jumps\n over the lazy dog.\n\nAll work and no play\nmakes Jack a dull boy.\n\nLorem ipsum dolor sit amet,\nconsectetur adipisci elit,\nsed eiusmod tempor incidunt ut\nlabore et dolore magna aliqua.");
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n1234567890\n\nThe quick brown fox jumps\n over the lazy dog.\n\nAll work and no play\nmakes Jack a dull boy.\n\nLorem ipsum dolor sit amet,\nconsectetur adipisci elit,\nsed eiusmod tempor incidunt ut\nlabore et dolore magna aliqua."
+    );
 
     extents =
         futer_render_text_get_real_extents(str, s->font, s->scale);
@@ -164,11 +164,17 @@ void render_cb(void *p, futer_event *fep) {
      */
     futer_grid_draw_on_grid(
         s->glyphgrid,
-        futer_render_text(str, s->font,
-                          &futer_gimme_pen(FUTER_COLPURP_EMPHASIS,
-                                           NULL)[s->lineweight],
-                          FUTER_BASE_SCALE, 0 - extents->width / 2,
-                          0 - extents->height / 2));
+        futer_render_text(
+            str,
+            s->font,
+            &futer_gimme_pen(
+                FUTER_COLPURP_EMPHASIS, NULL
+            )[s->lineweight],
+            FUTER_BASE_SCALE,
+            0 - extents->width / 2,
+            0 - extents->height / 2
+        )
+    );
     futer_string_destroy(str);
     free(extents);
 
@@ -202,16 +208,14 @@ void magnify_zero_cb(void *p, futer_event *fep) {
 void scale_minus_cb(void *p, futer_event *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
 
-    if (s->scale > 0xf)
-        s->scale -= 0x8;
+    if (s->scale > 0xf) s->scale -= 0x8;
     update(s);
 }
 
 void scale_plus_cb(void *p, futer_event *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
 
-    if (s->scale < 0xf0)
-        s->scale += 0x8;
+    if (s->scale < 0xf0) s->scale += 0x8;
     update(s);
 }
 
@@ -287,8 +291,8 @@ int main(int argc, char **argv) {
      */
     mainwin = futer_window_create_proportional(5, 3, 8);
     futer_window_set_title(
-        mainwin,
-        futer_string_new("The Kerning Club afternoon session"));
+        mainwin, futer_string_new("The Kerning Club afternoon session")
+    );
     calloc_and_check(s, 1, sizeof(kerningclub_state_t));
 
     futer->prog->state = s;
@@ -315,12 +319,13 @@ int main(int argc, char **argv) {
      */
 
     s->quit            = futer_button_create(NULL);
-    s->quit->set_size(s->quit,
-                      futer_size_new(buttonwidth, buttonheight));
+    s->quit->d.set_size(
+        s->quit, futer_size_new(buttonwidth, buttonheight)
+    );
     /**
      * TODO: position should not be mandatory as placement can be done without
      */
-    s->quit->set_position(s->quit, futer_position_new(0, 0));
+    s->quit->d.set_position(s->quit, futer_position_new(0, 0));
 
     /**
      * the first argument sets the placement mode. next two would set
@@ -328,264 +333,353 @@ int main(int argc, char **argv) {
      * used. last two set the button to gravitate towards the bottom
      * left.
      */
-    s->quit->set_placement(
+    s->quit->d.set_placement(
         s->quit,
-        futer_placement_new(FUTER_PLACEMENT_GRAVITATIONAL, 0, 0,
-                            FUTER_POS_H_RIGHT, FUTER_POS_V_BOTTOM));
+        futer_placement_new(
+            FUTER_PLACEMENT_GRAVITATIONAL,
+            0,
+            0,
+            FUTER_POS_H_RIGHT,
+            FUTER_POS_V_BOTTOM
+        )
+    );
     /**
      * add a callback.
      */
-    s->quit->click = quit_cb;
+    s->quit->d.click = quit_cb;
 
     futer_button_set_label(s->quit, futer_string_new("Quit"));
-    mainwin->add_sub(mainwin, s->quit);
+    mainwin->s.add_sub(mainwin, s->quit);
 
     /**
      * "Magnify -" button
      */
 
     s->magnify_minus = futer_button_create(NULL);
-    s->magnify_minus->set_size(
-        s->magnify_minus, futer_size_new(buttonwidth, buttonheight));
+    s->magnify_minus->d.set_size(
+        s->magnify_minus, futer_size_new(buttonwidth, buttonheight)
+    );
 
-    s->magnify_minus->set_position(
-        s->magnify_minus, futer_position_new(buttonoffset, EMS(0, 0)));
-    s->magnify_minus->set_placement(
+    s->magnify_minus->d.set_position(
+        s->magnify_minus, futer_position_new(buttonoffset, EMS(0, 0))
+    );
+    s->magnify_minus->d.set_placement(
         s->magnify_minus,
-        futer_placement_new(FUTER_PLACEMENT_ABSOLUTE,
-                            FUTER_X_ORIGIN_LEFT, FUTER_Y_ORIGIN_TOP,
-                            FUTER_POS_H_ABS, FUTER_POS_V_ABS));
-    s->magnify_minus->click = magnify_minus_cb;
+        futer_placement_new(
+            FUTER_PLACEMENT_ABSOLUTE,
+            FUTER_X_ORIGIN_LEFT,
+            FUTER_Y_ORIGIN_TOP,
+            FUTER_POS_H_ABS,
+            FUTER_POS_V_ABS
+        )
+    );
+    s->magnify_minus->d.click = magnify_minus_cb;
 
-    futer_button_set_label(s->magnify_minus,
-                           futer_string_new("Magnify -"));
-    mainwin->add_sub(mainwin, s->magnify_minus);
+    futer_button_set_label(
+        s->magnify_minus, futer_string_new("Magnify -")
+    );
+    mainwin->s.add_sub(mainwin, s->magnify_minus);
 
     /**
      * "Magnify 0" button
      */
 
     s->magnify_zero = futer_button_create(NULL);
-    s->magnify_zero->set_size(
-        s->magnify_zero, futer_size_new(buttonwidth, buttonheight));
+    s->magnify_zero->d.set_size(
+        s->magnify_zero, futer_size_new(buttonwidth, buttonheight)
+    );
 
-    s->magnify_zero->set_position(
+    s->magnify_zero->d.set_position(
         s->magnify_zero,
-        futer_position_new(buttonoffset, buttonheight + EMS(0, 2)));
+        futer_position_new(buttonoffset, buttonheight + EMS(0, 2))
+    );
 
-    s->magnify_zero->set_placement(
+    s->magnify_zero->d.set_placement(
         s->magnify_zero,
-        futer_placement_new(FUTER_PLACEMENT_ABSOLUTE,
-                            FUTER_X_ORIGIN_LEFT, FUTER_Y_ORIGIN_TOP,
-                            FUTER_POS_H_ABS, FUTER_POS_V_ABS));
-    s->magnify_zero->click = magnify_zero_cb;
+        futer_placement_new(
+            FUTER_PLACEMENT_ABSOLUTE,
+            FUTER_X_ORIGIN_LEFT,
+            FUTER_Y_ORIGIN_TOP,
+            FUTER_POS_H_ABS,
+            FUTER_POS_V_ABS
+        )
+    );
+    s->magnify_zero->d.click = magnify_zero_cb;
 
-    futer_button_set_label(s->magnify_zero,
-                           futer_string_new("Magnify 0"));
-    mainwin->add_sub(mainwin, s->magnify_zero);
+    futer_button_set_label(
+        s->magnify_zero, futer_string_new("Magnify 0")
+    );
+    mainwin->s.add_sub(mainwin, s->magnify_zero);
     /**
      * "Magnify +" button
      */
 
     s->magnify_plus = futer_button_create(NULL);
-    s->magnify_plus->set_size(
-        s->magnify_plus, futer_size_new(buttonwidth, buttonheight));
+    s->magnify_plus->d.set_size(
+        s->magnify_plus, futer_size_new(buttonwidth, buttonheight)
+    );
 
-    s->magnify_plus->set_position(
+    s->magnify_plus->d.set_position(
         s->magnify_plus,
-        futer_position_new(buttonoffset, buttonheight + EMS(2, 4)));
+        futer_position_new(buttonoffset, buttonheight + EMS(2, 4))
+    );
 
-    s->magnify_plus->set_placement(
+    s->magnify_plus->d.set_placement(
         s->magnify_plus,
-        futer_placement_new(FUTER_PLACEMENT_ABSOLUTE,
-                            FUTER_X_ORIGIN_LEFT, FUTER_Y_ORIGIN_TOP,
-                            FUTER_POS_H_ABS, FUTER_POS_V_ABS));
-    s->magnify_plus->click = magnify_plus_cb;
+        futer_placement_new(
+            FUTER_PLACEMENT_ABSOLUTE,
+            FUTER_X_ORIGIN_LEFT,
+            FUTER_Y_ORIGIN_TOP,
+            FUTER_POS_H_ABS,
+            FUTER_POS_V_ABS
+        )
+    );
+    s->magnify_plus->d.click = magnify_plus_cb;
 
-    futer_button_set_label(s->magnify_plus,
-                           futer_string_new("Magnify +"));
-    mainwin->add_sub(mainwin, s->magnify_plus);
+    futer_button_set_label(
+        s->magnify_plus, futer_string_new("Magnify +")
+    );
+    mainwin->s.add_sub(mainwin, s->magnify_plus);
 
     /**
      * "Render" button
      */
 
     s->render = futer_button_create(NULL);
-    s->render->set_size(s->render,
-                        futer_size_new(buttonwidth, buttonheight));
-    s->render->set_position(
+    s->render->d.set_size(
+        s->render, futer_size_new(buttonwidth, buttonheight)
+    );
+    s->render->d.set_position(
         s->render,
-        futer_position_new(buttonoffset, buttonheight * 2 + EMS(2, 6)));
+        futer_position_new(buttonoffset, buttonheight * 2 + EMS(2, 6))
+    );
 
-    s->render->set_placement(
+    s->render->d.set_placement(
         s->render,
-        futer_placement_new(FUTER_PLACEMENT_ABSOLUTE,
-                            FUTER_X_ORIGIN_LEFT, FUTER_Y_ORIGIN_TOP,
-                            FUTER_POS_H_ABS, FUTER_POS_V_BOTTOM));
-    s->render->click = render_cb;
+        futer_placement_new(
+            FUTER_PLACEMENT_ABSOLUTE,
+            FUTER_X_ORIGIN_LEFT,
+            FUTER_Y_ORIGIN_TOP,
+            FUTER_POS_H_ABS,
+            FUTER_POS_V_BOTTOM
+        )
+    );
+    s->render->d.click = render_cb;
 
     futer_button_set_label(s->render, futer_string_new("Render"));
-    mainwin->add_sub(mainwin, s->render);
+    mainwin->s.add_sub(mainwin, s->render);
 
     /**
      * "Line width +" button
      */
 
     s->linewidthplus = futer_button_create(NULL);
-    s->linewidthplus->set_size(
-        s->linewidthplus, futer_size_new(buttonwidth, buttonheight));
+    s->linewidthplus->d.set_size(
+        s->linewidthplus, futer_size_new(buttonwidth, buttonheight)
+    );
 
-    s->linewidthplus->set_position(
+    s->linewidthplus->d.set_position(
         s->linewidthplus,
-        futer_position_new(buttonoffset, buttonheight * 3 + EMS(2, 8)));
+        futer_position_new(buttonoffset, buttonheight * 3 + EMS(2, 8))
+    );
 
-    s->linewidthplus->set_placement(
+    s->linewidthplus->d.set_placement(
         s->linewidthplus,
-        futer_placement_new(FUTER_PLACEMENT_ABSOLUTE,
-                            FUTER_X_ORIGIN_LEFT, FUTER_Y_ORIGIN_TOP,
-                            FUTER_POS_H_ABS, FUTER_POS_V_ABS));
-    s->linewidthplus->click = linewidthplus_cb;
+        futer_placement_new(
+            FUTER_PLACEMENT_ABSOLUTE,
+            FUTER_X_ORIGIN_LEFT,
+            FUTER_Y_ORIGIN_TOP,
+            FUTER_POS_H_ABS,
+            FUTER_POS_V_ABS
+        )
+    );
+    s->linewidthplus->d.click = linewidthplus_cb;
 
-    futer_button_set_label(s->linewidthplus,
-                           futer_string_new("Line width +"));
-    mainwin->add_sub(mainwin, s->linewidthplus);
+    futer_button_set_label(
+        s->linewidthplus, futer_string_new("Line width +")
+    );
+    mainwin->s.add_sub(mainwin, s->linewidthplus);
 
     /**
      * "Line width -" button
      */
 
     s->linewidthminus = futer_button_create(NULL);
-    s->linewidthminus->set_size(
-        s->linewidthminus, futer_size_new(buttonwidth, buttonheight));
+    s->linewidthminus->d.set_size(
+        s->linewidthminus, futer_size_new(buttonwidth, buttonheight)
+    );
 
-    s->linewidthminus->set_position(
+    s->linewidthminus->d.set_position(
         s->linewidthminus,
-        futer_position_new(buttonoffset,
-                           buttonheight * 4 + EMS(2, 10)));
+        futer_position_new(buttonoffset, buttonheight * 4 + EMS(2, 10))
+    );
 
-    s->linewidthminus->set_placement(
+    s->linewidthminus->d.set_placement(
         s->linewidthminus,
-        futer_placement_new(FUTER_PLACEMENT_ABSOLUTE,
-                            FUTER_X_ORIGIN_LEFT, FUTER_Y_ORIGIN_TOP,
-                            FUTER_POS_H_ABS, FUTER_POS_V_ABS));
-    s->linewidthminus->click = linewidthminus_cb;
+        futer_placement_new(
+            FUTER_PLACEMENT_ABSOLUTE,
+            FUTER_X_ORIGIN_LEFT,
+            FUTER_Y_ORIGIN_TOP,
+            FUTER_POS_H_ABS,
+            FUTER_POS_V_ABS
+        )
+    );
+    s->linewidthminus->d.click = linewidthminus_cb;
 
-    futer_button_set_label(s->linewidthminus,
-                           futer_string_new("Line width -"));
-    mainwin->add_sub(mainwin, s->linewidthminus);
+    futer_button_set_label(
+        s->linewidthminus, futer_string_new("Line width -")
+    );
+    mainwin->s.add_sub(mainwin, s->linewidthminus);
     /**
      * "Line width +" button
      */
 
     s->scale_plus = futer_button_create(NULL);
-    s->scale_plus->set_size(s->scale_plus,
-                            futer_size_new(buttonwidth, buttonheight));
+    s->scale_plus->d.set_size(
+        s->scale_plus, futer_size_new(buttonwidth, buttonheight)
+    );
 
-    s->scale_plus->set_position(
+    s->scale_plus->d.set_position(
         s->scale_plus,
-        futer_position_new(buttonoffset,
-                           buttonheight * 5 + EMS(2, 12)));
+        futer_position_new(buttonoffset, buttonheight * 5 + EMS(2, 12))
+    );
 
-    s->scale_plus->set_placement(
+    s->scale_plus->d.set_placement(
         s->scale_plus,
-        futer_placement_new(FUTER_PLACEMENT_ABSOLUTE,
-                            FUTER_X_ORIGIN_LEFT, FUTER_Y_ORIGIN_TOP,
-                            FUTER_POS_H_ABS, FUTER_POS_V_ABS));
-    s->scale_plus->click = scale_plus_cb;
+        futer_placement_new(
+            FUTER_PLACEMENT_ABSOLUTE,
+            FUTER_X_ORIGIN_LEFT,
+            FUTER_Y_ORIGIN_TOP,
+            FUTER_POS_H_ABS,
+            FUTER_POS_V_ABS
+        )
+    );
+    s->scale_plus->d.click = scale_plus_cb;
 
     futer_button_set_label(s->scale_plus, futer_string_new("Scale +"));
-    mainwin->add_sub(mainwin, s->scale_plus);
+    mainwin->s.add_sub(mainwin, s->scale_plus);
 
     /**
      * "Line width -" button
      */
 
     s->scale_minus = futer_button_create(NULL);
-    s->scale_minus->set_size(s->scale_minus,
-                             futer_size_new(buttonwidth, buttonheight));
+    s->scale_minus->d.set_size(
+        s->scale_minus, futer_size_new(buttonwidth, buttonheight)
+    );
 
-    s->scale_minus->set_position(
+    s->scale_minus->d.set_position(
         s->scale_minus,
-        futer_position_new(buttonoffset,
-                           buttonheight * 6 + EMS(2, 14)));
+        futer_position_new(buttonoffset, buttonheight * 6 + EMS(2, 14))
+    );
 
-    s->scale_minus->set_placement(
+    s->scale_minus->d.set_placement(
         s->scale_minus,
-        futer_placement_new(FUTER_PLACEMENT_ABSOLUTE,
-                            FUTER_X_ORIGIN_LEFT, FUTER_Y_ORIGIN_TOP,
-                            FUTER_POS_H_ABS, FUTER_POS_V_ABS));
-    s->scale_minus->click = scale_minus_cb;
+        futer_placement_new(
+            FUTER_PLACEMENT_ABSOLUTE,
+            FUTER_X_ORIGIN_LEFT,
+            FUTER_Y_ORIGIN_TOP,
+            FUTER_POS_H_ABS,
+            FUTER_POS_V_ABS
+        )
+    );
+    s->scale_minus->d.click = scale_minus_cb;
 
     futer_button_set_label(s->scale_minus, futer_string_new("Scale -"));
-    mainwin->add_sub(mainwin, s->scale_minus);
+    mainwin->s.add_sub(mainwin, s->scale_minus);
 
     /**
      * "Next font" button
      */
 
     s->next_font = futer_button_create(NULL);
-    s->next_font->set_size(s->next_font,
-                           futer_size_new(buttonwidth, buttonheight));
+    s->next_font->d.set_size(
+        s->next_font, futer_size_new(buttonwidth, buttonheight)
+    );
 
-    s->next_font->set_position(
+    s->next_font->d.set_position(
         s->next_font,
-        futer_position_new(buttonoffset, buttonheight * 7 + EMS(3, 0)));
+        futer_position_new(buttonoffset, buttonheight * 7 + EMS(3, 0))
+    );
 
-    s->next_font->set_placement(
+    s->next_font->d.set_placement(
         s->next_font,
-        futer_placement_new(FUTER_PLACEMENT_ABSOLUTE,
-                            FUTER_X_ORIGIN_LEFT, FUTER_Y_ORIGIN_TOP,
-                            FUTER_POS_H_ABS, FUTER_POS_V_ABS));
-    s->next_font->click = next_font_cb;
+        futer_placement_new(
+            FUTER_PLACEMENT_ABSOLUTE,
+            FUTER_X_ORIGIN_LEFT,
+            FUTER_Y_ORIGIN_TOP,
+            FUTER_POS_H_ABS,
+            FUTER_POS_V_ABS
+        )
+    );
+    s->next_font->d.click = next_font_cb;
 
     futer_button_set_label(s->next_font, futer_string_new("Next font"));
-    mainwin->add_sub(mainwin, s->next_font);
+    mainwin->s.add_sub(mainwin, s->next_font);
 
     /**
      * "Previous font" button
      */
 
     s->previous_font = futer_button_create(NULL);
-    s->previous_font->set_size(
-        s->previous_font, futer_size_new(buttonwidth, buttonheight));
+    s->previous_font->d.set_size(
+        s->previous_font, futer_size_new(buttonwidth, buttonheight)
+    );
 
-    s->previous_font->set_position(
+    s->previous_font->d.set_position(
         s->previous_font,
-        futer_position_new(buttonoffset, buttonheight * 8 + EMS(3, 2)));
+        futer_position_new(buttonoffset, buttonheight * 8 + EMS(3, 2))
+    );
 
-    s->previous_font->set_placement(
+    s->previous_font->d.set_placement(
         s->previous_font,
-        futer_placement_new(FUTER_PLACEMENT_ABSOLUTE,
-                            FUTER_X_ORIGIN_LEFT, FUTER_Y_ORIGIN_TOP,
-                            FUTER_POS_H_ABS, FUTER_POS_V_ABS));
-    s->previous_font->click = previous_font_cb;
+        futer_placement_new(
+            FUTER_PLACEMENT_ABSOLUTE,
+            FUTER_X_ORIGIN_LEFT,
+            FUTER_Y_ORIGIN_TOP,
+            FUTER_POS_H_ABS,
+            FUTER_POS_V_ABS
+        )
+    );
+    s->previous_font->d.click = previous_font_cb;
 
-    futer_button_set_label(s->previous_font,
-                           futer_string_new("Previous font"));
-    mainwin->add_sub(mainwin, s->previous_font);
+    futer_button_set_label(
+        s->previous_font, futer_string_new("Previous font")
+    );
+    mainwin->s.add_sub(mainwin, s->previous_font);
 
     /**
      * the glyph canvas component, whose existence is a bit questionable
      */
 
     s->glyphcanvas = futer_canvas_create(
-        futer_size_new(futer_fraction(5, 6, 16, mainwin->size->width)
-                           - EMS(1, 0),
-                       mainwin->size->height - EMS(6, 0)),
+        futer_size_new(
+            futer_fraction(5, 6, 16, mainwin->size->width) - EMS(1, 0),
+            mainwin->size->height - EMS(6, 0)
+        ),
         futer_position_new(
             futer_fraction(1, 6, 16, mainwin->size->width) + EMS(1, 0),
-            EMS(2, 0)));
+            EMS(2, 0)
+        )
+    );
 
     s->glyphcanvas->set_canvas_size(
-        s->glyphcanvas, futer_size_new(GRID_WIDTH, GRID_HEIGHT));
+        s->glyphcanvas, futer_size_new(GRID_WIDTH, GRID_HEIGHT)
+    );
 
-    s->glyphcanvas->set_placement(
+    s->glyphcanvas->d.set_placement(
         s->glyphcanvas,
-        futer_placement_new(FUTER_PLACEMENT_ABSOLUTE, 0, 0,
-                            FUTER_POS_H_ABS, FUTER_POS_V_ABS));
+        futer_placement_new(
+            FUTER_PLACEMENT_ABSOLUTE,
+            0,
+            0,
+            FUTER_POS_H_ABS,
+            FUTER_POS_V_ABS
+        )
+    );
 
 #if 0
-    s->glyphcanvas->set_style(s->glyphcanvas, futer_style_new(NULL));
+    s->glyphcanvas->d.set_style(s->glyphcanvas, futer_style_new(NULL));
     s->glyphcanvas->style->color_scheme =
         futer_color_scheme_copy(futer_create_default_color_scheme());
     s->glyphcanvas->style->color_scheme->entries[FUTER_COLPURP_BG] =
@@ -598,11 +692,19 @@ int main(int argc, char **argv) {
      */
 
     s->glyphgrid = futer_grid_create(
-        GRID_WIDTH, GRID_HEIGHT, GRID_H_LINES, GRID_V_LINES,
-        GRID_SUBDIV, INITIAL_ZOOM, FUTER_GRIDOPT_NONE);
-    s->glyphgrid->set_size(s->glyphgrid, s->glyphcanvas->canvas_size);
-    s->glyphgrid->set_position(s->glyphgrid, futer->zero_position);
-    s->glyphgrid->set_placement(s->glyphgrid, futer->default_placement);
+        GRID_WIDTH,
+        GRID_HEIGHT,
+        GRID_H_LINES,
+        GRID_V_LINES,
+        GRID_SUBDIV,
+        INITIAL_ZOOM,
+        FUTER_GRIDOPT_NONE
+    );
+    s->glyphgrid->d.set_size(s->glyphgrid, s->glyphcanvas->canvas_size);
+    s->glyphgrid->d.set_position(s->glyphgrid, futer->zero_position);
+    s->glyphgrid->d.set_placement(
+        s->glyphgrid, futer->default_placement
+    );
 #if 0
     s->glyphgrid->gridpen = &futer->screen->palette->entries[238].gc[1];
     s->glyphgrid->subdivpen =
@@ -617,27 +719,28 @@ int main(int argc, char **argv) {
      * this requires more backend code to be written.
      */
 
-    /* s->glyphcanvas->add_sub(s->glyphcanvas, s->glyphgrid); */
+    /* s->glyphcanvas->s.add_sub(s->glyphcanvas, s->glyphgrid); */
 
-    mainwin->add_sub(mainwin, s->glyphcanvas);
+    mainwin->s.add_sub(mainwin, s->glyphcanvas);
 
 
-    s->lorem = futer_drawable_simpletext_create(
-        FUTER_IPSUM, &futer_gimme_pen(FUTER_COLPURP_TEXTFG, NULL)[3],
-        NULL);
-    s->lorem->set_size(s->lorem, futer_size_new(1400, 1400));
-    s->lorem->set_position(s->lorem, futer_position_new(300, 300));
+    s->lorem =
+        futer_drawable_simpletext_create(FUTER_IPSUM, NULL, NULL);
+    s->lorem->d.set_size(s->lorem, futer_size_new(1400, 1400));
+    s->lorem->d.set_position(s->lorem, futer_position_new(300, 300));
     s->lorem->scale = 0xfd;
-    s->lorem->set_style(s->lorem, futer_style_new(NULL));
-    s->lorem->style->color_scheme->entries[FUTER_COLPURP_BG] =
-        s->lorem->style->color_scheme->entries[FUTER_COLPURP_TEXTBG];
-    s->lorem->set_placement(
+    s->lorem->d.set_placement(
         s->lorem,
-        futer_placement_new(FUTER_PLACEMENT_ABSOLUTE,
-                            FUTER_X_ORIGIN_LEFT, FUTER_Y_ORIGIN_TOP,
-                            FUTER_POS_H_ABS, FUTER_POS_V_ABS));
+        futer_placement_new(
+            FUTER_PLACEMENT_ABSOLUTE,
+            FUTER_X_ORIGIN_LEFT,
+            FUTER_Y_ORIGIN_TOP,
+            FUTER_POS_H_ABS,
+            FUTER_POS_V_ABS
+        )
+    );
 
-    s->glyphcanvas->add_sub(s->glyphcanvas, s->lorem);
+    s->glyphcanvas->s.add_sub(s->glyphcanvas, s->lorem);
 
 
 
@@ -646,45 +749,59 @@ int main(int argc, char **argv) {
      * absolute coordinates with origin set to the bottom left corner.
      */
     s->info = futer_drawable_simpletext_create(
-        "toimimisen nykytila",
-        &futer_gimme_pen(FUTER_COLPURP_FG, NULL)[0], NULL);
-    s->info->set_size(s->info,
-                      futer_size_new(buttonwidth, buttonheight * 4));
-    s->info->set_position(
-        s->info, futer_position_new(buttonoffset,
-                                    buttonheight * -4 - EMS(2, 0)));
-    s->info->scale = FUTER_BASE_SCALE / 2;
-    s->info->set_placement(
+        "toimimisen nykytila", NULL, NULL
+    );
+    s->info->d.set_size(
+        s->info, futer_size_new(buttonwidth, buttonheight * 4)
+    );
+    s->info->d.set_position(
         s->info,
-        futer_placement_new(FUTER_PLACEMENT_ABSOLUTE,
-                            FUTER_X_ORIGIN_LEFT, FUTER_Y_ORIGIN_BOTTOM,
-                            FUTER_POS_H_ABS, FUTER_POS_V_ABS));
+        futer_position_new(buttonoffset, buttonheight * -4 - EMS(2, 0))
+    );
+    s->info->scale = FUTER_BASE_SCALE / 2;
+    s->info->d.set_placement(
+        s->info,
+        futer_placement_new(
+            FUTER_PLACEMENT_ABSOLUTE,
+            FUTER_X_ORIGIN_LEFT,
+            FUTER_Y_ORIGIN_BOTTOM,
+            FUTER_POS_H_ABS,
+            FUTER_POS_V_ABS
+        )
+    );
 
     /**
      * add the trait for it so that it gets a frame and looks nicer.
      */
     s->info->traits = FUTER_TRAIT_WANT_FRAME;
 
-    mainwin->add_sub(mainwin, s->info);
+    mainwin->s.add_sub(mainwin, s->info);
 
 
     /**
      * display the font name on top center in appropriately large type.
      */
-    s->font_name = futer_drawable_simpletext_create(
-        "", &futer_gimme_pen(FUTER_COLPURP_EMPHASIS, NULL)[2], NULL);
-    s->font_name->set_size(s->font_name,
-                           futer_size_new(buttonwidth * 3, EMS(1, 4)));
-    s->font_name->set_position(
+    s->font_name =
+        futer_drawable_simpletext_create("placeholder", NULL, NULL);
+    s->font_name->d.set_size(
+        s->font_name, futer_size_new(buttonwidth * 3, EMS(1, 4))
+    );
+    s->font_name->d.set_position(
         s->font_name,
-        futer_position_new(buttonwidth + EMS(1, 0), EMS(0, 7)));
-    s->font_name->set_placement(
+        futer_position_new(buttonwidth + EMS(1, 0), EMS(0, 7))
+    );
+    s->font_name->d.set_placement(
         s->font_name,
-        futer_placement_new(FUTER_PLACEMENT_ABSOLUTE,
-                            FUTER_X_ORIGIN_LEFT, FUTER_Y_ORIGIN_TOP,
-                            FUTER_POS_H_CENTER, FUTER_POS_V_TOP));
+        futer_placement_new(
+            FUTER_PLACEMENT_ABSOLUTE,
+            FUTER_X_ORIGIN_LEFT,
+            FUTER_Y_ORIGIN_TOP,
+            FUTER_POS_H_CENTER,
+            FUTER_POS_V_TOP
+        )
+    );
 
-    mainwin->add_sub(mainwin, s->font_name);
+    mainwin->s.add_sub(mainwin, s->font_name);
 
 
     /**

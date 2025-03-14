@@ -327,12 +327,9 @@ futer_grid *futer_grid_create(
 
     ONE_OF_FUTYPE(gridp, FUTYPE_GRID);
 
-    futer_drawable_init(
-        (futer_drawable_t *) gridp,
-        futer_drawable_refresh,
-        futer_grid_recalc,
-        futer_drawable_draw
-    );
+    futer_drawable_init((futer_drawable_t *) gridp);
+
+    gridp->d.recalc      = futer_grid_recalc;
 
     gridp->grid_x_len    = grid_x_len;
     gridp->grid_y_len    = grid_y_len;
@@ -357,14 +354,13 @@ futer_grid *futer_grid_create(
                        | FUTER_E_BUTTON_PRESS | FUTER_E_BUTTON_RELEASE
                        | FUTER_E_KEYDOWN | FUTER_E_KEYUP;
 
-    gridp->traits        = FUTER_TRAIT_WANT_HITBOX;
+    gridp->traits    = FUTER_TRAIT_WANT_HITBOX;
 
-    gridp->click         = futer_grid_click;
-    gridp->keydown       = futer_grid_keydown;
-    gridp->process_event = futer_drawable_process_event;
+    gridp->d.click   = futer_grid_click;
+    gridp->d.keydown = futer_grid_keydown;
 
-    gridp->grid_x        = 0;
-    gridp->grid_y        = 0;
+    gridp->grid_x    = 0;
+    gridp->grid_y    = 0;
 
     memset(gridp->gridpads, 0, sizeof gridp->gridpads);
 

@@ -7,44 +7,48 @@
 #include "xcb.h"
 #include "gfxbuf.h"
 
-void futer_drawable_init(
-    void *p, void (*refresh)(void *), void (*recalc)(void *),
-    void (*redraw)(void *)
-) {
+const static futer_drawable_vtable_t _futer_drawable_global_vtable = {
+    .set_size      = futer_drawable_set_size,
+    .set_style     = futer_drawable_set_style,
+    .set_position  = futer_drawable_set_position,
+    .set_placement = futer_drawable_set_placement,
+    .update        = futer_drawable_update,
+    .refresh       = futer_drawable_refresh,
+    .recalc        = NULL,
+    .redraw        = futer_drawable_draw,
+    .react         = futer_drawable_react,
+    .process_event = futer_drawable_process_event,
+    .click         = NULL,
+    .unclick       = NULL,
+    .keydown       = NULL,
+    .keyup         = NULL,
+};
+
+void futer_drawable_init(void *p) {
     futer_drawable_t *drawablep;
 
     _p_to_drawablep;
 
-    drawablep->state             = futer_state_new();
+    drawablep->_drawinfo = futer_drawinfo_new(0);
+    drawablep->style     = futer_get_default_style();
 
-    drawablep->_drawinfo         = futer_drawinfo_new(0);
-
-    drawablep->style             = futer_get_default_style();
-    drawablep->state->draw       = FUTER_S_MUST_RECALC;
-
-    drawablep->state->visibility = FUTER_V_VISIBLE;
+    memcpy(
+        &drawablep->d,
+        &_futer_drawable_global_vtable,
+        sizeof(futer_drawable_vtable_t)
+    );
 
     drawablep->scale             = FUTER_BASE_SCALE;
 
-    if (refresh != NULL) drawablep->refresh = refresh;
-    if (recalc != NULL) drawablep->recalc = recalc;
-    if (redraw != NULL) drawablep->redraw = redraw;
-    /* TODO: make arg */
-    drawablep->update        = futer_drawable_update;
-
-    drawablep->react         = futer_drawable_react;
-
-    drawablep->set_size      = futer_drawable_set_size;
-    drawablep->set_position  = futer_drawable_set_position;
-    drawablep->set_placement = futer_drawable_set_placement;
-    drawablep->set_style     = futer_drawable_set_style;
-
-    drawablep->process_event = futer_drawable_process_event;
-
+    drawablep->state             = futer_state_new();
+    drawablep->state->visibility = FUTER_V_VISIBLE;
     drawablep->state->draw =
         FUTER_S_MUST_RECALC | FUTER_S_MUST_REDRAW | FUTER_S_MUST_UPDATE;
 }
 
+/* make p react on its current drawstate.
+ * @param void *p the drawable
+ */
 void futer_drawable_react(void *p) {
     futer_drawable_t *drawablep;
     futer_surface_t *surfacep;
@@ -68,32 +72,32 @@ void futer_drawable_react(void *p) {
 
     if (drawablep->state->draw & FUTER_S_MUST_RELAYOUT
         && drawablep->traits & FUTER_TRAIT_SURFACE) {
-        if (surfacep->relayout) {
+        if (surfacep->s.relayout) {
 #ifdef FUTER_DEBUG_REACTIONS
             debugprintf(D_MISC D_CYAN "reaction" D_NC
                                       ": relayout() for ");
             FUPRINL(drawablep);
 #endif
-            surfacep->relayout(surfacep);
+            surfacep->s.relayout(surfacep);
             drawablep->state->draw &= ~FUTER_S_MUST_RELAYOUT;
             drawablep->state->draw |= FUTER_S_RESIZED;
         } else debugprintf(D_WTF "%s has no relayout()\n", surfacestr);
     }
     if (drawablep->state->draw & FUTER_S_MUST_RECALC) {
-        if (drawablep->recalc) {
+        if (drawablep->d.recalc) {
 #ifdef FUTER_DEBUG_REACTIONS
             debugprintf(D_MISC D_PINK "reaction" D_NC ": recalc() for "
             );
             FUPRINL(drawablep);
 #endif
-            drawablep->recalc(drawablep);
+            drawablep->d.recalc(drawablep);
             drawablep->state->draw &= ~FUTER_S_MUST_RECALC;
             drawablep->state->draw &= ~FUTER_S_RESIZED;
             drawablep->state->draw |= FUTER_S_MUST_REDRAW;
         } else debugprintf(D_WTF "%s has no recalc()\n", drawablestr);
     }
     if (drawablep->state->draw & FUTER_S_MUST_REDRAW) {
-        if (drawablep->redraw) {
+        if (drawablep->d.redraw) {
 #ifdef FUTER_DEBUG_REACTIONS
             debugprintf(D_MISC D_YELLOW "reaction" D_NC
                                         ": redraw() for ");
@@ -109,13 +113,16 @@ void futer_drawable_react(void *p) {
         } else debugprintf(D_WTF "%s has no redraw()\n", drawablestr);
     }
     if (drawablep->state->draw & FUTER_S_MUST_UPDATE) {
-        if (drawablep->update) {
+        if (drawablep->d.update) {
 #ifdef FUTER_DEBUG_REACTIONS
             debugprintf(D_MISC D_LTGREEN "reaction" D_NC
                                          ": update() for ");
             FUPRINL(drawablep);
 #endif
-            drawablep->update(drawablep);
+            drawablep->d.update(drawablep);
+            if (drawablep->traits & FUTER_TRAIT_SURFACE)
+                surfacep->s.update(surfacep);
+
             drawablep->state->draw &= ~FUTER_S_MUST_UPDATE;
         } else debugprintf(D_WTF "%s has no update()\n", drawablestr);
     }
@@ -133,9 +140,6 @@ void futer_drawable_update(void *p) {
     _p_to_surfacep;
 
     C();
-
-    if (drawablep->traits & FUTER_TRAIT_SURFACE)
-        futer_surface_update(p);
 }
 
 void futer_drawable_refresh(void *p) {
@@ -241,6 +245,12 @@ futer_drawable_create_mask(void *p, uint16_t width, uint16_t height) {
     return gfxbufp;
 }
 
+/* create an arbitrarily-sized graphics buffer and clear it
+ * void *p the drawable
+ * uint32_t width width in pixels
+ * uint32_t height height in pixels
+ * futer_bpp_t depth color depth
+ */
 futer_gfxbuf_t *futer_drawable_create_scratchpad(
     void *p, uint16_t width, uint16_t height, futer_bpp_t depth
 ) {
@@ -264,6 +274,9 @@ void futer_drawable_destroy_scratchpad(xcb_drawable_t scratchpad) {
     xcb_free_pixmap(futer->screen->xcb_conn, scratchpad);
 }
 
+/* allocate new front and back for p, destroying old ones if they exist
+ * @param void *p the drawable
+ */
 void futer_drawable_allocate_buffers(void *p) {
     futer_drawable_t *drawablep;
 
@@ -313,6 +326,9 @@ void futer_drawable_set_style(void *p, futer_style *fstp) {
     else futer_style_copy_values(drawablep->style, fstp);
 }
 
+/* check drawable's size, style, position and placement and set errorstate accordingly
+ * @param void *p the drawable
+ */
 void futer_drawable_check(void *p) {
     futer_drawable_t *fdp;
 
@@ -331,6 +347,9 @@ void futer_drawable_check(void *p) {
     else fdp->state->error |= FUTER_S_STYLE_MISSING;
 }
 
+/* send a provocation to drawable p.
+ * @param void *p the drawable
+ */
 void futer_drawable_provoke(void *p) {
     futer_drawable_t *drawablep;
     futer_event *fep;
@@ -407,6 +426,9 @@ void futer_drawable_back_to_front(void *p) {
 }
 #endif
 
+/* make the drawable draw its contents on front (or back) and set flags accordingly
+ * @param void *p the drawable
+ */
 void futer_drawable_draw(void *p) {
     futer_drawable_t *drawablep;
 
@@ -436,8 +458,8 @@ void futer_drawable_draw(void *p) {
      *
      * for example, in case of button this chooses the right buffer to copy over.
      */
-    if (drawablep->redraw != futer_drawable_draw)
-        drawablep->redraw(drawablep);
+    if (drawablep->d.redraw != futer_drawable_draw)
+        drawablep->d.redraw(drawablep);
 
     /**
      * at this point there is no excuse for not having one.
@@ -473,7 +495,12 @@ void futer_drawable_set_font(
     futer_style_calculate_em16ths(fdp->style, fdp->scale);
 }
 
-/* calls event handlers such as click et al */
+/* send event fep to drawable p and make p react
+ * @param void *p the drawable
+ * @param futer_event *fep the event
+ *
+ * provokes surfaces recursively.
+ */
 void futer_drawable_process_event(void *p, futer_event *fep) {
     futer_drawable_t *drawablep;
     futer_surface_t *surfacep;
@@ -483,16 +510,16 @@ void futer_drawable_process_event(void *p, futer_event *fep) {
 
     switch (fep->type) {
     case FUTER_E_BUTTON_PRESS:
-        if (drawablep->click) drawablep->click(drawablep, fep);
+        if (drawablep->d.click) drawablep->d.click(drawablep, fep);
         break;
     case FUTER_E_BUTTON_RELEASE:
-        if (drawablep->unclick) drawablep->unclick(drawablep, fep);
+        if (drawablep->d.unclick) drawablep->d.unclick(drawablep, fep);
         break;
     case FUTER_E_KEYUP:
-        if (drawablep->keyup) drawablep->keyup(drawablep, fep);
+        if (drawablep->d.keyup) drawablep->d.keyup(drawablep, fep);
         break;
     case FUTER_E_KEYDOWN:
-        if (drawablep->keydown) drawablep->keydown(drawablep, fep);
+        if (drawablep->d.keydown) drawablep->d.keydown(drawablep, fep);
         break;
     case FUTER_E_PROVOCATION:
         if (drawablep->traits & FUTER_TRAIT_SURFACE)
@@ -513,10 +540,11 @@ void futer_drawable_process_event(void *p, futer_event *fep) {
 #endif
         break;
     }
-    drawablep->react(drawablep);
+    drawablep->d.react(drawablep);
     futer_event_destroy(fep);
 }
 
+/* add a frame around subdrawable p on surface sp */
 void futer_drawable_add_frame(void *sp, void *p) {
     futer_polyline *plp;
     futer_drawable_t *surfacep;
@@ -567,7 +595,14 @@ void futer_drawable_add_frame(void *sp, void *p) {
     futer_drawinfo_add_primitive(surfacep->_drawinfo, plp);
 }
 
-
+/* print a string on a drawable with default font
+ * @param void *p drawable
+ * @param int32_t x x coordinate 
+ * @param int32_t y y coordinate
+ * @param futer_scale_factor scale how large text to print
+ * @param futer_string *fsp the string to print
+ * @returns futer_extents * the extents of the printed text
+ */
 futer_extents *futer_drawable_print(
     void *p, int16_t x, int16_t y, futer_scale_factor scale,
     futer_string *fsp
@@ -598,10 +633,20 @@ futer_extents *futer_drawable_print(
     return fexp;
 }
 
+/* print a string on a drawable with default font
+ * @param void *p drawable
+ * @param int32_t x x coordinate 
+ * @param int32_t y y coordinate
+ * @param futer_scale_factor scale how large text to print
+ * @param const char *fmt the format string
+ * @param ... arguments to the format string
+ * @returns futer_extents * the extents of the printed text
+ */
 futer_extents *futer_drawable_asprintf(
     void *p, int16_t x, int16_t y, futer_scale_factor scale,
     const char *fmt, ...
 ) {
+    futer_extents *extentp;
     futer_string *fsp;
     va_list va;
     char *tp;
@@ -616,9 +661,14 @@ futer_extents *futer_drawable_asprintf(
 
     free(tp);
 
-    return futer_drawable_print(p, x, y, scale, fsp);
+    extentp = futer_drawable_print(p, x, y, scale, fsp);
+
+    free(fsp);
+
+    return extentp;
 }
 
+/* lock the drawable's mutex */
 void futer_drawable_lock(void *p) {
     futer_drawable_t *drawablep;
 
@@ -627,6 +677,7 @@ void futer_drawable_lock(void *p) {
     pthread_mutex_lock(&drawablep->mutex);
 }
 
+/* unlock the drawable's mutex */
 void futer_drawable_unlock(void *p) {
     futer_drawable_t *drawablep;
 

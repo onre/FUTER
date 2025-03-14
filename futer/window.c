@@ -157,7 +157,7 @@ void futer_window_process_event(void *p, futer_event *fep) {
     case FUTER_E_BUTTON_RELEASE:
         if (fep->code < 4) {
             prevp = futer_unset_pressed();
-            if (prevp && prevp->process_event) {
+            if (prevp && prevp->d.process_event) {
                 nfep         = futer_event_copy(fep);
                 nfep->target = prevp;
 
@@ -167,7 +167,7 @@ void futer_window_process_event(void *p, futer_event *fep) {
         break;
     case FUTER_E_RESIZED:
         FUCHECK(fep->data, FUTYPE_SIZE);
-        fwp->set_size(fwp, (futer_size_t *) fep->data);
+        fwp->d.set_size(fwp, (futer_size_t *) fep->data);
         futer_drawable_allocate_buffers(fwp);
         fwp->state->draw |= FUTER_S_MUST_RELAYOUT;
         break;
@@ -193,7 +193,7 @@ void futer_window_process_event(void *p, futer_event *fep) {
         futer_event_destroy(fep);
     }
 
-    fwp->react(fwp);
+    fwp->d.react(fwp);
 
     futer_flush();
 }
@@ -331,7 +331,7 @@ void futer_window_map_callback(void *p, futer_event *fep) {
 
     futer_drawable_allocate_buffers(fwp);
 
-    fwp->react(fwp);
+    fwp->d.react(fwp);
 }
 
 futer_window *
@@ -401,25 +401,22 @@ futer_window_create(futer_size_t *fszp, futer_position_t *fpp) {
 
     fwp->screen = futer->screen;
 
-    futer_drawable_init(
-        fwp,
-        futer_window_refresh,
-        futer_window_recalc,
-        futer_window_draw
-    );
+    futer_drawable_init(fwp);
 
     futer_surface_init(fwp);
 
-    fwp->process_event = futer_window_process_event;
+    fwp->d.process_event = futer_window_process_event;
+    fwp->d.recalc        = futer_window_recalc;
+    fwp->d.redraw        = futer_window_draw;
 
     if (fszp) {
         FUCHECK(fszp, FUTYPE_SIZE);
-        fwp->set_size((futer_drawable_t *) fwp, fszp);
+        fwp->d.set_size((futer_drawable_t *) fwp, fszp);
     }
 
     if (fpp) {
         FUCHECK(fpp, FUTYPE_POSITION);
-        fwp->set_position((futer_drawable_t *) fwp, fpp);
+        fwp->d.set_position((futer_drawable_t *) fwp, fpp);
     }
 
     fwp->style       = futer->style;

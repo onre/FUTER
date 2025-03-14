@@ -233,12 +233,9 @@ futer_text *futer_text_create(char *str) {
 
     ONE_OF_FUTYPE(ftp, FUTYPE_TEXT);
 
-    futer_drawable_init(
-        (futer_drawable_t *) ftp,
-        futer_drawable_refresh,
-        futer_text_recalc,
-        futer_drawable_draw
-    );
+    futer_drawable_init(ftp);
+
+    ftp->d.recalc = futer_text_recalc;
 
     futer_text_alloc_substrings(ftp);
 

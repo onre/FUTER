@@ -37,7 +37,7 @@ static void futer_gfxbuf_xcb_allocate(void) {
 
 static futer_errorstate_t futer_gfxbuf_xcb_draw_primitive(
     futer_gfxbuf_t *gfxbufp, futer_primitive *primitivep, int16_t x,
-    int16_t y, int use_primitive_pen
+    int16_t y
 ) {
 
     futer_polysegment *polysegmentp;
@@ -45,23 +45,30 @@ static futer_errorstate_t futer_gfxbuf_xcb_draw_primitive(
     futer_polyline *polylinep;
     futer_polyrect *polyrectp;
     futer_copyarea_t *copyareap;
-    futer_pen_t pen;
+    futer_pen_t *pen;
 
     if (!primitivep) {
         debugprintf(D_WTF "gap in primitive sequence\n");
         return FUTER_S_DRAWINFO_CORRUPTED;
     }
 
-    if (!pen && !primitivep->pen) {
-        debugprintf(D_WTF "primitive missing the pen\n");
+    if (!primitivep->pen && !primitivep->rgb) {
+        debugprintf(D_WTF "primitive missing the pen and rgb info\n");
         return FUTER_S_DRAWINFO_PEN_MISSING;
     }
 
     if (!_xcb_segments || !_xcb_rectangles || !_xcb_points)
         futer_gfxbuf_xcb_allocate();
 
-    if (use_primitive_pen) pen = *primitivep->pen;
-    else pen = gfxbufp->xcb->draw_gc;
+    if (primitivep->pen) {
+        pen = primitivep->pen;
+    } else {
+        pen = &gfxbufp->xcb->draw_gc;
+        gfxbufp->v->set_draw_colour(gfxbufp, primitivep->rgb);
+        gfxbufp->v->set_line_width(gfxbufp, primitivep->line_width);
+    }
+
+    _check_draw_op(gfxbufp->owner, 0);
 
     switch (primitivep->futype) {
     case FUTYPE_COPYAREA:
@@ -80,8 +87,8 @@ static futer_errorstate_t futer_gfxbuf_xcb_draw_primitive(
                 copyareap->srcx,
                 copyareap->srcy,
                 dststr,
-                x,
-                y
+                copyareap->dstx,
+                copyareap->dsty
             );
             free(srcstr);
             free(dststr);
@@ -122,7 +129,7 @@ static futer_errorstate_t futer_gfxbuf_xcb_draw_primitive(
         xcb_fill_poly(
             _xcb_c,
             gfxbufp->xcb->drawable,
-            pen,
+            *pen,
             XCB_POLY_SHAPE_COMPLEX,
             XCB_COORD_MODE_ORIGIN,
             polyfillp->npoints,
@@ -146,7 +153,7 @@ static futer_errorstate_t futer_gfxbuf_xcb_draw_primitive(
             _xcb_c,
             XCB_COORD_MODE_ORIGIN,
             gfxbufp->xcb->drawable,
-            pen,
+            *pen,
             polylinep->npoints,
             _xcb_points
         );
@@ -169,7 +176,7 @@ static futer_errorstate_t futer_gfxbuf_xcb_draw_primitive(
         xcb_poly_rectangle(
             _xcb_c,
             gfxbufp->xcb->drawable,
-            pen,
+            *pen,
             polyrectp->nrects,
             _xcb_rectangles
         );
@@ -202,7 +209,7 @@ static futer_errorstate_t futer_gfxbuf_xcb_draw_primitive(
         xcb_poly_segment(
             _xcb_c,
             gfxbufp->xcb->drawable,
-            pen,
+            *pen,
             polysegmentp->nsegments,
             _xcb_segments
         );
@@ -298,7 +305,7 @@ static futer_gfxbuf_t *futer_gfxbuf_xcb_clear(futer_gfxbuf_t *gfxbufp) {
     return gfxbufp;
 };
 
-
+#if 0
 static futer_gfxbuf_t *futer_gfxbuf_xcb_set_draw_colour(
     futer_gfxbuf_t *gfxbufp, futer_palette_entry_t *entryp
 ) {
@@ -312,15 +319,29 @@ static futer_gfxbuf_t *futer_gfxbuf_xcb_set_draw_colour(
     _check_draw_op(gfxbufp->owner, 0);
     return gfxbufp;
 }
+#endif
+static futer_gfxbuf_t *futer_gfxbuf_xcb_set_draw_colour(
+    futer_gfxbuf_t *gfxbufp, futer_rgb_t rgb
+) {
+    uint32_t values[1];
+    uint32_t mask;
 
-static futer_gfxbuf_t *futer_gfxbuf_xcb_set_line_weight(
-    futer_gfxbuf_t *gfxbufp, uint8_t weight
+    mask      = XCB_GC_FOREGROUND;
+    values[0] = rgb;
+
+    xcb_change_gc(_xcb_c, gfxbufp->xcb->draw_gc, mask, values);
+    _check_draw_op(gfxbufp->owner, 0);
+    return gfxbufp;
+}
+
+static futer_gfxbuf_t *futer_gfxbuf_xcb_set_line_width(
+    futer_gfxbuf_t *gfxbufp, uint8_t width
 ) {
     uint32_t values[1];
     uint32_t mask;
 
     mask      = XCB_GC_LINE_WIDTH;
-    values[0] = weight;
+    values[0] = width;
 
     xcb_change_gc(_xcb_c, gfxbufp->xcb->draw_gc, mask, values);
     _check_draw_op(gfxbufp->owner, 0);
@@ -338,8 +359,7 @@ futer_gfxbuf_xcb_draw(futer_gfxbuf_t *gfxbufp, futer_drawinfo *dip) {
             gfxbufp,
             dip->primitives->primitives[i],
             dip->position->x,
-            dip->position->y,
-            1
+            dip->position->y
         );
 
     return gfxbufp;
@@ -428,15 +448,16 @@ futer_gfxbuf_xcb_t *futer_gfxbuf_xcb_new(futer_gfxbuf_t *gfxbufp) {
         );
     }
 
-    mask      = XCB_GC_FOREGROUND;
+    mask      = XCB_GC_FOREGROUND | XCB_GC_LINE_WIDTH;
     values[0] = futer_gimme_rgb(
         (gfxbufp->owner->traits & FUTER_TRAIT_DISPLAY_TEXT)
             ? FUTER_COLPURP_TEXTFG
             : FUTER_COLPURP_FG,
         gfxbufp->owner
     );
+    values[1] = 1;
 
-    xcb_create_gc(_xcb_c, xcbp->drawable, xcbp->draw_gc, mask, values);
+    xcb_create_gc(_xcb_c, xcbp->draw_gc, xcbp->drawable, mask, values);
 
     calloc_and_check(xcbp->v, 1, sizeof(futer_gfxbuf_vtable_t));
 
@@ -444,7 +465,7 @@ futer_gfxbuf_xcb_t *futer_gfxbuf_xcb_new(futer_gfxbuf_t *gfxbufp) {
     xcbp->v->copy_area       = futer_gfxbuf_xcb_copy_area;
     xcbp->v->clear_area      = futer_gfxbuf_xcb_clear_area;
     xcbp->v->set_draw_colour = futer_gfxbuf_xcb_set_draw_colour;
-    xcbp->v->set_line_weight = futer_gfxbuf_xcb_set_line_weight;
+    xcbp->v->set_line_width  = futer_gfxbuf_xcb_set_line_width;
     xcbp->v->draw            = futer_gfxbuf_xcb_draw;
     xcbp->v->destroy         = futer_gfxbuf_xcb_destroy;
 

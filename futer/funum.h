@@ -280,3 +280,10 @@ typedef enum futer_bpp_enum {
     FUTER_BPP_24,
     FUTER_BPP_32,
 } futer_bpp_enum_t;
+
+typedef enum futer_border_type {
+    FUTER_BORDER_TYPE_NONE,
+    FUTER_BORDER_TYPE_SUNKEN,
+    FUTER_BORDER_TYPE_RAISED,
+    FUTER_BORDER_TYPE_RAISED_EXP,
+} futer_border_type_t;

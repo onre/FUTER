@@ -99,21 +99,19 @@ futer_canvas_create(futer_size_t *fszp, futer_position_t *fpp) {
 
     ONE_OF_FUTYPE(canvasp, FUTYPE_CANVAS);
 
-    futer_drawable_init(
-        canvasp,
-        futer_drawable_refresh,
-        futer_canvas_recalc,
-        futer_canvas_draw
-    );
+    futer_drawable_init(canvasp);
 
     futer_surface_init(canvasp);
 
-    canvasp->relayout = futer_canvas_relayout;
-    canvasp->click    = futer_canvas_click;
-    canvasp->unclick  = futer_canvas_unclick;
+    canvasp->s.relayout = futer_canvas_relayout;
 
-    canvasp->set_size(canvasp, fszp);
-    canvasp->set_position(canvasp, fpp);
+    canvasp->d.click    = futer_canvas_click;
+    canvasp->d.unclick  = futer_canvas_unclick;
+    canvasp->d.recalc   = futer_canvas_recalc;
+    canvasp->d.redraw   = futer_canvas_draw;
+
+    canvasp->d.set_size(canvasp, fszp);
+    canvasp->d.set_position(canvasp, fpp);
 
     canvasp->canvas_x  = 0;
     canvasp->canvas_y  = 0;
@@ -234,6 +232,6 @@ void futer_canvas_click(void *p, futer_event *fep) {
         canvasp->canvas_y
     );
 
-    canvasp->react(canvasp);
+    canvasp->d.react(canvasp);
     /* 4 5 rulla, 6 7 sivut, 8 9 back forward */
 }

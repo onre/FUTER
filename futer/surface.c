@@ -4,33 +4,23 @@
 #include "os.h"
 #include "gfxbuf.h"
 
-static xcb_rectangle_t *_subrect(futer_drawable_t *subp) {
-    xcb_rectangle_t *rect;
-
-    FUCHECK_DRAWABLE(subp);
-
-    if (!subp->size || !subp->position) {
-        _wtf_drawable(subp, "missing size and/or position\n");
-        return NULL;
-    }
-
-    calloc_and_check(rect, 1, sizeof(xcb_rectangle_t));
-
-    rect->x      = subp->position->eff_x;
-    rect->y      = subp->position->eff_y;
-    rect->width  = subp->size->width;
-    rect->height = subp->size->height;
-
-    return rect;
-}
+const static futer_surface_vtable_t _futer_surface_global_vtable = {
+    .relayout = futer_surface_relayout,
+    .copy_sub = futer_surface_copy_sub,
+    .add_sub  = futer_surface_add_sub,
+    .draw_sub = NULL,
+    .update   = futer_surface_update,
+};
 
 void futer_surface_init(void *p) {
     futer_surface_t *surfacep;
     _p_to_surfacep;
 
-    surfacep->add_sub  = futer_surface_add_sub;
-    surfacep->copy_sub = futer_surface_copy_sub;
-    surfacep->relayout = futer_surface_relayout;
+    memcpy(
+        &surfacep->s,
+        &_futer_surface_global_vtable,
+        sizeof(futer_surface_vtable_t)
+    );
 }
 
 /* clear the area occupied by the sub on the surface's frontbuf
@@ -44,17 +34,6 @@ void futer_surface_clear_sub_rect(void *p, void *s) {
     _p_to_surfacep;
     _s_to_subp;
 
-#if 0
-    if (!(rect = _subrect(subp)))
-        return;
-
-    xcb_poly_fill_rectangle(
-        futer->screen->xcb_conn, surfacep->frontbuf,
-        futer_gimme_pen(FUTER_COLPURP_BG, surfacep)[1], 1, rect);
-
-
-    free(rect);
-#endif
     surfacep->front->v->clear_area(
         surfacep->front,
         subp->position->eff_x,
@@ -90,20 +69,6 @@ void futer_surface_copy_sub(void *p, void *s) {
         subp->size->width,
         subp->size->height
     );
-
-#if 0
-    futer_copy_area(
-        surfacep->front,
-        (subp->_drawinfo->flags & FUTER_DRAWINFO_USE_BACKBUF)
-            ? subp->back
-            : subp->front,
-        subp->position,
-        futer->zero_position,
-        subp->size,
-        1,
-        0
-    );
-#endif
 }
 
 void futer_surface_add_sub(void *p, void *s) {
@@ -146,13 +111,13 @@ void futer_surface_update(void *p) {
     for (int i = 0; i < surfacep->nsubs; i++) {
         if (surfacep->subs[i]->state->draw & FUTER_S_REDRAWN) {
             futer_surface_clear_sub_rect(surfacep, surfacep->subs[i]);
-            futer_surface_copy_sub(surfacep, surfacep->subs[i]);
+            surfacep->s.copy_sub(surfacep, surfacep->subs[i]);
             found++;
             surfacep->subs[i]->state->draw &= ~FUTER_S_REDRAWN;
         }
     }
 
-    if (found) surfacep->redraw(surfacep);
+    if (found) surfacep->d.redraw(surfacep);
 }
 
 /**

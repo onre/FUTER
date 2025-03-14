@@ -703,29 +703,6 @@ futer_window *futer_find_window(void *p);
 futer_position_t *futer_position_relative_to(void *p, void *p2);
 
 
-/**
- * draw all on a predetermined surface
- */
-void futer_draw(futer_drawable_t **fdpp, size_t n);
-/**
- * draw all n items in fdpp to xcb_drawable
- */
-void futer_draw_on_xcb_drawable(
-    futer_drawable_t **fdpp, size_t n, xcb_drawable_t xcb_drawable
-);
-
-void futer_draw_print_stats(void);
-/**
- * draw p on xcb_drawable at position pp
- */
-void futer_draw_one_on_xcb_drawable(
-    void *p, xcb_drawable_t xcb_drawable, futer_position_t *pp
-);
-
-void futer_draw_on_gfxbuf(
-    futer_drawable_t **fdpp, size_t n, futer_gfxbuf_t *gfxbufp
-);
-
 /* make futer aware of the window */
 void futer_add_window(futer_window *fwp);
 
@@ -920,10 +897,7 @@ futer_choice_t *futer_choice_new(uint64_t value, futer_string *string);
 /**
  * drawable.c
  */
-void futer_drawable_init(
-    void *p, void (*refresh)(void *), void (*recalc)(void *),
-    void (*redraw)(void *)
-);
+void futer_drawable_init(void *p);
 void futer_drawable_draw(void *p);
 void futer_drawable_react(void *p);
 void futer_drawable_provoke(void *p);
@@ -1102,3 +1076,32 @@ futer_nanos nanos(void);
  */
 int futer_flush(void);
 int futer_sync(void);
+
+/**
+ * draw.c
+ */
+void futer_draw_add_border(
+    futer_drawinfo *dip, int32_t x, int32_t y, uint32_t width,
+    uint32_t height, uint8_t border_width, futer_border_type_t type
+);
+/**
+ * draw all on a predetermined surface
+ */
+void futer_draw(futer_drawable_t **fdpp, size_t n);
+/**
+ * draw all n items in fdpp to xcb_drawable
+ */
+void futer_draw_on_xcb_drawable(
+    futer_drawable_t **fdpp, size_t n, xcb_drawable_t xcb_drawable
+);
+
+/**
+ * draw p on xcb_drawable at position pp
+ */
+void futer_draw_one_on_xcb_drawable(
+    void *p, xcb_drawable_t xcb_drawable, futer_position_t *pp
+);
+
+void futer_draw_on_gfxbuf(
+    futer_drawable_t **fdpp, size_t n, futer_gfxbuf_t *gfxbufp
+);

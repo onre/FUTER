@@ -283,19 +283,16 @@ futer_colorpicker *futer_colorpicker_create(uint32_t color) {
     colorpickerp->traits =
         FUTER_TRAIT_WANT_HITBOX | FUTER_TRAIT_WANT_FRAME;
 
-    futer_drawable_init(
-        (futer_drawable_t *) colorpickerp,
-        futer_drawable_refresh,
-        futer_colorpicker_recalc,
-        futer_drawable_draw
-    );
+    futer_drawable_init(colorpickerp);
+
+    colorpickerp->d.recalc = futer_colorpicker_recalc;
+    colorpickerp->d.click  = futer_colorpicker_click;
 
     colorpickerp->eventmask =
         FUTER_E_BUTTON_PRESS | FUTER_E_BUTTON_RELEASE;
 
     colorpickerp->current_color = color;
     colorpickerp->color         = color;
-    colorpickerp->click         = futer_colorpicker_click;
 
     return colorpickerp;
 }

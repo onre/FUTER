@@ -12,8 +12,7 @@ void futer_drawable_simpletext_recalc(void *p) {
 
     _p_to_simpletextp;
 
-    if (!simpletextp->string)
-        return;
+    if (!simpletextp->string) return;
 
     simpletextp->_drawinfo->flags = FUTER_DRAWINFO_CLEAR;
 }
@@ -23,25 +22,30 @@ void futer_drawable_simpletext_draw(void *p) {
 
     _p_to_simpletextp;
 
-    if (!simpletextp->string)
-        return;
+    if (!simpletextp->string) return;
 
     futer_drawinfo_clear_primitives(simpletextp->_drawinfo);
 
     simpletextp->extents = futer_render_text_get_real_extents(
-        simpletextp->string, simpletextp->font, simpletextp->scale);
+        simpletextp->string, simpletextp->font, simpletextp->scale
+    );
 
     futer_drawinfo_add_primitives(
         simpletextp->_drawinfo,
-        futer_render_text(simpletextp->string, simpletextp->font,
-                          simpletextp->pen, simpletextp->scale,
-                          0 - simpletextp->extents->left,
-                          0 - simpletextp->extents->up));
+        futer_render_text(
+            simpletextp->string,
+            simpletextp->font,
+            simpletextp->pen,
+            simpletextp->scale,
+            0 - simpletextp->extents->left,
+            0 - simpletextp->extents->up
+        )
+    );
 }
 
-futer_drawable_simpletext_t *
-futer_drawable_simpletext_create(char *str, futer_pen_t *pen,
-                                 futer_font_hershey_t *font) {
+futer_drawable_simpletext_t *futer_drawable_simpletext_create(
+    char *str, futer_pen_t *pen, futer_font_hershey_t *font
+) {
     futer_drawable_simpletext_t *simpletextp;
     futer_string *stringp;
 
@@ -49,33 +53,29 @@ futer_drawable_simpletext_create(char *str, futer_pen_t *pen,
 
     ONE_OF_FUTYPE(simpletextp, FUTYPE_SIMPLETEXT);
 
-    futer_drawable_init(simpletextp, futer_drawable_refresh,
-                        futer_drawable_simpletext_recalc,
-                        futer_drawable_simpletext_draw);
+    futer_drawable_init(simpletextp);
+
+    simpletextp->d.recalc   = futer_drawable_simpletext_recalc;
+    simpletextp->d.redraw   = futer_drawable_simpletext_draw;
 
     simpletextp->set_string = futer_drawable_simpletext_set_string;
     simpletextp->scale      = FUTER_BASE_SCALE;
 
     simpletextp->traits     = FUTER_TRAIT_DISPLAY_TEXT;
 
-    if (str)
-        stringp = futer_string_new(str);
-    else
-        stringp = futer_string_new("no string supplied");
+    if (str) stringp = futer_string_new(str);
+    else stringp = futer_string_new("no string supplied");
 
     simpletextp->set_string(simpletextp, stringp);
     futer_string_destroy(stringp);
 
-    if (pen)
-        simpletextp->pen = pen;
+    if (pen) simpletextp->pen = pen;
     else
         simpletextp->pen =
             &futer_gimme_pen(FUTER_COLPURP_TEXTFG, simpletextp)[0];
 
-    if (font)
-        simpletextp->font = font;
-    else
-        simpletextp->font = futer->style->font;
+    if (font) simpletextp->font = font;
+    else simpletextp->font = futer->style->font;
 
     return simpletextp;
 }
@@ -87,8 +87,7 @@ void futer_drawable_simpletext_set_string(void *p, futer_string *fsp) {
 
     FUCHECK(fsp, FUTYPE_STRING);
 
-    if (simpletextp->string)
-        futer_string_destroy(simpletextp->string);
+    if (simpletextp->string) futer_string_destroy(simpletextp->string);
 
     simpletextp->string = futer_string_copy(fsp);
 

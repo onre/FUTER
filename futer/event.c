@@ -22,8 +22,12 @@
  */
 
 void futer_event_thread_init(void) {
-    futer_thread_create(FUTER_THREAD_EVEN7RUNNER, futer,
-                        futer_event_thread_run, "even7runner");
+    futer_thread_create(
+        FUTER_THREAD_EVEN7RUNNER,
+        futer,
+        futer_event_thread_run,
+        "even7runner"
+    );
 }
 
 void *futer_event_thread_run(void *arg) {
@@ -45,8 +49,9 @@ void *futer_event_thread_run(void *arg) {
     FUTER_GET_LCP(lcp);
 
     while (lcp < FUTER_LCP_XCB_CONNECTED) {
-        pthread_cond_wait(&futer->condvar.lcp_changed,
-                          &futer->mutex.event_q);
+        pthread_cond_wait(
+            &futer->condvar.lcp_changed, &futer->mutex.event_q
+        );
         FUTER_GET_LCP(lcp);
     }
 
@@ -55,8 +60,10 @@ void *futer_event_thread_run(void *arg) {
     while (1) {
         pthread_mutex_lock(&futer->mutex.events_pending);
         while (futer->event_q_r == futer->event_q_w)
-            pthread_cond_wait(&futer->condvar.events_pending,
-                              &futer->mutex.events_pending);
+            pthread_cond_wait(
+                &futer->condvar.events_pending,
+                &futer->mutex.events_pending
+            );
         pthread_mutex_unlock(&futer->mutex.events_pending);
 
         INCSTAT(eventrunnerwakeups);
@@ -69,10 +76,8 @@ void *futer_event_thread_run(void *arg) {
 }
 
 void futer_event_destroy(futer_event *fep) {
-    if (fep->position)
-        free(fep->position);
-    if (fep->data)
-        free(fep->data);
+    if (fep->position) free(fep->position);
+    if (fep->data) free(fep->data);
     free(fep);
 }
 
@@ -121,16 +126,16 @@ futer_event *futer_event_new(futer_event_type type) {
 }
 
 void futer_event_init(size_t qlen) {
-    if (!futer)
-        NOPE("go away");
+    if (!futer) NOPE("go away");
 
     if (futer->event_system_state)
         NOPE("attempting to reinitialize event system");
 
     futer->event_q_len = qlen;
 
-    calloc_and_check(futer->event_q, futer->event_q_len,
-                     sizeof(futer_event *));
+    calloc_and_check(
+        futer->event_q, futer->event_q_len, sizeof(futer_event *)
+    );
 
     futer->event_q_head = &futer->event_q[0];
     futer->event_q_tail = &futer->event_q[futer->event_q_len - 1];
@@ -215,16 +220,14 @@ futer_event *futer_event_get(void) {
         return NULL;
     }
 
-    if (futer->event_q_r == futer->event_q_w)
-        return NULL;
+    if (futer->event_q_r == futer->event_q_w) return NULL;
 
     pthread_mutex_lock(&futer->mutex.event_q);
     ret = *futer->event_q_r;
 
     if (futer->event_q_r == futer->event_q_tail)
         futer->event_q_r = futer->event_q_head;
-    else
-        futer->event_q_r++;
+    else futer->event_q_r++;
 
     if (futer->event_system_state == FUTER_EVSYS_FULL)
         futer->event_system_state = FUTER_EVSYS_READY;
@@ -264,19 +267,18 @@ int futer_event_process(void) {
         case FUTER_E_KEYUP:
         case FUTER_E_PROVOCATION:
             fdp = (futer_drawable_t *) fep->target;
-            if (fdp->process_event)
-                fdp->process_event(fdp, fep);
+            if (fdp->d.process_event) fdp->d.process_event(fdp, fep);
             break;
         case FUTER_E_REDRAW_REQUEST:
         case FUTER_E_REFRESH_REQUEST:
             debugprintf(D_WTF "<< legacy redraw/refresh event >>\n");
             break;
         default:
-            debugprintf(D_LOL "lol no idea what is event type %d\n",
-                        fep->type);
+            debugprintf(
+                D_LOL "lol no idea what is event type %d\n", fep->type
+            );
             break;
         }
         return 1;
-    } else
-        return 0;
+    } else return 0;
 }

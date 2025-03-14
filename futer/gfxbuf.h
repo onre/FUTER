@@ -52,6 +52,7 @@ typedef struct futer_gfxbuf_vtable {
         int32_t srcy, int32_t dstx, int32_t dsty, uint32_t width,
         uint32_t height
     );
+#if 0
     /* set the colour of the graphics buffer's pen
      * @param futer_gfxbuf_t *gfxbufp the buffer
      * @param futer_palette_entry_t *entryp the palette entry
@@ -60,12 +61,21 @@ typedef struct futer_gfxbuf_vtable {
     futer_gfxbuf_t *(*set_draw_colour)(
         futer_gfxbuf_t *gfxbufp, futer_palette_entry_t *entryp
     );
+#endif
+    /* set the colour of the graphics buffer's pen
+     * @param futer_gfxbuf_t *gfxbufp the buffer
+     * @param futer_rgb_t rgb r, g and b in low 24 bits
+     * @returns futer_gfxbuf_t *
+     */
+    futer_gfxbuf_t *(*set_draw_colour)(
+        futer_gfxbuf_t *gfxbufp, futer_rgb_t rgb
+    );
     /* set the line weight of the graphics buffer's pen
      * @param futer_gfxbuf_t *gfxbufp the buffer
      * @param uint8_t weight the line weight in px
      * @returns futer_gfxbuf_t *
      */
-    futer_gfxbuf_t *(*set_line_weight)(
+    futer_gfxbuf_t *(*set_line_width)(
         futer_gfxbuf_t *gfxbufp, uint8_t weight
     );
 #if 0

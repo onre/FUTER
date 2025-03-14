@@ -74,3 +74,4 @@ void futer_draw_drawinfo_on_xcb_drawable(
 char *futer_get_xcb_id_str(uint32_t xcb_id);
 
 void futer_xcb_shutdown(void);
+void futer_draw_print_stats(void);

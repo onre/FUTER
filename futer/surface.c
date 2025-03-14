@@ -2,6 +2,7 @@
 #include "fucros.h"
 #include "xcb.h"
 #include "os.h"
+#include "gfxbuf.h"
 
 static xcb_rectangle_t *_subrect(futer_drawable_t *subp) {
     xcb_rectangle_t *rect;
@@ -39,11 +40,11 @@ void futer_surface_init(void *p) {
 void futer_surface_clear_sub_rect(void *p, void *s) {
     futer_surface_t *surfacep;
     futer_drawable_t *subp;
-    xcb_rectangle_t *rect;
 
     _p_to_surfacep;
     _s_to_subp;
 
+#if 0
     if (!(rect = _subrect(subp)))
         return;
 
@@ -51,7 +52,16 @@ void futer_surface_clear_sub_rect(void *p, void *s) {
         futer->screen->xcb_conn, surfacep->frontbuf,
         futer_gimme_pen(FUTER_COLPURP_BG, surfacep)[1], 1, rect);
 
+
     free(rect);
+#endif
+    surfacep->front->v->clear_area(
+        surfacep->front,
+        subp->position->eff_x,
+        subp->position->eff_y,
+        subp->size->width,
+        subp->size->height
+    );
 }
 
 /* copy subdrawable s's either buf on surface p.
@@ -68,12 +78,32 @@ void futer_surface_copy_sub(void *p, void *s) {
     _p_to_surfacep;
     _s_to_subp;
 
-    futer_copy_area(
-        surfacep->frontbuf,
+    surfacep->front->v->copy_area(
+        surfacep->front,
         (subp->_drawinfo->flags & FUTER_DRAWINFO_USE_BACKBUF)
-            ? subp->backbuf
-            : subp->frontbuf,
-        subp->position, futer->zero_position, subp->size, 1, 0);
+            ? subp->back
+            : subp->front,
+        0,
+        0,
+        subp->position->eff_x,
+        subp->position->eff_y,
+        subp->size->width,
+        subp->size->height
+    );
+
+#if 0
+    futer_copy_area(
+        surfacep->front,
+        (subp->_drawinfo->flags & FUTER_DRAWINFO_USE_BACKBUF)
+            ? subp->back
+            : subp->front,
+        subp->position,
+        futer->zero_position,
+        subp->size,
+        1,
+        0
+    );
+#endif
 }
 
 void futer_surface_add_sub(void *p, void *s) {
@@ -85,12 +115,15 @@ void futer_surface_add_sub(void *p, void *s) {
 
     if (!surfacep->subs) {
         surfacep->asubs = FUTER_INITIAL_ANYTHING;
-        calloc_and_check(surfacep->subs, surfacep->asubs,
-                         sizeof(futer_drawable_t *));
+        calloc_and_check(
+            surfacep->subs, surfacep->asubs, sizeof(futer_drawable_t *)
+        );
     } else if (surfacep->nsubs == surfacep->asubs) {
         reallocarray_and_check(
-            surfacep->subs, (surfacep->asubs += FUTER_INITIAL_ANYTHING),
-            sizeof(futer_drawable_t *));
+            surfacep->subs,
+            (surfacep->asubs += FUTER_INITIAL_ANYTHING),
+            sizeof(futer_drawable_t *)
+        );
     }
 
     surfacep->subs[surfacep->nsubs] = subp;
@@ -119,8 +152,7 @@ void futer_surface_update(void *p) {
         }
     }
 
-    if (found)
-        surfacep->redraw(surfacep);
+    if (found) surfacep->redraw(surfacep);
 }
 
 /**
@@ -131,10 +163,13 @@ void futer_surface_relayout(void *p) {
 
     _p_to_surfacep;
 
-    futer_layout_drawables_on_drawable(surfacep, surfacep->subs,
-                                       surfacep->nsubs);
+    futer_layout_drawables_on_drawable(
+        surfacep, surfacep->subs, surfacep->nsubs
+    );
 }
 
+/* send a provocation to all subdrawables of surface p
+ */
 void futer_surface_provoke_recursively(void *p) {
     futer_surface_t *surfacep;
 

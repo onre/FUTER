@@ -3,6 +3,7 @@
 #include "drawinfo.h"
 #include "event.h"
 #include "xcb.h"
+#include "gfxbuf.h"
 
 /**
  * fwp->window				actual drawable mapped thing
@@ -62,12 +63,13 @@ void futer_window_draw(void *p) {
         return;
     }
 
-    if (!fwp->xcb_window) {
-        debugprintf(D_WTF "no xcb window?\n");
+    if (!fwp->window) {
+        debugprintf(D_WTF "no window?\n");
         return;
     }
-    if (!fwp->frontbuf /* && !fwp->_drawinfo->xcb_drawable */) {
-        debugprintf(D_WTF "no frontbuf?\n");
+
+    if (!fwp->front /* && !fwp->_drawinfo->xcb_drawable */) {
+        debugprintf(D_WTF "no front?\n");
         return;
     }
     /**
@@ -76,16 +78,35 @@ void futer_window_draw(void *p) {
      * where all the subdrawables already are.
      */
 
-    futer_draw_one_on_xcb_drawable((futer_drawable_t *) fwp,
-                                   fwp->frontbuf, futer->zero_position);
+    fwp->front->v->draw(fwp->front, fwp->_drawinfo);
 
-    /**
+/**
      * note to self: draw to window, not to drawable.
      */
-    xcb_copy_area(futer->screen->xcb_conn,
-                  /* fwp->xcb_drawable, */ fwp->frontbuf,
-                  fwp->xcb_window, futer->screen->copyarea_gc, 0, 0, 0,
-                  0, fwp->size->width, fwp->size->height);
+#if 0
+    xcb_copy_area(
+        futer->screen->xcb_conn,
+        /* fwp->xcb_drawable, */ fwp->frontbuf,
+        fwp->xcb_window,
+        futer->screen->copyarea_gc,
+        0,
+        0,
+        0,
+        0,
+        fwp->size->width,
+        fwp->size->height
+    );
+#endif
+    fwp->window->v->copy_area(
+        fwp->window,
+        fwp->front,
+        0,
+        0,
+        0,
+        0,
+        fwp->size->width,
+        fwp->size->height
+    );
 }
 
 void futer_window_refresh(void *p) {
@@ -167,7 +188,8 @@ void futer_window_process_event(void *p, futer_event *fep) {
     default:
         debugprintf(
             D_MISC
-            "got an event but don't know what to do with it so I'll destroy it\n");
+            "got an event but don't know what to do with it so I'll destroy it\n"
+        );
         futer_event_destroy(fep);
     }
 
@@ -183,24 +205,29 @@ void futer_window_resize(futer_window *fwp) {
     values[0] = fwp->size->width;
     values[1] = fwp->size->height;
 
+#if 0
     xcb_configure_window(
-        futer->screen->xcb_conn, fwp->xcb_window,
-        XCB_CONFIG_WINDOW_WIDTH | XCB_CONFIG_WINDOW_HEIGHT, values);
+        futer->screen->xcb_conn,
+        fwp->xcb_window,
+        XCB_CONFIG_WINDOW_WIDTH | XCB_CONFIG_WINDOW_HEIGHT,
+        values
+    );
+#endif
 }
 
 void futer_window_clear(futer_window *fwp) {
     FUCHECK(fwp, FUTYPE_WINDOW);
 
-    xcb_clear_area(fwp->screen->xcb_conn, 0, fwp->xcb_window, 0, 0,
-                   fwp->size->width, fwp->size->height);
+    fwp->window->v->clear(fwp->window);
 }
 
-void futer_window_clear_rect(futer_window *fwp, int16_t x, int16_t y,
-                             uint16_t width, uint16_t height) {
+void futer_window_clear_rect(
+    futer_window *fwp, int16_t x, int16_t y, uint16_t width,
+    uint16_t height
+) {
     FUCHECK(fwp, FUTYPE_WINDOW);
 
-    xcb_clear_area(fwp->screen->xcb_conn, 0, fwp->xcb_window, x, y,
-                   width, height);
+    fwp->window->v->clear_area(fwp->window, x, y, width, height);
 }
 
 futer_window *futer_window_map(futer_window *fwp) {
@@ -210,14 +237,10 @@ futer_window *futer_window_map(futer_window *fwp) {
     if (fwp->state->draw & FUTER_S_MUST_RECALC)
         futer_window_recalc((futer_drawable_t *) fwp);
 
-    if (!(fwp->size->width))
-        fwp->state->error |= FUTER_S_SIZE_MISSING;
-    if (!(fwp->size->height))
-        fwp->state->error |= FUTER_S_SIZE_MISSING;
-    if (!(fwp->style))
-        fwp->state->error |= FUTER_S_STYLE_MISSING;
-    if (!(fwp->position))
-        fwp->state->error |= FUTER_S_POSITION_MISSING;
+    if (!(fwp->size->width)) fwp->state->error |= FUTER_S_SIZE_MISSING;
+    if (!(fwp->size->height)) fwp->state->error |= FUTER_S_SIZE_MISSING;
+    if (!(fwp->style)) fwp->state->error |= FUTER_S_STYLE_MISSING;
+    if (!(fwp->position)) fwp->state->error |= FUTER_S_POSITION_MISSING;
 
     if (fwp->state->error
         & (FUTER_S_SIZE_MISSING | FUTER_S_STYLE_MISSING
@@ -226,12 +249,20 @@ futer_window *futer_window_map(futer_window *fwp) {
         NOPE("need more config");
     }
 
+#if 0
     if (!(fwp->wstate & FUTER_W_XCB_CREATED))
         futer_window_xcb_create(fwp);
+#endif
 
-    xcb_map_window(fwp->screen->xcb_conn, fwp->xcb_window);
-
-    futer_flush(); /* in futer_window_map() */
+    if (!fwp->window)
+        fwp->window = futer_gfxbuf_new(
+            fwp,
+            fwp->size->width,
+            fwp->size->height,
+            _root_bpp_t,
+            FUTER_GFXBUF_XCB,
+            FUTER_GFXBUF_PURPOSE_WINDOW
+        );
 
     if (futer->event_system_state != FUTER_EVSYS_READY)
         futer_events_start();
@@ -248,36 +279,38 @@ void futer_window_update_hitbox(futer_window *fwp, void *p) {
     FUCHECK(fwp, FUTYPE_WINDOW);
 
     if (!fwp->hitboxes)
-        calloc_and_check(fwp->hitboxes,
-                         (fwp->ahitboxes = FUTER_INITIAL_DRAWABLES),
-                         sizeof(futer_hitbox *));
+        calloc_and_check(
+            fwp->hitboxes,
+            (fwp->ahitboxes = FUTER_INITIAL_DRAWABLES),
+            sizeof(futer_hitbox *)
+        );
 
     positionp = futer_position_relative_to(fdp, fwp);
-    if (!positionp)
-        NOPE("hitbox reqeuest from outside lineage\n");
+    if (!positionp) NOPE("hitbox reqeuest from outside lineage\n");
 
     hitboxp = futer_window_get_hitbox(fwp, fdp);
 
     if (!hitboxp) {
         hitboxp = futer_hitbox_new(fdp, 0, positionp, 0);
         if (fwp->nhitboxes == fwp->ahitboxes)
-            reallocarray_and_check(fwp->hitboxes, (fwp->ahitboxes *= 2),
-                                   sizeof(futer_hitbox *));
+            reallocarray_and_check(
+                fwp->hitboxes,
+                (fwp->ahitboxes *= 2),
+                sizeof(futer_hitbox *)
+            );
 
         fwp->hitboxes[fwp->nhitboxes] = hitboxp;
         fwp->nhitboxes++;
     } else {
-        if (hitboxp->position)
-            free(hitboxp->position);
+        if (hitboxp->position) free(hitboxp->position);
         hitboxp->position = positionp;
     }
 }
 
-futer_hitbox *futer_window_get_hitbox(futer_window *fwp,
-                                      futer_drawable_t *fdp) {
+futer_hitbox *
+futer_window_get_hitbox(futer_window *fwp, futer_drawable_t *fdp) {
     for (int i = 0; i < fwp->nhitboxes; i++)
-        if (fwp->hitboxes[i]->owner == fdp)
-            return fwp->hitboxes[i];
+        if (fwp->hitboxes[i]->owner == fdp) return fwp->hitboxes[i];
     return NULL;
 }
 
@@ -287,45 +320,48 @@ void futer_window_map_callback(void *p, futer_event *fep) {
     _p_to_fwp;
 
     if (fwp->wstate & FUTER_W_NEVER_MAPPED) {
-        futer_clear(fwp, fwp->xcb_window);
 
-        if (fwp->first_map_callback)
-            fwp->first_map_callback(fwp, fep);
+        if (fwp->first_map_callback) fwp->first_map_callback(fwp, fep);
         fwp->wstate &= ~FUTER_W_NEVER_MAPPED;
     }
 
     fwp->wstate |= FUTER_W_MAPPED;
 
-    if (fwp->map_callback)
-        fwp->map_callback(fwp, fep);
+    if (fwp->map_callback) fwp->map_callback(fwp, fep);
 
     futer_drawable_allocate_buffers(fwp);
 
     fwp->react(fwp);
 }
 
-futer_window *futer_window_set_title(futer_window *fwp,
-                                     futer_string *title) {
+futer_window *
+futer_window_set_title(futer_window *fwp, futer_string *title) {
     FUCHECK(fwp, FUTYPE_WINDOW);
     FUCHECK(title, FUTYPE_STRING);
 
-    if (fwp->title)
-        futer_string_destroy(fwp->title);
+    if (fwp->title) futer_string_destroy(fwp->title);
 
     fwp->title = title;
 
-    xcb_change_property(fwp->screen->xcb_conn, XCB_PROP_MODE_REPLACE,
-                        fwp->xcb_window, XCB_ATOM_WM_NAME,
-                        XCB_ATOM_STRING, 8, fwp->title->len,
-                        fwp->title->bytes);
+    if (fwp->wstate & FUTER_W_MAPPED)
+        xcb_change_property(
+            fwp->screen->xcb_conn,
+            XCB_PROP_MODE_REPLACE,
+            fwp->window->xcb->drawable,
+            XCB_ATOM_WM_NAME,
+            XCB_ATOM_STRING,
+            8,
+            fwp->title->len,
+            fwp->title->bytes
+        );
 
     return fwp;
 }
 
 /* width and height are a ratio, size is two bits from 0=small to 3=huge */
-futer_window *futer_window_create_proportional(uint16_t width,
-                                               uint16_t height,
-                                               uint8_t size) {
+futer_window *futer_window_create_proportional(
+    uint16_t width, uint16_t height, uint8_t size
+) {
     uint32_t unit, divisor, effw, effh, magic, steppedsize, zeromask;
 
     if (width == 0 || height == 0)
@@ -342,22 +378,21 @@ futer_window *futer_window_create_proportional(uint16_t width,
         unit = (futer->screen->height * (magic - 1)) / magic / magic
                * FUTER_BASE_SCALE;
 
-    if (width > height)
-        divisor = width;
-    else
-        divisor = height;
+    if (width > height) divisor = width;
+    else divisor = height;
 
     effw = ((unit * steppedsize) / FUTER_BASE_SCALE * width / divisor)
            & ~zeromask;
     effh = ((unit * steppedsize) / FUTER_BASE_SCALE * height / divisor)
            & ~zeromask;
 
-    return futer_window_create(futer_size_new(effw, effh),
-                               futer->zero_position);
+    return futer_window_create(
+        futer_size_new(effw, effh), futer->zero_position
+    );
 }
 
-futer_window *futer_window_create(futer_size_t *fszp,
-                                  futer_position_t *fpp) {
+futer_window *
+futer_window_create(futer_size_t *fszp, futer_position_t *fpp) {
     futer_window *fwp;
 
     calloc_and_check(fwp, 1, sizeof(futer_window));
@@ -366,8 +401,12 @@ futer_window *futer_window_create(futer_size_t *fszp,
 
     fwp->screen = futer->screen;
 
-    futer_drawable_init(fwp, futer_window_refresh, futer_window_recalc,
-                        futer_window_draw);
+    futer_drawable_init(
+        fwp,
+        futer_window_refresh,
+        futer_window_recalc,
+        futer_window_draw
+    );
 
     futer_surface_init(fwp);
 

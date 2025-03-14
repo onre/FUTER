@@ -17,8 +17,11 @@ futer_color_scheme_t *futer_create_default_color_scheme(void) {
 
     ONE_OF_FUTYPE(schemep, FUTYPE_COLORSCHEME);
 
-    calloc_and_check(schemep->entries, FUTER_NCOLPURPS,
-                     sizeof(futer_palette_entry_t *));
+    calloc_and_check(
+        schemep->entries,
+        FUTER_NCOLPURPS,
+        sizeof(futer_palette_entry_t *)
+    );
     schemep->aentries = FUTER_NCOLPURPS;
 
     futer_color_scheme_add(schemep, FUTER_COLPURP_BG, 17);
@@ -38,24 +41,31 @@ futer_color_scheme_t *futer_create_default_color_scheme(void) {
     return schemep;
 }
 
-void futer_color_scheme_add(futer_color_scheme_t *schemep,
-                            futer_color_purpose_enum purp,
-                            futer_palette_index_t paletteindex) {
+void futer_color_scheme_add(
+    futer_color_scheme_t *schemep, futer_color_purpose_enum purp,
+    futer_palette_index_t paletteindex
+) {
     FUCHECK(schemep, FUTYPE_COLORSCHEME);
 
     if (paletteindex > FUTER_PALETTE_COLOURS)
-        NOPE("palette has %d colours, %d requested",
-             FUTER_PALETTE_COLOURS, paletteindex);
+        NOPE(
+            "palette has %d colours, %d requested",
+            FUTER_PALETTE_COLOURS,
+            paletteindex
+        );
 
     if (purp > schemep->aentries)
-        NOPE("color scheme has %d allocated, purp %d",
-             schemep->aentries, purp);
+        NOPE(
+            "color scheme has %d allocated, purp %d",
+            schemep->aentries,
+            purp
+        );
 
-    if (!schemep->entries[purp])
-        schemep->nentries++;
+    if (!schemep->entries[purp]) schemep->nentries++;
 
     schemep->entries[purp] = futer_palette_get_entry_by_index(
-        futer->screen->palette, paletteindex);
+        futer->screen->palette, paletteindex
+    );
 }
 
 futer_color_scheme_t *futer_color_scheme_new(void) {
@@ -65,8 +75,11 @@ futer_color_scheme_t *futer_color_scheme_new(void) {
 
     ONE_OF_FUTYPE(schemep, FUTYPE_COLORSCHEME);
 
-    calloc_and_check(schemep->entries, FUTER_NCOLPURPS,
-                     sizeof(futer_palette_entry_t *));
+    calloc_and_check(
+        schemep->entries,
+        FUTER_NCOLPURPS,
+        sizeof(futer_palette_entry_t *)
+    );
 
     schemep->aentries = FUTER_NCOLPURPS;
 
@@ -81,8 +94,11 @@ futer_color_scheme_copy(futer_color_scheme_t *srcschemep) {
 
     ONE_OF_FUTYPE(schemep, FUTYPE_COLORSCHEME);
 
-    calloc_and_check(schemep->entries, FUTER_NCOLPURPS,
-                     sizeof(futer_palette_entry_t *));
+    calloc_and_check(
+        schemep->entries,
+        FUTER_NCOLPURPS,
+        sizeof(futer_palette_entry_t *)
+    );
 
     for (int i = 0; i < FUTER_NCOLPURPS; i++)
         schemep->entries[i] = srcschemep->entries[i];
@@ -92,8 +108,8 @@ futer_color_scheme_copy(futer_color_scheme_t *srcschemep) {
     return schemep;
 }
 
-xcb_gcontext_t *futer_gimme_pen(futer_color_purpose_enum purpose,
-                                void *p) {
+xcb_gcontext_t *
+futer_gimme_pen(futer_color_purpose_enum purpose, void *p) {
     futer_drawable_t *fdp;
 
 #if 0
@@ -119,8 +135,8 @@ xcb_gcontext_t *futer_gimme_pen(futer_color_purpose_enum purpose,
     if (purpose > FUTER_NCOLPURPS)
         NOPE("futer_gimme_pen(): purpose > NCOLPURPS");
 
-    return futer_palette_check_gcs(
-               futer->color_scheme->entries[purpose])
+    return futer_palette_check_gcs(futer->color_scheme->entries[purpose]
+    )
         ->gc;
 }
 
@@ -128,9 +144,10 @@ uint32_t futer_gimme_rgb(futer_color_purpose_enum purpose, void *p) {
     if (!futer->color_scheme || !futer->color_scheme->entries[purpose])
         NOPE("default color scheme broken");
 
-    NOPE("futer_gimme_rgb(): purpose > NCOLPURPS");
+    if (purpose > FUTER_NCOLPURPS)
+        NOPE("futer_gimme_rgb(): purpose > NCOLPURPS");
 
-    return futer_palette_check_gcs(
-               futer->color_scheme->entries[purpose])
+    return futer_palette_check_gcs(futer->color_scheme->entries[purpose]
+    )
         ->rgb;
 }

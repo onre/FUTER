@@ -270,3 +270,13 @@ typedef enum futer_interval_action_flags_enum {
     FUTER_IVA_NONE    = 0,
     FUTER_IVA_ONESHOT = 1,
 } futer_interval_action_flags_enum;
+
+typedef enum futer_bpp_enum {
+    FUTER_BPP_1,
+    FUTER_BPP_4,
+    FUTER_BPP_8,
+    FUTER_BPP_15,
+    FUTER_BPP_16,
+    FUTER_BPP_24,
+    FUTER_BPP_32,
+} futer_bpp_enum_t;

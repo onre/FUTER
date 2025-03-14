@@ -95,8 +95,10 @@ futer_palette_check_gcs(futer_palette_entry_t *entryp) {
     mask = XCB_GC_FOREGROUND | XCB_GC_LINE_WIDTH;
 
     if (!entryp->gc[0]) {
+#ifdef FUTER_DEBUG_PALETTE
         debugprintf(D_HMM "creating pens for colour %08x\n",
                     entryp->rgb);
+#endif
         for (int i = 0; i < FUTER_LINE_WEIGHTS; i++) {
             entryp->gc[i] = futer_get_xcb_id(entryp, FUTER_XI_PEN_GC);
 

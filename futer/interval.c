@@ -15,8 +15,8 @@ static void futer_interval_off(void);
 static void futer_interval_on(void);
 static void futer_interval_state_apply(void);
 
-static TAILQ_HEAD(futer_interval_action_head,
-                  futer_interval_action) futer_interval_actions;
+static TAILQ_HEAD(futer_interval_action_head, futer_interval_action)
+    futer_interval_actions;
 
 static struct futer_interval_action_head *futer_interval_action_headp;
 
@@ -60,11 +60,15 @@ void *futer_interval_thread_run(void *arg) {
 #ifdef FUTER_DEBUG_MADNESS
         if (futer->stats.ticks && !(futer->stats.ticks % 100)) {
             if (!(futer->stats.ticks % 1000))
-                debugprintf(D_MEGADOPE "%ld iv's handled so far...\n",
-                            futer->stats.ticks);
+                debugprintf(
+                    D_MEGADOPE "%ld iv's handled so far...\n",
+                    futer->stats.ticks
+                );
             else
-                debugprintf(D_DOPE "%ld iv's handled so far...\n",
-                            futer->stats.ticks);
+                debugprintf(
+                    D_DOPE "%ld iv's handled so far...\n",
+                    futer->stats.ticks
+                );
         } else {
             switch (futer->stats.ticks % 50) {
             case 0:
@@ -96,28 +100,31 @@ void futer_interval_init(void) {
 
     TAILQ_INIT(&futer_interval_actions);
 
-    futer_thread_create(FUTER_THREAD_1NTERVAL, futer,
-                        futer_interval_thread_run, "1nterval");
+    futer_thread_create(
+        FUTER_THREAD_1NTERVAL,
+        futer,
+        futer_interval_thread_run,
+        "1nterval"
+    );
 
     futer_interval_state = FUTER_INTERVAL_INITIALIZED;
 }
 
 void futer_interval_iterate_actions(void) {
-    futer_interval_action_t *actionp;
+    futer_interval_action_t *actionp, *tmpp;
     futer_millis now, effective_now;
     int ret;
 
-    TAILQ_FOREACH(actionp, &futer_interval_actions, actions) {
+    TAILQ_FOREACH_SAFE(
+        actionp, &futer_interval_actions, actions, tmpp
+    ) {
         now           = millis();
         effective_now = now + (FUTER_TICK_MS / 2);
 
-        if (actionp->next_run >= effective_now)
-            continue;
+        if (actionp->next_run >= effective_now) continue;
 
-        if (!actionp->owner)
-            NOPE("ivaction has lost its owner");
-        if (!actionp->action)
-            NOPE("ivaction has lost its action");
+        if (!actionp->owner) NOPE("ivaction has lost its owner");
+        if (!actionp->action) NOPE("ivaction has lost its action");
 
         INCSTAT(ivactions);
 
@@ -125,8 +132,9 @@ void futer_interval_iterate_actions(void) {
 
         if (ret || (actionp->flags & FUTER_IVA_ONESHOT)) {
             if (ret)
-                debugprintf(D_DOPE "ivaction returned %d, deleting\n",
-                            ret);
+                debugprintf(
+                    D_DOPE "ivaction returned %d, deleting\n", ret
+                );
             else
                 debugprintf(D_DOPE "ivaction was one shot, deleting\n");
 
@@ -153,7 +161,8 @@ void futer_interval_iterate_actions(void) {
  */
 futer_interval_action_t *futer_interval_action_add(
     void *owner, void *state, int (*action)(void *owner, void *state),
-    futer_millis interval, futer_interval_action_flags_enum flags) {
+    futer_millis interval, futer_interval_action_flags_enum flags
+) {
     futer_interval_action_t *actionp;
 
     pthread_mutex_lock(&futer->mutex.interval_actions);
@@ -174,7 +183,8 @@ futer_interval_action_t *futer_interval_action_add(
         debugprintf(
             D_WTF
             "ivaction won't run as often as requested as tick is %d ms\n",
-            FUTER_TICK_MS);
+            FUTER_TICK_MS
+        );
     }
 
     calloc_and_check(actionp, 1, sizeof(futer_interval_action_t));
@@ -199,8 +209,10 @@ futer_interval_action_t *futer_interval_action_add(
         debugprintf(
             D_MEGADOPE
             "new ivaction! set by %s, interval %ld ms%s" D_ENDHMM,
-            ownerstr, actionp->interval,
-            (actionp->flags & FUTER_IVA_ONESHOT) ? ", one-shot" : "");
+            ownerstr,
+            actionp->interval,
+            (actionp->flags & FUTER_IVA_ONESHOT) ? ", one-shot" : ""
+        );
         free(ownerstr);
     }
 #endif
@@ -225,8 +237,7 @@ void futer_interval_action_delete(futer_interval_action_t *actionp) {
 }
 
 static void futer_interval_off(void) {
-    if (futer_interval_state < FUTER_INTERVAL_INITIALIZED)
-        return;
+    if (futer_interval_state < FUTER_INTERVAL_INITIALIZED) return;
 
     futer_interval_state                  = FUTER_INTERVAL_PAUSED;
 
@@ -240,8 +251,7 @@ static void futer_interval_off(void) {
 }
 
 static void futer_interval_on(void) {
-    if (futer_interval_state < FUTER_INTERVAL_INITIALIZED)
-        return;
+    if (futer_interval_state < FUTER_INTERVAL_INITIALIZED) return;
 
     futer_interval_it.it_value.tv_sec     = 0;
     futer_interval_it.it_value.tv_usec    = FUTER_TICK_MS * 1000;

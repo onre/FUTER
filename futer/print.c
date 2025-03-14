@@ -1,7 +1,29 @@
 #include "futer.h"
 #include "futypes.h"
+#include "gfxbuf.h"
 #include "hershey.h"
 #include "print.h"
+
+typedef struct futer_gfxbuf_type_str {
+    const futer_gfxbuf_type_t type;
+    const char *desc;
+} futer_gfxbuf_type_str_t;
+
+typedef struct futer_gfxbuf_purpose_str {
+    const futer_gfxbuf_purpose_t purpose;
+    const char *desc;
+} futer_gfxbuf_purpose_str_t;
+
+static const futer_gfxbuf_purpose_str_t _gfxbuf_purpose_map[] = {
+    {FUTER_GFXBUF_PURPOSE_FRONT, "front"},
+    {FUTER_GFXBUF_PURPOSE_BACK, "back"},
+    {FUTER_GFXBUF_PURPOSE_SCRATCHPAD, "scratchpad"},
+    {FUTER_GFXBUF_PURPOSE_MASK, "mask"},
+    {FUTER_GFXBUF_PURPOSE_WINDOW, "window"},
+};
+
+static const int _gfxbuf_purpose_cnt =
+    sizeof _gfxbuf_purpose_map / sizeof(futer_gfxbuf_purpose_str_t);
 
 void debugprintf(char *fmt, ...) {
     char *vastr, *outstr, *outstrp, *timestr;
@@ -25,9 +47,12 @@ void debugprintf(char *fmt, ...) {
     localtime_r(&now, now_tm);
 
     strftime(timestr, 31, "%H:%M:%S", now_tm);
-    outstrp +=
-        sprintf(outstr, "%s [%hx]", timestr,
-                (unsigned short) ((pthread_self() >> 16) & 0xffff));
+    outstrp += sprintf(
+        outstr,
+        "%s [%hx]",
+        timestr,
+        (unsigned short) ((pthread_self() >> 16) & 0xffff)
+    );
     free(timestr);
     free(now_tm);
 
@@ -67,11 +92,14 @@ void debugprintf_n(char *fmt, ...) {
     free(now_tm);
 
     if (me && me->name && me->debug_prefix)
-        outstrp +=
-            sprintf(outstrp, " [%s%s" D_NO "]:\n  %s", me->debug_prefix,
-                    me->name, me->debug_prefix);
-    else
-        outstrp += sprintf(outstrp, " ");
+        outstrp += sprintf(
+            outstrp,
+            " [%s%s" D_NO "]:\n  %s",
+            me->debug_prefix,
+            me->name,
+            me->debug_prefix
+        );
+    else outstrp += sprintf(outstrp, " ");
 
     outstrp += sprintf(outstrp, "%s" D_NO, vastr);
 
@@ -105,6 +133,7 @@ char *futype_str(futyped *fp, int verbosity) {
     futer_position_t *fpp;
     futer_size_t *fszp;
     futer_thread_t *threadp;
+    futer_gfxbuf_t *gfxbufp;
     futer_extents *fexp;
     futer_screen *fscrp;
     futer_window *fwp;
@@ -140,23 +169,34 @@ char *futype_str(futyped *fp, int verbosity) {
             case FUTYPE_DRAWSTUFF:
             case FUTYPE_CANVAS:
                 fdp = (futer_drawable_t *) fp;
-                retp += sprintf(ret, D_U "%s[%d]" D_NO ":",
-                                futype_to_str(fdp->futype), fdp->futid);
+                retp += sprintf(
+                    ret,
+                    D_U "%s[%d]" D_NO ":",
+                    futype_to_str(fdp->futype),
+                    fdp->futid
+                );
                 switch (fp->futype) {
                 case FUTYPE_BUTTON:
                     fbp = (futer_button *) fp;
-                    retp += sprintf(retp, "\"%s\"",
-                                    fbp->label->text->bytes);
+                    retp += sprintf(
+                        retp, "\"%s\"", fbp->label->text->bytes
+                    );
                     break;
                 case FUTYPE_SIMPLETEXT:
                     simpletextp = (futer_drawable_simpletext_t *) fp;
                     if (simpletextp->string) {
                         if (simpletextp->string->len > 10) {
-                            retp += sprintf(retp, "\"%.10s...\"",
-                                            simpletextp->string->bytes);
+                            retp += sprintf(
+                                retp,
+                                "\"%.10s...\"",
+                                simpletextp->string->bytes
+                            );
                         } else {
-                            retp += sprintf(retp, "\"%s\"",
-                                            simpletextp->string->bytes);
+                            retp += sprintf(
+                                retp,
+                                "\"%s\"",
+                                simpletextp->string->bytes
+                            );
                         }
                     } else {
                         retp += sprintf(retp, "(NULL)");
@@ -166,11 +206,13 @@ char *futype_str(futyped *fp, int verbosity) {
                     ftp = (futer_text *) fp;
                     if (ftp->string) {
                         if (ftp->string->len > 10) {
-                            retp += sprintf(retp, "\"%.10s...\"",
-                                            ftp->string->bytes);
+                            retp += sprintf(
+                                retp, "\"%.10s...\"", ftp->string->bytes
+                            );
                         } else {
-                            retp += sprintf(retp, "\"%s\"",
-                                            ftp->string->bytes);
+                            retp += sprintf(
+                                retp, "\"%s\"", ftp->string->bytes
+                            );
                         }
                     } else {
                         retp += sprintf(retp, "(NULL)");
@@ -188,8 +230,9 @@ char *futype_str(futyped *fp, int verbosity) {
                 }
                 break;
             default:
-                retp += sprintf(ret, D_U "%s" D_NO,
-                                futype_to_str(fp->futype));
+                retp += sprintf(
+                    ret, D_U "%s" D_NO, futype_to_str(fp->futype)
+                );
                 break;
             }
         }
@@ -201,6 +244,7 @@ char *futype_str(futyped *fp, int verbosity) {
         /* non-identifiables */
     case FUTYPE_CHOICE:
     case FUTYPE_CHOICES:
+    case FUTYPE_GFXBUF:
     case FUTYPE_OFFSET:
     case FUTYPE_POSITION:
     case FUTYPE_SCREEN:
@@ -216,16 +260,25 @@ char *futype_str(futyped *fp, int verbosity) {
             } else if (fsp->bytes) {
                 if (fsp->len > 30) {
                     retp += sprintf(
-                        retp, " (%ld bytes) \"%.30s...\" (truncated)",
-                        fsp->len, fsp->bytes);
+                        retp,
+                        " (%ld bytes) \"%.30s...\" (truncated)",
+                        fsp->len,
+                        fsp->bytes
+                    );
                 } else {
-                    retp += sprintf(retp, " (%ld bytes) \"%s\"",
-                                    fsp->len, fsp->bytes);
+                    retp += sprintf(
+                        retp,
+                        " (%ld bytes) \"%s\"",
+                        fsp->len,
+                        fsp->bytes
+                    );
                 }
             } else {
                 retp += sprintf(
-                    retp, " -- corrupted! length %ld but bytes is NULL",
-                    fsp->len);
+                    retp,
+                    " -- corrupted! length %ld but bytes is NULL",
+                    fsp->len
+                );
             }
             break;
         case FUTYPE_POSITION:
@@ -235,9 +288,14 @@ char *futype_str(futyped *fp, int verbosity) {
         case FUTYPE_SCREEN:
             fscrp = (futer_screen *) fp;
             retp += sprintf(
-                retp, " (%d x %d px, %d bpp) -- %d/%d FUTERwindows",
-                fscrp->width, fscrp->height, fscrp->root_depth,
-                fscrp->nwindows, fscrp->awindows);
+                retp,
+                " (%d x %d px, %d bpp) -- %d/%d FUTERwindows",
+                fscrp->width,
+                fscrp->height,
+                fscrp->root_depth,
+                fscrp->nwindows,
+                fscrp->awindows
+            );
             break;
         case FUTYPE_SIZE:
             fszp = (futer_size_t *) fp;
@@ -246,16 +304,22 @@ char *futype_str(futyped *fp, int verbosity) {
             break;
         case FUTYPE_EXTENTS:
             fexp = (futer_extents *) fp;
-            retp +=
-                sprintf(retp, ": up %d dn %d left %d right %d",
-                        fexp->up, fexp->down, fexp->left, fexp->right);
+            retp += sprintf(
+                retp,
+                ": up %d dn %d left %d right %d",
+                fexp->up,
+                fexp->down,
+                fexp->left,
+                fexp->right
+            );
             break;
         case FUTYPE_EVENT:
             fep = (futer_event *) fp;
             retp += sprintf(retp, ": %s", fuevent_to_str(fep->type));
             if (fep->type == FUTER_E_BUTTON_PRESS)
-                retp += sprintf(retp, "@%d,%d", fep->position->x,
-                                fep->position->y);
+                retp += sprintf(
+                    retp, "@%d,%d", fep->position->x, fep->position->y
+                );
             if (fep->origin) {
                 char *t = FUPR(fep->origin);
                 retp += sprintf(retp, " from %s", t);
@@ -267,8 +331,20 @@ char *futype_str(futyped *fp, int verbosity) {
                 free(t);
             }
             if (fep->when)
-                retp += sprintf(retp, ", sent %ld ms ago",
-                                millis() - fep->when);
+                retp += sprintf(
+                    retp, ", sent %ld ms ago", millis() - fep->when
+                );
+        case FUTYPE_GFXBUF:
+            gfxbufp = (futer_gfxbuf_t *) fp;
+            if (gfxbufp->owner) {
+                char *t = FUPR(gfxbufp->owner);
+                retp += sprintf(retp, ":%s", t);
+                free(t);
+            }
+            retp += sprintf(
+                retp, ":%s", _gfxbuf_purpose_map[gfxbufp->purpose].desc
+            );
+            break;
         default:
             break;
         }
@@ -310,11 +386,13 @@ char *futype_str(futyped *fp, int verbosity) {
             simpletextp = (futer_drawable_simpletext_t *) fp;
             if (simpletextp->string) {
                 if (simpletextp->string->len > 20) {
-                    retp += sprintf(retp, "\"%.20s...\"",
-                                    simpletextp->string->bytes);
+                    retp += sprintf(
+                        retp, "\"%.20s...\"", simpletextp->string->bytes
+                    );
                 } else {
-                    retp += sprintf(retp, "\"%s\"",
-                                    simpletextp->string->bytes);
+                    retp += sprintf(
+                        retp, "\"%s\"", simpletextp->string->bytes
+                    );
                 }
             } else {
                 retp += sprintf(retp, "(NULL)");
@@ -324,8 +402,9 @@ char *futype_str(futyped *fp, int verbosity) {
             ftp = (futer_text *) fp;
             if (ftp->string) {
                 if (ftp->string->len > 20) {
-                    retp += sprintf(retp, "\"%.20s...\"",
-                                    ftp->string->bytes);
+                    retp += sprintf(
+                        retp, "\"%.20s...\"", ftp->string->bytes
+                    );
                 } else {
                     retp += sprintf(retp, "\"%s\"", ftp->string->bytes);
                 }
@@ -338,32 +417,50 @@ char *futype_str(futyped *fp, int verbosity) {
             if (fwp->title && fwp->title->len) {
                 retp += sprintf(retp, "\"%s\"", fwp->title->bytes);
             }
-            retp += sprintf(retp, " [%d/%d]", fwp->nchildren,
-                            fwp->achildren);
+            retp += sprintf(
+                retp, " [%d/%d]", fwp->nchildren, fwp->achildren
+            );
             if (verbosity == FUPRINT_EXTRA_VERBOSE)
-                retp += sprintf(retp, " draw %d error %d",
-                                fwp->state->draw, fwp->state->error);
+                retp += sprintf(
+                    retp,
+                    " draw %d error %d",
+                    fwp->state->draw,
+                    fwp->state->error
+                );
             break;
         default:
             break;
         }
         if (fdp->size)
-            retp += sprintf(retp, ", %dx%d", fdp->size->width,
-                            fdp->size->height);
+            retp += sprintf(
+                retp, ", %dx%d", fdp->size->width, fdp->size->height
+            );
         if (fdp->position)
-            retp += sprintf(retp, " @%d,%d eff@%d,%d", fdp->position->x,
-                            fdp->position->y, fdp->position->eff_x,
-                            fdp->position->eff_y);
+            retp += sprintf(
+                retp,
+                " @%d,%d eff@%d,%d",
+                fdp->position->x,
+                fdp->position->y,
+                fdp->position->eff_x,
+                fdp->position->eff_y
+            );
         if (verbosity == FUPRINT_EXTRA_VERBOSE && fdp->state)
-            retp += sprintf(retp, " state %d %d %d %d",
-                            fdp->state->pointer, fdp->state->draw,
-                            fdp->state->event, fdp->state->error);
+            retp += sprintf(
+                retp,
+                " state %d %d %d %d",
+                fdp->state->pointer,
+                fdp->state->draw,
+                fdp->state->event,
+                fdp->state->error
+            );
         if (verbosity == FUPRINT_EXTRA_VERBOSE && fdp->_drawinfo) {
-            retp += sprintf(retp, " %ld/%ld primitives",
-                            fdp->_drawinfo->primitives->nprimitives,
-                            fdp->_drawinfo->primitives->aprimitives);
-        } else
-            retp += sprintf(retp, " (no drawinfo)");
+            retp += sprintf(
+                retp,
+                " %ld/%ld primitives",
+                fdp->_drawinfo->primitives->nprimitives,
+                fdp->_drawinfo->primitives->aprimitives
+            );
+        } else retp += sprintf(retp, " (no drawinfo)");
         break;
     case FUTYPE_FUTER:
         break;

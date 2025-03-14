@@ -70,6 +70,42 @@ inline static int __IS_FU_PRIMITIVE(futyped *p) {
     return 0;
 }
 
+inline static uint8_t _bpp_t_to_depth(futer_bpp_t bpp) {
+    if (bpp == FUTER_BPP_32)
+        return 32;
+    if (bpp == FUTER_BPP_24)
+        return 24;
+    if (bpp == FUTER_BPP_16)
+        return 16;
+    if (bpp == FUTER_BPP_15)
+        return 15;
+    if (bpp == FUTER_BPP_8)
+        return 8;
+    if (bpp == FUTER_BPP_4)
+        return 4;
+    return 1;
+}
+
+inline static futer_bpp_t _depth_to_bpp_t(uint8_t depth) {
+    if (depth == 32)
+        return FUTER_BPP_32;
+    if (depth == 24)
+        return FUTER_BPP_24;
+    if (depth == 16)
+        return FUTER_BPP_16;
+    if (depth == 15)
+        return FUTER_BPP_15;
+    if (depth == 8)
+        return FUTER_BPP_8;
+    if (depth == 4)
+        return FUTER_BPP_4;
+    return FUTER_BPP_1;
+}
+
+#define _root_bpp_t                                                    \
+    _depth_to_bpp_t(futer->screen->xcb_screen->root_depth)
+
+
 #define _p_to_fdp                                                      \
     do {                                                               \
         FUCHECK_DRAWABLE(p);                                           \

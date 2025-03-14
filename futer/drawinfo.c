@@ -8,8 +8,9 @@
  * dumps primitives to given drawinfo and free fprip. primitives are
  * freed by whoever draws them.
  */
-void futer_drawinfo_add_primitives(futer_drawinfo *fdip,
-                                   futer_primitives *fprip) {
+void futer_drawinfo_add_primitives(
+    futer_drawinfo *fdip, futer_primitives *fprip
+) {
     FUCHECK(fprip, FUTYPE_PRIMITIVELIST);
     for (int i = 0; i < fprip->nprimitives; i++)
         futer_drawinfo_add_primitive(fdip, fprip->primitives[i]);
@@ -32,6 +33,8 @@ futer_drawinfo *futer_drawinfo_new(size_t n) {
     ONE_OF_FUTYPE(ret, FUTYPE_DRAWINFO);
 
     ret->primitives = futer_primitives_new(FUTER_INITIAL_DRAWABLES);
+    ret->size       = futer_size_new(0, 0);
+    ret->position   = futer_position_new(0, 0);
 
     return ret;
 }
@@ -130,12 +133,16 @@ void futer_drawinfo_reallocate_primitives(futer_drawinfo *fdip,
 }
 #endif
 
-void futer_drawinfo_cache_add(futer_drawinfo_cache_t *cache,
-                              uint64_t key, futer_drawinfo *fdip) {
+void futer_drawinfo_cache_add(
+    futer_drawinfo_cache_t *cache, uint64_t key, futer_drawinfo *fdip
+) {
     futer_drawinfo_cache_entry_t *entryp;
     if (cache->nentries == cache->aentries)
-        reallocarray_and_check(cache->entries, (cache->aentries *= 2),
-                               sizeof(futer_drawinfo_cache_entry_t *));
+        reallocarray_and_check(
+            cache->entries,
+            (cache->aentries *= 2),
+            sizeof(futer_drawinfo_cache_entry_t *)
+        );
 
     calloc_and_check(entryp, 1, sizeof(futer_drawinfo_cache_entry_t));
     entryp->key                     = key;
@@ -145,8 +152,8 @@ void futer_drawinfo_cache_add(futer_drawinfo_cache_t *cache,
     cache->nentries++;
 }
 
-futer_drawinfo *futer_drawinfo_cache_get(futer_drawinfo_cache_t *cache,
-                                         uint64_t key) {
+futer_drawinfo *
+futer_drawinfo_cache_get(futer_drawinfo_cache_t *cache, uint64_t key) {
     for (int i = 0; i < cache->nentries; i++)
         if (cache->entries[i]->key == key
             && cache->entries[i]->drawinfo) {
@@ -168,8 +175,8 @@ void futer_drawinfo_cache_clear(futer_drawinfo_cache_t *cache) {
 void futer_drawinfo_cache_destroy(futer_drawinfo_cache_t *cache) {
     for (int i = 0; i < cache->nentries; i++) {
         if (cache->entries[i]->drawinfo) {
-            futer_drawinfo_clear_primitives(
-                cache->entries[i]->drawinfo);
+            futer_drawinfo_clear_primitives(cache->entries[i]->drawinfo
+            );
             futer_drawinfo_stroy(cache->entries[i]->drawinfo);
         }
         free(cache->entries[i]);
@@ -185,12 +192,16 @@ futer_drawinfo_cache_t *futer_drawinfo_cache_new(uint16_t n) {
     calloc_and_check(cache, 1, sizeof(futer_drawinfo_cache_t));
 
     if (n) {
-        calloc_and_check(cache->entries, n,
-                         sizeof(futer_drawinfo_cache_entry_t *));
+        calloc_and_check(
+            cache->entries, n, sizeof(futer_drawinfo_cache_entry_t *)
+        );
         cache->aentries = n;
     } else {
-        calloc_and_check(cache->entries, FUTER_INITIAL_ANYTHING,
-                         sizeof(futer_drawinfo_cache_entry_t *));
+        calloc_and_check(
+            cache->entries,
+            FUTER_INITIAL_ANYTHING,
+            sizeof(futer_drawinfo_cache_entry_t *)
+        );
         cache->aentries = FUTER_INITIAL_ANYTHING;
     }
 

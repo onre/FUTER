@@ -17,6 +17,8 @@ typedef uint32_t futid_t;
 
 typedef xcb_gcontext_t futer_pen_t;
 
+typedef uint8_t futer_bpp_t;
+
 typedef uint16_t futer_palette_index_t;
 typedef uint8_t futer_scale_factor;
 
@@ -49,6 +51,7 @@ typedef enum futer_type {
     FUTYPE_EXTENTS,
     FUTYPE_FUTER,
     FUTYPE_FUTERPROG,
+    FUTYPE_GFXBUF,
     FUTYPE_GRID,
     FUTYPE_HITBOX,
     FUTYPE_IVACTION,
@@ -107,7 +110,6 @@ typedef enum futer_event_type {
     FUTER_E_STATE_CHANGE,
 } futer_event_type;
 
-
 #ifdef _FUTER_FUTYPE_MAPS
 
 typedef struct futer_event_str_t {
@@ -165,6 +167,7 @@ static const futer_type_str_t futer_type_str_map[] = {
     {FUTYPE_EXTENTS, "Extents"},
     {FUTYPE_FUTER, "FUTER"},
     {FUTYPE_FUTERPROG, "FUTERprogram"},
+    {FUTYPE_GFXBUF, "GfxBuffer"},
     {FUTYPE_GRID, "Grid"},
     {FUTYPE_HITBOX, "Hitbox"},
     {FUTYPE_IVACTION, "1ntervalAction"},
@@ -201,28 +204,41 @@ static const int futer_type_str_count =
 
 #define LAST_FUTYPE FUTYPE_WINDOW
 
-#endif /* FUTYPE_MAPS */
+#endif /* _FUTER_FUTYPE_MAPS */
 
 
 
-#define FUTYPE_PRIMITIVES                                              \
-    {FUTYPE_COPYAREA, FUTYPE_POLYFILL,    FUTYPE_POLYLINE,             \
-     FUTYPE_POLYRECT, FUTYPE_POLYSEGMENT, FUTYPE_SEGMENT,              \
-     FUTYPE_ARC,      FUTYPE_NONE}
+#define FUTYPE_PRIMITIVES \
+    {FUTYPE_COPYAREA,     \
+     FUTYPE_POLYFILL,     \
+     FUTYPE_POLYLINE,     \
+     FUTYPE_POLYRECT,     \
+     FUTYPE_POLYSEGMENT,  \
+     FUTYPE_SEGMENT,      \
+     FUTYPE_ARC,          \
+     FUTYPE_NONE}
 
-#define FUTYPE_DRAWABLES                                               \
-    {                                                                  \
-        FUTYPE_BUTTON,     FUTYPE_CANVAS,  FUTYPE_COLORPICKER,         \
-        FUTYPE_DRAWSTUFF,  FUTYPE_GRID,    FUTYPE_LABEL,               \
-        FUTYPE_MENU,       FUTYPE_MENUBAR, FUTYPE_MENUITEM,            \
-        FUTYPE_SIMPLETEXT, FUTYPE_TEXT,    FUTYPE_WINDOW,              \
-        FUTYPE_NONE,                                                   \
+#define FUTYPE_DRAWABLES    \
+    {                       \
+        FUTYPE_BUTTON,      \
+        FUTYPE_CANVAS,      \
+        FUTYPE_COLORPICKER, \
+        FUTYPE_DRAWSTUFF,   \
+        FUTYPE_GRID,        \
+        FUTYPE_LABEL,       \
+        FUTYPE_MENU,        \
+        FUTYPE_MENUBAR,     \
+        FUTYPE_MENUITEM,    \
+        FUTYPE_SIMPLETEXT,  \
+        FUTYPE_TEXT,        \
+        FUTYPE_WINDOW,      \
+        FUTYPE_NONE,        \
     }
 
-#define FUTYPE_SURFACES                                                \
-    {                                                                  \
-        FUTYPE_WINDOW,                                                 \
-        FUTYPE_CANVAS,                                                 \
+#define FUTYPE_SURFACES \
+    {                   \
+        FUTYPE_WINDOW,  \
+        FUTYPE_CANVAS,  \
     }
 
 #define FU_TYPED futer_type futype
@@ -231,8 +247,8 @@ typedef struct futyped {
     FU_TYPED;
 } futyped;
 
-#define FU_IDENTIFIABLE                                                \
-    FU_TYPED;                                                          \
+#define FU_IDENTIFIABLE \
+    FU_TYPED;           \
     futid_t futid
 
 typedef struct futer_generic {
@@ -241,10 +257,11 @@ typedef struct futer_generic {
 
 typedef struct futer_drawable_t futer_drawable_t;
 typedef struct futer_drawinfo futer_drawinfo;
+typedef struct futer_gfxbuf futer_gfxbuf_t;
 typedef struct futer_window futer_window;
 typedef struct futer_state futer_state;
 typedef struct futer_style futer_style;
-typedef struct futer_size_t futer_size_t;
+typedef struct futer_size futer_size_t;
 typedef struct futer_position_t futer_position_t;
 typedef struct futer_placement_t futer_placement_t;
 typedef struct futer_point futer_point;
@@ -259,46 +276,45 @@ typedef struct futer_hitbox futer_hitbox;
 
 typedef struct futer_event futer_event;
 
-#define FU_DRAWABLE                                                    \
-    FU_IDENTIFIABLE;                                                   \
-    futer_state *state;                                                \
-    futer_style *style;                                                \
-    futer_size_t *size;                                                \
-    futer_position_t *position;                                        \
-    futer_placement_t *placement;                                      \
-    futer_drawable_t *surface;                                         \
-    xcb_drawable_t frontbuf;                                           \
-    xcb_drawable_t backbuf;                                            \
-    futer_drawinfo *_drawinfo;                                         \
-    futer_drawable_traits_enum traits;                                 \
-    futer_scale_factor scale;                                          \
-    uint32_t eventmask;                                                \
-    pthread_mutex_t mutex;                                             \
-    pthread_cond_t condvar;                                            \
-    void (*set_size)(void *, futer_size_t *);                          \
-    void (*set_style)(void *, futer_style *);                          \
-    void (*set_position)(void *, futer_position_t *);                  \
-    void (*set_placement)(void *, futer_placement_t *);                \
-    void (*update)(void *);                                            \
-    void (*refresh)(void *); /* LEGACY */                              \
-    void (*recalc)(void *);                                            \
-    void (*redraw)(void *);                                            \
-    void (*react)(void *);                                             \
-    void (*process_event)(void *, futer_event *);                      \
-    void (*click)(void *, futer_event *e);                             \
-    void (*unclick)(void *, futer_event *e);                           \
-    void (*keydown)(void *, futer_event *e);                           \
+#define FU_DRAWABLE                                     \
+    FU_IDENTIFIABLE;                                    \
+    futer_state *state;                                 \
+    futer_style *style;                                 \
+    futer_size_t *size;                                 \
+    futer_position_t *position;                         \
+    futer_placement_t *placement;                       \
+    futer_drawable_t *surface;                          \
+    futer_gfxbuf_t *front;                              \
+    futer_gfxbuf_t *back;                               \
+    futer_drawinfo *_drawinfo;                          \
+    futer_drawable_traits_enum traits;                  \
+    futer_scale_factor scale;                           \
+    uint32_t eventmask;                                 \
+    pthread_mutex_t mutex;                              \
+    pthread_cond_t condvar;                             \
+    void (*set_size)(void *, futer_size_t *);           \
+    void (*set_style)(void *, futer_style *);           \
+    void (*set_position)(void *, futer_position_t *);   \
+    void (*set_placement)(void *, futer_placement_t *); \
+    void (*update)(void *);                             \
+    void (*refresh)(void *); /* LEGACY */               \
+    void (*recalc)(void *);                             \
+    void (*redraw)(void *);                             \
+    void (*react)(void *);                              \
+    void (*process_event)(void *, futer_event *);       \
+    void (*click)(void *, futer_event *e);              \
+    void (*unclick)(void *, futer_event *e);            \
+    void (*keydown)(void *, futer_event *e);            \
     void (*keyup)(void *, futer_event *e);
 
-#define FU_SURFACE                                                     \
-    futer_drawable_t **subs;                                           \
-    uint16_t nsubs;                                                    \
-    uint16_t asubs;                                                    \
-    void (*relayout)(void *);                                          \
-    void (*copy_sub)(void *, void *);                                  \
-    void (*add_sub)(void *, void *);                                   \
+#define FU_SURFACE                    \
+    futer_drawable_t **subs;          \
+    uint16_t nsubs;                   \
+    uint16_t asubs;                   \
+    void (*relayout)(void *);         \
+    void (*copy_sub)(void *, void *); \
+    void (*add_sub)(void *, void *);  \
     void (*draw_sub)(void *, void *);
-
 
 typedef struct futer_drawable_t {
     FU_DRAWABLE;
@@ -317,18 +333,18 @@ typedef struct futer_surface_t {
  * rest are a mess
  */
 
-#define FU_PRIMITIVE                                                   \
-    FU_TYPED;                                                          \
+#define FU_PRIMITIVE \
+    FU_TYPED;        \
     futer_pen_t *pen
 
 typedef struct futer_primitive {
     FU_PRIMITIVE;
 } futer_primitive;
 
-#define FU_POINTS                                                      \
-    FU_PRIMITIVE;                                                      \
-    futer_point **points;                                              \
-    size_t npoints;                                                    \
+#define FU_POINTS         \
+    FU_PRIMITIVE;         \
+    futer_point **points; \
+    size_t npoints;       \
     size_t apoints;
 
 #ifdef _FUTER_PIXEL_MACROS
@@ -357,17 +373,42 @@ typedef struct futer_point {
     int16_t y;
 } futer_point;
 
+
+typedef enum futer_lut_type_enum {
+    FUTER_LUT_LIN,
+    FUTER_LUT_LOG,
+} futer_lut_type_enum;
+
+typedef struct futer_uint8_lut_state {
+    uint8_t factor;
+    uint8_t values[0x100];
+} futer_uint8_lut_state;
+
+typedef struct futer_int16_lut_state {
+    uint8_t factor;
+    int16_t values[0x10000];
+} futer_int16_lut_state;
+
+typedef struct futer_int32_lut_state {
+    uint8_t factor;
+    int32_t **values;
+} futer_int32_lut_state;
+
 typedef struct futer_copyarea {
     FU_TYPED;
-    int16_t srcx;
-    int16_t srcy;
+    futer_pen_t *pen;
 
-    uint16_t width;
-    uint16_t height;
+    int32_t srcx;
+    int32_t srcy;
 
-    xcb_gcontext_t *pen;
-    xcb_drawable_t src;
-} futer_copyarea;
+    int32_t dstx;
+    int32_t dsty;
+
+    uint32_t width;
+    uint32_t height;
+
+    futer_gfxbuf_t *src;
+} futer_copyarea_t;
 
 typedef struct futer_polyline {
     FU_POINTS;
@@ -516,3 +557,19 @@ typedef struct futer_interval_action {
 
     TAILQ_ENTRY(futer_interval_action) actions;
 } futer_interval_action_t;
+
+typedef struct futer_palette_entry_t {
+    uint8_t index;
+    union {
+        uint32_t rgb;
+        uint8_t channels[4];
+    };
+#define FUTER_LINE_WEIGHTS 8
+    futer_pen_t gc[FUTER_LINE_WEIGHTS];
+} futer_palette_entry_t;
+
+typedef struct futer_palette_t {
+    FU_IDENTIFIABLE;
+
+    futer_palette_entry_t **entries;
+} futer_palette_t;

@@ -7,7 +7,7 @@
 /**
  * attempts at dimensions.
  */
-typedef struct futer_size_t {
+typedef struct futer_size {
     FU_TYPED;
     uint16_t width;
     uint16_t height;

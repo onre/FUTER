@@ -6,14 +6,14 @@
 #include "drawinfo.h"
 #include "event.h"
 #include "xcb.h"
+#include "gfxbuf.h"
 
 static void futer_text_alloc_substrings(futer_text *ftp) {
     if (ftp->nsubstrings)
         for (int i = 0; i < ftp->nsubstrings; i++)
             futer_string_destroy(ftp->substrings[i]);
 
-    if (ftp->substrings)
-        free(ftp->substrings);
+    if (ftp->substrings) free(ftp->substrings);
 
     calloc_and_check(ftp->substrings, 8, sizeof(futer_string *));
     ftp->asubstrings = 8;
@@ -23,7 +23,7 @@ static void futer_text_alloc_substrings(futer_text *ftp) {
 void futer_text_recalc(void *p) {
     futer_text *ftp;
     futer_extents *subextents, *prevextents;
-    futer_copyarea *cap;
+    futer_copyarea_t *cap;
     futer_primitives *renderedp;
     uint16_t pixmapw, pixmaph;
     int16_t x, y, lineheight;
@@ -33,15 +33,15 @@ void futer_text_recalc(void *p) {
     prevextents = futer_extents_new();
     memcpy(prevextents, ftp->extents, sizeof(futer_extents));
 
-    if (!ftp->string)
-        return;
+    if (!ftp->string) return;
 
     futer_text_alloc_substrings(ftp);
 
     ftp->substrings[0] = ftp->string;
 
     subextents         = futer_render_text_get_real_extents(
-        ftp->substrings[0], ftp->style->font, ftp->scale);
+        ftp->substrings[0], ftp->style->font, ftp->scale
+    );
 
     memcpy(ftp->extents, subextents, sizeof(futer_extents));
     free(subextents);
@@ -52,7 +52,8 @@ void futer_text_recalc(void *p) {
     if (ftp->nsubstrings > 1) {
         for (int i = 1; i < ftp->nsubstrings - 1; i++) {
             subextents = futer_render_text_get_real_extents(
-                ftp->substrings[i], ftp->style->font, ftp->scale);
+                ftp->substrings[i], ftp->style->font, ftp->scale
+            );
             if (subextents->left < ftp->extents->left)
                 ftp->extents->left = subextents->left;
             if (subextents->right > ftp->extents->right)
@@ -107,21 +108,27 @@ void futer_text_recalc(void *p) {
 
     for (int i = 0; i < ftp->nsubstrings; i++) {
         renderedp = futer_render_text(
-            ftp->substrings[i], ftp->style->font,
-            &futer_gimme_pen(FUTER_COLPURP_TEXTFG, ftp)[1], ftp->scale,
-            x, y);
+            ftp->substrings[i],
+            ftp->style->font,
+            &futer_gimme_pen(FUTER_COLPURP_TEXTFG, ftp)[1],
+            ftp->scale,
+            x,
+            y
+        );
 
         y += lineheight;
 
         for (int j = 0; j < renderedp->nprimitives; j++) {
-            futer_drawinfo_add_primitive(ftp->_drawinfo,
-                                         renderedp->primitives[j]);
+            futer_drawinfo_add_primitive(
+                ftp->_drawinfo, renderedp->primitives[j]
+            );
         }
 
         futer_primitives_destroy(renderedp);
     }
 
 
+#if 0
 #ifndef FUTER_DEBUG_BOUNDING_BOX
     {
         uint32_t mask, values[4], rgb;
@@ -142,8 +149,13 @@ void futer_text_recalc(void *p) {
             values[2] = (uint32_t) 3;
             values[3] = (uint32_t) 8;
 
-            xcb_create_gc(futer->screen->xcb_conn, *bbpen,
-                          ftp->frontbuf, mask, values);
+            xcb_create_gc(
+                futer->screen->xcb_conn,
+                *bbpen,
+                ftp->front,
+                mask,
+                values
+            );
         }
 
         plp      = futer_polyline_new(5);
@@ -152,49 +164,60 @@ void futer_text_recalc(void *p) {
 
         futer_polyline_add_point(plp, 0, 0);
         futer_polyline_add_point(plp, 0, ftp->size->height - 1);
-        futer_polyline_add_point(plp, ftp->size->width - 1,
-                                 ftp->size->height - 1);
+        futer_polyline_add_point(
+            plp, ftp->size->width - 1, ftp->size->height - 1
+        );
         futer_polyline_add_point(plp, ftp->size->width - 1, 0);
         futer_polyline_add_point(plp, 0, 0);
 
-        futer_drawinfo_add_primitive(ftp->_drawinfo,
-                                     (futer_primitive *) plp);
+        futer_drawinfo_add_primitive(
+            ftp->_drawinfo, (futer_primitive *) plp
+        );
     }
+#endif
 #endif
 
     if (1 || memcmp(prevextents, ftp->extents, sizeof(futer_extents))) {
-        if (ftp->frontbuf)
-            futer_destroy_pixmap(ftp->frontbuf);
+        if (ftp->front) ftp->front->v->destroy(ftp->front);
 
         if ((ftp->extents->right - ftp->extents->left) * 2
             > ftp->size->width)
             pixmapw = (ftp->extents->right - ftp->extents->left) * 2;
-        else
-            pixmapw = ftp->size->width;
+        else pixmapw = ftp->size->width;
 
         if ((ftp->extents->down - ftp->extents->up) * 2
             > ftp->size->height)
             pixmaph = (ftp->extents->down - ftp->extents->up) * 2;
-        else
-            pixmaph = ftp->size->height;
+        else pixmaph = ftp->size->height;
 
-        ftp->frontbuf = futer_create_pixmap(pixmapw, pixmaph);
+        ftp->front = futer_gfxbuf_new(
+            ftp,
+            pixmapw,
+            pixmaph,
+            _root_bpp_t,
+            FUTER_GFXBUF_XCB,
+            FUTER_GFXBUF_PURPOSE_FRONT
+        );
     } else {
         debugprintf(D_PLZ "%s: recycling xcb_drawable\n", FUPR(ftp));
-        futer_clear_xcb_drawable((futer_drawable_t *) ftp,
-                                 ftp->frontbuf);
+        ftp->front->v->clear(ftp->front);
     }
 
-    futer_draw_one_on_xcb_drawable((futer_drawable_t *) ftp,
-                                   ftp->frontbuf, futer->zero_position);
+#if 0
+    futer_draw_one_on_xcb_drawable(
+        (futer_drawable_t *) ftp, ftp->front, futer->zero_position
+    );
+#endif
 
     futer_primitives_clear(ftp->_drawinfo->primitives);
 
-    cap = futer_copyarea_new(0, 0, ftp->size->width, ftp->size->height,
-                             ftp->frontbuf);
+    cap = futer_copyarea_new(
+        0, 0, 0, 0, ftp->size->width, ftp->size->height, ftp->front
+    );
 
-    futer_primitives_add(ftp->_drawinfo->primitives,
-                         (futer_primitive *) cap);
+    futer_primitives_add(
+        ftp->_drawinfo->primitives, (futer_primitive *) cap
+    );
 
     ftp->_drawinfo->flags =
         FUTER_DRAWINFO_CLEAR | FUTER_DRAWINFO_NO_BACK_BUFFER;
@@ -210,9 +233,12 @@ futer_text *futer_text_create(char *str) {
 
     ONE_OF_FUTYPE(ftp, FUTYPE_TEXT);
 
-    futer_drawable_init((futer_drawable_t *) ftp,
-                        futer_drawable_refresh, futer_text_recalc,
-                        futer_drawable_draw);
+    futer_drawable_init(
+        (futer_drawable_t *) ftp,
+        futer_drawable_refresh,
+        futer_text_recalc,
+        futer_drawable_draw
+    );
 
     futer_text_alloc_substrings(ftp);
 
@@ -242,8 +268,9 @@ void futer_text_add_lbreak(void *p, char *brk) {
     _p_to_ftp;
 
     if (ftp->albreaks == ftp->nlbreaks)
-        reallocarray_and_check(ftp->lbreaks, (ftp->albreaks *= 2),
-                               sizeof(char *));
+        reallocarray_and_check(
+            ftp->lbreaks, (ftp->albreaks *= 2), sizeof(char *)
+        );
 
     ftp->lbreaks[ftp->nlbreaks] = brk;
     ftp->nlbreaks++;
@@ -272,8 +299,7 @@ void futer_text_set_string(void *p, futer_string *fsp) {
 
     FUCHECK(fsp, FUTYPE_STRING);
 
-    if (ftp->string)
-        futer_string_destroy(ftp->string);
+    if (ftp->string) futer_string_destroy(ftp->string);
 
     ftp->string = futer_string_copy(fsp);
 

@@ -32,16 +32,14 @@ static char *futer_xcb_id_str(futer_xcb_id_t *fxip) {
     const char *ustr = NULL;
     char *tstr;
 
-    if (!fxip)
-        return NULL;
+    if (!fxip) return NULL;
     if (!fxip->_str) {
         for (int i = 0; i < _usage_cnt; i++)
             if (_usage_map[i].usage == fxip->usage) {
                 ustr = _usage_map[i].desc;
                 break;
             }
-        if (!ustr)
-            NOPE("unknown xcb id usage\n");
+        if (!ustr) NOPE("unknown xcb id usage\n");
 
         tstr = FUPR(fxip->owner);
         asprintf(&fxip->_str, "%s (%s)", tstr, ustr);
@@ -54,10 +52,14 @@ uint32_t futer_get_xcb_id(void *owner, futer_xcb_id_usage_enum usage) {
     uint32_t ret;
 
     if (!futer_xcb_id_usage_map) {
-        calloc_and_check(futer_xcb_id_usage_map, 1,
-                         sizeof(futer_xcb_id_usage_map_t));
-        calloc_and_check(futer_xcb_id_usage_map->ids,
-                         FUTER_INITIAL_XIDS, sizeof(futer_xcb_id_t *));
+        calloc_and_check(
+            futer_xcb_id_usage_map, 1, sizeof(futer_xcb_id_usage_map_t)
+        );
+        calloc_and_check(
+            futer_xcb_id_usage_map->ids,
+            FUTER_INITIAL_XIDS,
+            sizeof(futer_xcb_id_t *)
+        );
         futer_xcb_id_usage_map->aids = FUTER_INITIAL_XIDS;
     }
 
@@ -65,9 +67,10 @@ uint32_t futer_get_xcb_id(void *owner, futer_xcb_id_usage_enum usage) {
         reallocarray_and_check(
             futer_xcb_id_usage_map->ids,
             (futer_xcb_id_usage_map->aids += FUTER_INITIAL_XIDS),
-            sizeof(futer_xcb_id_t *));
+            sizeof(futer_xcb_id_t *)
+        );
 
-    ret = xcb_generate_id(futer->screen->xcb_conn);
+    ret = xcb_generate_id(_xcb_c);
 
     calloc_and_check(fxip, 1, sizeof(futer_xcb_id_t));
 
@@ -115,57 +118,81 @@ static void futer_copyarea_gc_init(void) {
     values[1] = futer->screen->xcb_screen->black_pixel;
     values[2] = 0;
 
-    xcb_create_gc(futer->screen->xcb_conn, futer->screen->copyarea_gc,
-                  futer->screen->xcb_screen->root, mask, values);
+    xcb_create_gc(
+        _xcb_c,
+        futer->screen->copyarea_gc,
+        futer->screen->xcb_screen->root,
+        mask,
+        values
+    );
 }
 
 void futer_xcb_init(void) {
-    xcb_screen_iterator_t iter;
-    int *screen_number;
-
-    calloc_and_check(screen_number, 1, sizeof(int));
-
-    *screen_number = 0;
+    xcb_screen_iterator_t screen_iterp;
+    xcb_format_iterator_t format_iterp;
+    xcb_depth_iterator_t depth_iterp;
 
     calloc_and_check(futer->screen, 1, sizeof(futer_screen));
 
-
-    futer->screen->xcb_conn = xcb_connect(NULL, screen_number);
+    _xcb_c                   = xcb_connect(NULL, NULL);
+    futer->screen->xcb_setup = xcb_get_setup(_xcb_c);
 
     futer_xcbevent_init();
 
-    iter = xcb_setup_roots_iterator(
-        xcb_get_setup(futer->screen->xcb_conn));
+    screen_iterp = xcb_setup_roots_iterator(futer->screen->xcb_setup);
 
-    for (; iter.rem; --(*screen_number), xcb_screen_next(&iter))
-        if (*screen_number == 0) {
-            futer->screen->xcb_screen = iter.data;
+    for (; screen_iterp.rem; xcb_screen_next(&screen_iterp))
+        if (screen_iterp.data) {
+            futer->screen->xcb_screen = screen_iterp.data;
             break;
         }
 
-    free(screen_number);
-
     if (!futer->screen->xcb_screen)
-        NOPE("iterator can not find a screen");
+        futer_panic("can't connect to X server");
+
+    depth_iterp =
+        xcb_screen_allowed_depths_iterator(futer->screen->xcb_screen);
+
+    for (; depth_iterp.rem; xcb_depth_next(&depth_iterp)) {
+        if (!depth_iterp.data->visuals_len) continue;
+
+        futer->screen->supported_depths |=
+            _depth_to_bpp_t(depth_iterp.data->depth);
+    }
+
+    format_iterp =
+        xcb_setup_pixmap_formats_iterator(futer->screen->xcb_setup);
+
+    for (; format_iterp.rem; xcb_format_next(&format_iterp))
+        futer->screen->supported_pixmap_depths |=
+            _depth_to_bpp_t(format_iterp.data->depth);
 
     futer->screen->width  = futer->screen->xcb_screen->width_in_pixels;
     futer->screen->height = futer->screen->xcb_screen->height_in_pixels;
     futer->screen->root_depth = futer->screen->xcb_screen->root_depth;
 
-    xcb_errors_context_new(futer->screen->xcb_conn,
-                           &futer->screen->xcb_errctx);
+    futer->screen->depth = _depth_to_bpp_t(futer->screen->root_depth);
 
-    calloc_and_check(futer->screen->windows, FUTER_INITIAL_WINDOWS,
-                     sizeof(futer_window *));
+    xcb_errors_context_new(_xcb_c, &futer->screen->xcb_errctx);
+
+    calloc_and_check(
+        futer->screen->windows,
+        FUTER_INITIAL_WINDOWS,
+        sizeof(futer_window *)
+    );
     futer->screen->awindows = FUTER_INITIAL_WINDOWS;
 
     futer->screen->palette  = futer_palette_init();
 
     futer_color_scheme_init();
 
-    debugprintf(D_MISC "screen %d: %d x %d pixels, %d bpp\n",
-                futer->screen->xcb_screen->root, futer->screen->width,
-                futer->screen->height, futer->screen->root_depth);
+    debugprintf(
+        D_MISC "screen %d: %d x %d pixels, %d bpp\n",
+        futer->screen->xcb_screen->root,
+        futer->screen->width,
+        futer->screen->height,
+        futer->screen->root_depth
+    );
 
     futer_copyarea_gc_init();
 }
@@ -173,16 +200,17 @@ void futer_xcb_init(void) {
 futer_window *futer_get_window_by_xcb_id(xcb_window_t wid) {
     for (int i = 0; i < futer->screen->nwindows; i++)
         if (futer->screen->windows[i]
-            && futer->screen->windows[i]->xcb_window == wid)
+            && futer->screen->windows[i]->window
+            && futer->screen->windows[i]->window->xcb->drawable == wid)
             return futer->screen->windows[i];
 
     return NULL;
 }
 
-void futer_send_event_to_window_by_xcb_id(xcb_window_t xcb_id,
-                                          futer_drawstate_t drawstate,
-                                          futer_event_type evtype,
-                                          void *data) {
+void futer_send_event_to_window_by_xcb_id(
+    xcb_window_t xcb_id, futer_drawstate_t drawstate,
+    futer_event_type evtype, void *data
+) {
     futer_window *fwp;
     futer_event *fep;
 
@@ -207,23 +235,29 @@ void futer_send_event_to_window_by_xcb_id(xcb_window_t xcb_id,
     fep = futer_event_new(evtype);
     FUCHECK(fep, FUTYPE_EVENT);
     fep->target = (futer_drawable_t *) fwp;
-    if (data)
-        fep->data = data;
+    if (data) fep->data = data;
     futer_event_add(fep, futer);
 }
 
-futer_pixel_t *
-futer_get_pixel_from_xcb_drawable(xcb_drawable_t xcb_drawable,
-                                  futer_pixel_source_enum source,
-                                  int16_t x, int16_t y) {
+futer_pixel_t *futer_get_pixel_from_xcb_drawable(
+    xcb_drawable_t xcb_drawable, futer_pixel_source_enum source,
+    int16_t x, int16_t y
+) {
     futer_pixel_t *pixelp;
     xcb_image_t *xcb_image;
 
     calloc_and_check(pixelp, 1, sizeof(futer_pixel_t));
 
-    xcb_image = xcb_image_get(futer->screen->xcb_conn, xcb_drawable, x,
-                              y, 1, 1, FUTER_XCB_PLANE_MASK_ALL,
-                              XCB_IMAGE_FORMAT_Z_PIXMAP);
+    xcb_image = xcb_image_get(
+        _xcb_c,
+        xcb_drawable,
+        x,
+        y,
+        1,
+        1,
+        FUTER_XCB_PLANE_MASK_ALL,
+        XCB_IMAGE_FORMAT_Z_PIXMAP
+    );
 
     if (!xcb_image) {
         pixelp->error = 1;
@@ -238,36 +272,33 @@ futer_get_pixel_from_xcb_drawable(xcb_drawable_t xcb_drawable,
 
 
 int futer_flush(void) {
-    if (!futer->screen)
-        NOPE("no futer->screen?");
+    if (!futer->screen) NOPE("no futer->screen?");
 #ifdef FUTER_DEBUG_FLUSH_IS_SYNC
     debugprintf(D_DOPE "...injecting events into the X server...\n");
-    xcb_aux_sync(futer->screen->xcb_conn);
+    xcb_aux_sync(_xcb_c);
 #else
-    xcb_flush(futer->screen->xcb_conn); /* in futer_flush() */
+    xcb_flush(_xcb_c); /* in futer_flush() */
 #endif
     return futer_check_xcb_error();
 }
 
 int futer_sync(void) {
-    if (!futer->screen)
-        NOPE("no futer->screen?");
-    xcb_aux_sync(futer->screen->xcb_conn);
+    if (!futer->screen) NOPE("no futer->screen?");
+    xcb_aux_sync(_xcb_c);
     return futer_check_xcb_error();
 }
 
 void futer_xcb_shutdown(void) {
     if (futer->screen && futer->screen->nwindows)
-        for (int i = 0; i < futer->screen->nwindows; i++) {
-            xcb_unmap_window(futer->screen->xcb_conn,
-                             futer->screen->windows[i]->xcb_window);
-        }
+        for (int i = 0; i < futer->screen->nwindows; i++)
+            futer->screen->windows[i]->window->v->destroy(
+                futer->screen->windows[i]->window
+            );
 
     if (futer->screen && futer->screen->xcb_errctx)
         xcb_errors_context_free(futer->screen->xcb_errctx);
 
     FUTER_SET_LCP(FUTER_LCP_XCB_DISCONNECTED);
 
-    if (futer->screen)
-        xcb_disconnect(futer->screen->xcb_conn);
+    if (futer->screen) xcb_disconnect(_xcb_c);
 }

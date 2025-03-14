@@ -2,6 +2,7 @@
 #include "fucros.h"
 #include "os.h"
 #include "xcb.h"
+#include "gfxbuf.h"
 
 futer_window *futer_window_xcb_create(futer_window *fwp) {
     uint32_t mask;
@@ -23,11 +24,11 @@ futer_window *futer_window_xcb_create(futer_window *fwp) {
 
     if (!(fwp->wstate & FUTER_W_INITIALIZED))
         NOPE("fwp not FUTER_W_INITIIALIZED");
-
+#if 0
     fwp->xcb_window = futer_get_xcb_id(fwp, FUTER_XI_WINDOW);
 
     xcb_create_window(
-        fwp->screen->xcb_conn,         /* connection */
+        _xcb_c,                        /* connection */
         XCB_COPY_FROM_PARENT,          /* color depth, get from root */
         fwp->xcb_window,               /* window id */
         fwp->screen->xcb_screen->root, /* parent */
@@ -38,6 +39,7 @@ futer_window *futer_window_xcb_create(futer_window *fwp) {
         0,                             /* border */
         XCB_WINDOW_CLASS_INPUT_OUTPUT,
         fwp->screen->xcb_screen->root_visual, mask, values);
+#endif
 
     fwp->wstate |= FUTER_W_XCB_CREATED;
 

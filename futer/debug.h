@@ -10,7 +10,7 @@
 #undef FUTER_DEBUG_BINDINGS
 #undef FUTER_DEBUG_BOUNDING_BOX
 #undef FUTER_DEBUG_CALLED_HERE
-#undef FUTER_DEBUG_COPYAREA
+#define FUTER_DEBUG_COPYAREA
 #undef FUTER_DEBUG_DRAWING
 #undef FUTER_DEBUG_EVENTS
 #undef FUTER_DEBUG_EXTENTS
@@ -26,8 +26,8 @@
  * these change the way the program works.
  */
 #undef FUTER_DEBUG_FLUSH_IS_SYNC
-#undef FUTER_DEBUG_SIGINT_ON_X11_ERRORS
-#undef FUTER_DEBUG_CHECK_EVERY_DRAW_OP
+#define FUTER_DEBUG_SIGINT_ON_X11_ERRORS
+#define FUTER_DEBUG_CHECK_EVERY_DRAW_OP
 
 /**
  * just don't.
@@ -35,21 +35,34 @@
 #undef FUTER_DEBUG_MADNESS
 
 #ifdef FUTER_DEBUG_CALLED_HERE
-#define C()                                                            \
-    do {                                                               \
-        debugprintf(D_PURPLE " <>called<> " D_NC ": %s:%d %s()\n",     \
-                    __FILE__, __LINE__, __FUNCTION__);                 \
+#define C()                                                \
+    do {                                                   \
+        debugprintf(                                       \
+            D_PURPLE " <>called<> " D_NC ": %s:%d %s()\n", \
+            __FILE__,                                      \
+            __LINE__,                                      \
+            __FUNCTION__                                   \
+        );                                                 \
     } while (0)
 
-#define HERE()                                                         \
-    do {                                                               \
-        debugprintf(D_PINK " >-=HERE=-< " D_NC " %s:%d %s()\n",        \
-                    __FILE__, __LINE__, __FUNCTION__);                 \
+#define HERE()                                          \
+    do {                                                \
+        debugprintf(                                    \
+            D_PINK " >-=HERE=-< " D_NC " %s:%d %s()\n", \
+            __FILE__,                                   \
+            __LINE__,                                   \
+            __FUNCTION__                                \
+        );                                              \
     } while (0)
-#define FYI(__FYI__)                                                   \
-    do {                                                               \
-        debugprintf(D_LTBLUE "~=- fyi -=~ " D_NC " %s:%d %s(): %s\n",  \
-                    __FILE__, __LINE__, __FUNCTION__, __FYI__);        \
+#define FYI(__FYI__)                                          \
+    do {                                                      \
+        debugprintf(                                          \
+            D_LTBLUE "~=- fyi -=~ " D_NC " %s:%d %s(): %s\n", \
+            __FILE__,                                         \
+            __LINE__,                                         \
+            __FUNCTION__,                                     \
+            __FYI__                                           \
+        );                                                    \
     } while (0)
 #else
 #define C()
@@ -59,5 +72,5 @@
 
 
 
-#define FUTER_IPSUM                                                    \
+#define FUTER_IPSUM \
     "Lorem ipsum dolor sit amet, consectetur adipiscing elit,\nsed do eiusmod tempor incididunt ut labore et dolore\nmagna aliqua. Ut enim ad minim veniam, quis nostrud\nexercitation ullamco laboris nisi ut aliquip ex ea\ncommodo consequat. Duis aute irure dolor in reprehenderit\nin voluptate velit esse cillum dolore eu fugiat nulla\npariatur. Excepteur sint occaecat cupidatat non proident,\nsunt in culpa qui officia deserunt mollit anim id est laborum.\n"

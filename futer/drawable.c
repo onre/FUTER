@@ -29,8 +29,13 @@ void futer_drawable_init(void *p) {
 
     _p_to_drawablep;
 
-    drawablep->_drawinfo = futer_drawinfo_new(0);
     drawablep->style     = futer_get_default_style();
+
+    drawablep->_drawinfo = futer_drawinfo_new(0);
+    drawablep->_drawinfo->bg =
+        (drawablep->traits & FUTER_TRAIT_DISPLAY_TEXT)
+            ? futer_gimme_rgb(FUTER_COLPURP_TEXTBG, drawablep)
+            : futer_gimme_rgb(FUTER_COLPURP_BG, drawablep);
 
     memcpy(
         &drawablep->d,

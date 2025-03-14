@@ -110,6 +110,8 @@ typedef struct futer_drawinfo {
 
     futer_position_t *position;
     futer_size_t *size;
+
+    futer_rgb_t bg;
 } futer_drawinfo;
 
 typedef struct futer_color_scheme_t {
@@ -1088,16 +1090,6 @@ void futer_draw_add_border(
  * draw all on a predetermined surface
  */
 void futer_draw(futer_drawable_t **fdpp, size_t n);
-/**
- * draw all n items in fdpp to xcb_drawable
- */
-void futer_draw_on_xcb_drawable(
-    futer_drawable_t **fdpp, size_t n, xcb_drawable_t xcb_drawable
-);
-
-/**
- * draw p on xcb_drawable at position pp
- */
 void futer_draw_one_on_xcb_drawable(
     void *p, xcb_drawable_t xcb_drawable, futer_position_t *pp
 );

@@ -32,7 +32,6 @@ futer_gfxbuf_t *futer_gfxbuf_new(
     case FUTER_GFXBUF_XCB:
         gfxbufp->xcb = futer_gfxbuf_xcb_new(gfxbufp);
         gfxbufp->v   = gfxbufp->xcb->v;
-
         break;
     default:
         NOPE("unsupported gfx buf type");

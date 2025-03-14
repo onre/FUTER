@@ -211,4 +211,5 @@ clean:
 	$(ITH)			$(CTH)			$(UMTH) \
 	$(COLORS_TO_H)		$(COLORS_TO_H_OBJS)	hersheybrowse \
 	$(HERSHEY_CLASS_H)	$(HERSHEY_INDEX_H)	$(HERSHEY_UCMAP_H) \
-	$(FUTER_DEMO_DIR)/colorpicker	$(FUTER_DEMO_DIR)/colorpicker.o
+	$(FUTER_DEMO_DIR)/colorpicker	$(FUTER_DEMO_DIR)/colorpicker.o \
+	kerningclub

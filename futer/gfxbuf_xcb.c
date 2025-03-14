@@ -252,6 +252,22 @@ static futer_gfxbuf_t *futer_gfxbuf_xcb_clear_area(
 ) {
     xcb_rectangle_t rect;
 
+#ifdef FUTER_DEBUG_CLEAR
+    {
+        char *dstr;
+        dstr = FUPRINT(gfxbufp);
+        debugprintf(
+            D_X "clearing %s: %d, %d %dx%d\n",
+            dstr,
+            0,
+            0,
+            gfxbufp->width,
+            gfxbufp->height
+        );
+        free(dstr);
+    }
+#endif
+
     if (gfxbufp->xcb->type == FUTER_GFXBUF_XCB_WINDOW) {
         xcb_clear_area(
             _xcb_c, 0, gfxbufp->xcb->drawable, x, y, width, height
@@ -265,7 +281,7 @@ static futer_gfxbuf_t *futer_gfxbuf_xcb_clear_area(
         xcb_poly_fill_rectangle(
             _xcb_c,
             gfxbufp->xcb->drawable,
-            *gfxbufp->xcb->clear_gc,
+            gfxbufp->xcb->clear_gc,
             1,
             &rect
         );
@@ -276,6 +292,22 @@ static futer_gfxbuf_t *futer_gfxbuf_xcb_clear_area(
 
 static futer_gfxbuf_t *futer_gfxbuf_xcb_clear(futer_gfxbuf_t *gfxbufp) {
     xcb_rectangle_t rect;
+
+#ifdef FUTER_DEBUG_CLEAR
+    {
+        char *dstr;
+        dstr = FUPRINT(gfxbufp);
+        debugprintf(
+            D_X "clearing %s: %d, %d %dx%d\n",
+            dstr,
+            0,
+            0,
+            gfxbufp->width,
+            gfxbufp->height
+        );
+        free(dstr);
+    }
+#endif
 
     if (gfxbufp->xcb->type == FUTER_GFXBUF_XCB_WINDOW) {
         xcb_clear_area(
@@ -296,7 +328,7 @@ static futer_gfxbuf_t *futer_gfxbuf_xcb_clear(futer_gfxbuf_t *gfxbufp) {
         xcb_poly_fill_rectangle(
             _xcb_c,
             gfxbufp->xcb->drawable,
-            *gfxbufp->xcb->clear_gc,
+            gfxbufp->xcb->clear_gc,
             1,
             &rect
         );
@@ -334,6 +366,20 @@ static futer_gfxbuf_t *futer_gfxbuf_xcb_set_draw_colour(
     return gfxbufp;
 }
 
+static futer_gfxbuf_t *futer_gfxbuf_xcb_set_bg_colour(
+    futer_gfxbuf_t *gfxbufp, futer_rgb_t rgb
+) {
+    uint32_t values[1];
+    uint32_t mask;
+
+    mask      = XCB_GC_FOREGROUND;
+    values[0] = rgb;
+
+    xcb_change_gc(_xcb_c, gfxbufp->xcb->clear_gc, mask, values);
+    _check_draw_op(gfxbufp->owner, 0);
+    return gfxbufp;
+}
+
 static futer_gfxbuf_t *futer_gfxbuf_xcb_set_line_width(
     futer_gfxbuf_t *gfxbufp, uint8_t width
 ) {
@@ -353,6 +399,11 @@ futer_gfxbuf_xcb_draw(futer_gfxbuf_t *gfxbufp, futer_drawinfo *dip) {
     if (dip->error) NOPE("drawinfo in error state");
 
     if (!dip->position) dip->position = futer->zero_position;
+
+    if (dip->flags & FUTER_DRAWINFO_CLEAR) {
+        gfxbufp->v->set_bg_colour(gfxbufp, dip->bg);
+        gfxbufp->v->clear(gfxbufp);
+    }
 
     for (int i = 0; i < dip->primitives->nprimitives; i++)
         dip->error |= futer_gfxbuf_xcb_draw_primitive(
@@ -386,13 +437,6 @@ futer_gfxbuf_xcb_t *futer_gfxbuf_xcb_new(futer_gfxbuf_t *gfxbufp) {
         && gfxbufp->purpose == FUTER_GFXBUF_PURPOSE_WINDOW)
         xcbp->type = FUTER_GFXBUF_XCB_WINDOW;
     else xcbp->type = FUTER_GFXBUF_XCB_PIXMAP;
-
-    xcbp->clear_gc = &futer_gimme_pen(
-        (gfxbufp->owner->traits & FUTER_TRAIT_DISPLAY_TEXT)
-            ? FUTER_COLPURP_TEXTBG
-            : FUTER_COLPURP_BG,
-        gfxbufp->owner
-    )[1];
 
     xcbp->copy_gc = &futer->screen->copyarea_gc;
 
@@ -459,12 +503,27 @@ futer_gfxbuf_xcb_t *futer_gfxbuf_xcb_new(futer_gfxbuf_t *gfxbufp) {
 
     xcb_create_gc(_xcb_c, xcbp->draw_gc, xcbp->drawable, mask, values);
 
+    xcbp->clear_gc =
+        futer_get_xcb_id(gfxbufp->owner, FUTER_XI_CLEAR_GC);
+
+    mask      = XCB_GC_FOREGROUND | XCB_GC_LINE_WIDTH;
+    values[0] = futer_gimme_rgb(
+        (gfxbufp->owner->traits & FUTER_TRAIT_DISPLAY_TEXT)
+            ? FUTER_COLPURP_TEXTBG
+            : FUTER_COLPURP_BG,
+        gfxbufp->owner
+    );
+    values[1] = 1;
+
+    xcb_create_gc(_xcb_c, xcbp->clear_gc, xcbp->drawable, mask, values);
+
     calloc_and_check(xcbp->v, 1, sizeof(futer_gfxbuf_vtable_t));
 
     xcbp->v->clear           = futer_gfxbuf_xcb_clear;
     xcbp->v->copy_area       = futer_gfxbuf_xcb_copy_area;
     xcbp->v->clear_area      = futer_gfxbuf_xcb_clear_area;
     xcbp->v->set_draw_colour = futer_gfxbuf_xcb_set_draw_colour;
+    xcbp->v->set_bg_colour   = futer_gfxbuf_xcb_set_bg_colour;
     xcbp->v->set_line_width  = futer_gfxbuf_xcb_set_line_width;
     xcbp->v->draw            = futer_gfxbuf_xcb_draw;
     xcbp->v->destroy         = futer_gfxbuf_xcb_destroy;

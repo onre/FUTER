@@ -24,6 +24,7 @@ static const futer_xcb_id_usage_str_t _usage_map[] = {
     {FUTER_XI_BACKBUF, "backbuf"},
     {FUTER_XI_SCRATCHPAD, "scratchpad"},
     {FUTER_XI_MASK, "mask"},
+    {FUTER_XI_CLEAR_GC, "clear gc"},
 };
 static const int _usage_cnt =
     sizeof _usage_map / sizeof(futer_xcb_id_usage_str_t);

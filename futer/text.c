@@ -233,6 +233,8 @@ futer_text *futer_text_create(char *str) {
 
     ONE_OF_FUTYPE(ftp, FUTYPE_TEXT);
 
+    ftp->traits = FUTER_TRAIT_DISPLAY_TEXT;
+
     futer_drawable_init(ftp);
 
     ftp->d.recalc = futer_text_recalc;
@@ -247,8 +249,6 @@ futer_text *futer_text_create(char *str) {
     ftp->set_align  = futer_text_set_align;
     ftp->set_valign = futer_text_set_valign;
     ftp->set_string = futer_text_set_string;
-
-    ftp->traits     = FUTER_TRAIT_DISPLAY_TEXT;
 
     if (str) {
         fsp = futer_string_new(str);

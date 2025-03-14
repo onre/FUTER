@@ -5,6 +5,8 @@
 
 #include "kerningclub.h"
 
+#define DISABLE_MOST_BUTTONS
+
 /**
  * first, let's define a bunch of functions.
  *
@@ -52,9 +54,6 @@ void info_cb(void *p, futer_binding_t *bip) {
         s->info->set_string(s->info, str);
         futer_string_destroy(str);
 #endif
-        s->info->d.recalc(s->info);
-        futer_drawable_request_redraw(s->info);
-        update(s);
     }
 }
 
@@ -84,9 +83,7 @@ void font_name_cb(void *p, futer_binding_t *bip) {
  * this is the generic update request function called by the callbacks
  * if they want to have the grid and canvas redrawn.
  */
-void update(kerningclub_state_t *s) {
-    futer_drawable_request_refresh(s->glyphgrid);
-}
+void update(kerningclub_state_t *s) { ; }
 
 /**
  * line width button callbacks, grabbing the program state object
@@ -177,8 +174,6 @@ void render_cb(void *p, futer_event *fep) {
     );
     futer_string_destroy(str);
     free(extents);
-
-    update(s);
 }
 
 /**
@@ -188,35 +183,30 @@ void magnify_minus_cb(void *p, futer_event *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
 
     s->glyphgrid->zoom_minus(s->glyphgrid);
-    update(s);
 }
 
 void magnify_plus_cb(void *p, futer_event *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
 
     s->glyphgrid->zoom_plus(s->glyphgrid);
-    update(s);
 }
 
 void magnify_zero_cb(void *p, futer_event *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
 
     s->glyphgrid->zoom_initial(s->glyphgrid);
-    update(s);
 }
 
 void scale_minus_cb(void *p, futer_event *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
 
     if (s->scale > 0xf) s->scale -= 0x8;
-    update(s);
 }
 
 void scale_plus_cb(void *p, futer_event *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
 
     if (s->scale < 0xf0) s->scale += 0x8;
-    update(s);
 }
 
 /**
@@ -235,8 +225,8 @@ void quit_cb(void *p, futer_event *fep) { futer_quit(0); }
 void map_cb(void *p, futer_event *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
 
+#ifndef DISABLE_MOST_BUTTONS
 
-    return;
     /**
      * here we set up bindings for watching the grid zoom variable in
      * the drawable instance object and the line weight variable in
@@ -270,6 +260,7 @@ void map_cb(void *p, futer_event *fep) {
 
     futer_binding_add(s->info, &futer->pointer_x, 2, info_cb, NULL);
     futer_binding_add(s->info, &futer->pointer_y, 2, info_cb, NULL);
+#endif
 }
 
 /**
@@ -350,7 +341,7 @@ int main(int argc, char **argv) {
 
     futer_button_set_label(s->quit, futer_string_new("Quit"));
     mainwin->s.add_sub(mainwin, s->quit);
-
+#ifndef DISABLE_MOST_BUTTONS
     /**
      * "Magnify -" button
      */
@@ -647,9 +638,9 @@ int main(int argc, char **argv) {
         s->previous_font, futer_string_new("Previous font")
     );
     mainwin->s.add_sub(mainwin, s->previous_font);
-
+#endif
     /**
-     * the glyph canvas component, whose existence is a bit questionable
+     * the glyph canvas component, whose existence is not even a bit questionable
      */
 
     s->glyphcanvas = futer_canvas_create(

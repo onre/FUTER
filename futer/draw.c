@@ -64,35 +64,6 @@ void futer_draw_on_gfxbuf(
     }
 }
 
-/* LEGACY: draws n drawables. pointed to by fdpp, on xcb_drawable*/
-void futer_draw_on_xcb_drawable(
-    futer_drawable_t **fdpp, size_t n, xcb_drawable_t xcb_drawable
-) {
-    if (!fdpp || !n) return;
-
-    if (!xcb_drawable) NOPE("zero xcb_drawable");
-
-    for (int i = 0; i < n; i++) {
-        FUCHECK_DRAWABLE(fdpp[i]);
-
-        if (!fdpp[i]->_drawinfo) {
-            char *str;
-
-            str = FUPRINT(fdpp[i]);
-            debugprintf(
-                D_MISC "skipping %s because of missing drawinfo\n", str
-            );
-            fdpp[i]->state->error |= FUTER_S_DRAWINFO_MISSING;
-            free(str);
-            continue;
-        }
-
-        futer_draw_one_on_xcb_drawable(
-            fdpp[i], xcb_drawable, fdpp[i]->position
-        );
-    }
-}
-
 /* draws one drawable on its back or front. position not used? */
 void futer_draw_one(void *p, futer_position_t *positionp) {
     futer_drawable_t *drawablep;

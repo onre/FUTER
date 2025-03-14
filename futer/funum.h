@@ -196,6 +196,7 @@ typedef enum futer_xcb_id_usage_enum {
     FUTER_XI_BACKBUF,
     FUTER_XI_SCRATCHPAD,
     FUTER_XI_MASK,
+    FUTER_XI_CLEAR_GC,
 } futer_xcb_id_usage_enum;
 
 typedef enum futer_window_state_enum {

@@ -70,6 +70,14 @@ typedef struct futer_gfxbuf_vtable {
     futer_gfxbuf_t *(*set_draw_colour)(
         futer_gfxbuf_t *gfxbufp, futer_rgb_t rgb
     );
+    /* set the backgroud colour for clearing
+     * @param futer_gfxbuf_t *gfxbufp the buffer
+     * @param futer_rgb_t rgb r, g and b in low 24 bits
+     * @returns futer_gfxbuf_t *
+     */
+    futer_gfxbuf_t *(*set_bg_colour)(
+        futer_gfxbuf_t *gfxbufp, futer_rgb_t rgb
+    );
     /* set the line weight of the graphics buffer's pen
      * @param futer_gfxbuf_t *gfxbufp the buffer
      * @param uint8_t weight the line weight in px
@@ -104,10 +112,10 @@ typedef struct futer_gfxbuf_xcb {
     futer_gfxbuf_xcb_type_t type;
     xcb_drawable_t drawable;
 
-    xcb_gcontext_t *clear_gc;
     xcb_gcontext_t *copy_gc;
 
     xcb_gcontext_t draw_gc;
+    xcb_gcontext_t clear_gc;
 
     futer_gfxbuf_vtable_t *v;
 } futer_gfxbuf_xcb_t;

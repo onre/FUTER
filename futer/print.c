@@ -249,6 +249,7 @@ char *futype_str(futyped *fp, int verbosity) {
     case FUTYPE_POSITION:
     case FUTYPE_SCREEN:
     case FUTYPE_SIZE:
+    case FUTYPE_STRING:
     case FUTYPE_EXTENTS:
     case FUTYPE_WIDGET_CONFIG:
     case FUTYPE_EVENT:

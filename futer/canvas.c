@@ -72,8 +72,6 @@ void futer_canvas_draw(void *p) {
             canvasp->size->height
         )
         ->v->draw(canvasp->front, canvasp->_drawinfo);
-
-    return;
 }
 
 futer_canvas *
@@ -177,9 +175,6 @@ void futer_canvas_unclick(void *p, futer_event *fep) {
     _p_to_canvasp;
 
     canvasp->following = 0;
-    return;
-    futer_canvas_set_following(canvasp, 0);
-
     debugprintf(
         D_WTF "futer_canvas_unclick(): xy %d, %d\n",
         canvasp->canvas_x,

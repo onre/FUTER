@@ -5,14 +5,15 @@
 #include "font.h"
 #include "lut.h"
 
-futer_font_hershey_glyph_t **
-futer_render_text_utf8_to_glyphpp(futer_string *text,
-                                  futer_font_hershey_t *font) {
+futer_font_hershey_glyph_t **futer_render_text_utf8_to_glyphpp(
+    futer_string *text, futer_font_hershey_t *font
+) {
     futer_font_hershey_glyph_t **ret;
     int i;
 
-    calloc_and_check(ret, text->len + 1,
-                     sizeof(futer_font_hershey_glyph_t *));
+    calloc_and_check(
+        ret, text->len + 1, sizeof(futer_font_hershey_glyph_t *)
+    );
 
     for (i = 0; i < text->len - 1; i++) {
         if (text->bytes[i] >= 0x41 && text->bytes[i] <= 0x5a) {
@@ -44,12 +45,12 @@ futer_render_text_utf8_to_glyphpp(futer_string *text,
                 if ((*uhmp).c == text->bytes[i])
                     ret[i] =
                         futer_font_hershey_glyph_get_by_glyph_index(
-                            (*uhmp).gi);
+                            (*uhmp).gi
+                        );
                 uhmp++;
             }
         }
-        if (!ret[i])
-            ret[i] = futer_font_hershey_unmapped;
+        if (!ret[i]) ret[i] = futer_font_hershey_unmapped;
     }
 
     i++;
@@ -70,7 +71,8 @@ futer_extents *futer_extents_new(void) {
 }
 
 futer_extents *futer_render_text_get_real_extents(
-    futer_string *text, futer_font_hershey_t *font, uint16_t scale) {
+    futer_string *text, futer_font_hershey_t *font, uint16_t scale
+) {
     futer_font_hershey_glyph_t **glyfpp;
     uint16_t lineleft, lineright, linepos, lineno, linedown;
     futer_extents *ret;
@@ -102,8 +104,7 @@ futer_extents *futer_render_text_get_real_extents(
             /* first position of something that's not the first line */
             linepos = 0;
             ret->down += font->lineheight;
-            if (lineright > ret->right)
-                ret->right = lineright;
+            if (lineright > ret->right) ret->right = lineright;
             lineright = 0;
         } else if (linepos == 0) {
             linedown = glyfpp[i]->down;
@@ -117,15 +118,13 @@ futer_extents *futer_render_text_get_real_extents(
             if (lineno == 0 && glyfpp[i]->up < ret->up)
                 ret->up = glyfpp[i]->up;
 
-            if (glyfpp[i]->down > linedown)
-                linedown = glyfpp[i]->down;
+            if (glyfpp[i]->down > linedown) linedown = glyfpp[i]->down;
         }
 
         linepos++;
     }
 
-    if (lineright > ret->right)
-        ret->right = lineright;
+    if (lineright > ret->right) ret->right = lineright;
 
     ret->down += linedown;
 
@@ -142,41 +141,58 @@ futer_extents *futer_render_text_get_real_extents(
     return ret;
 }
 
-futer_primitives *futer_render_text(futer_string *text,
-                                    futer_font_hershey_t *font,
-                                    xcb_gcontext_t *pen, uint16_t scale,
-                                    int16_t x, int16_t y) {
+futer_primitives *futer_render_text(
+    futer_string *text, futer_font_hershey_t *font, xcb_gcontext_t *pen,
+    uint16_t scale, int16_t x, int16_t y
+) {
     futer_uint8_lut_state *lut;
     futer_font_hershey_glyph_t **glyfpp;
     futer_primitives *ret;
     futer_polysegment *polysegp;
     int16_t xoff, yoff;
 
-    lut      = (futer_uint8_lut_state *) futer_lut_manager(1, scale,
-                                                           FUTER_LUT_LIN);
+    lut = (futer_uint8_lut_state *) futer_lut_manager(
+        1, scale, FUTER_LUT_LIN
+    );
 
-    glyfpp   = futer_render_text_utf8_to_glyphpp(text, font);
+    glyfpp        = futer_render_text_utf8_to_glyphpp(text, font);
 
-    xoff     = 0;
-    yoff     = 0;
+    xoff          = 0;
+    yoff          = 0;
 
-    ret      = futer_primitives_new(1);
+    ret           = futer_primitives_new(1);
 
-    polysegp = futer_polysegment_new(256);
+    polysegp      = futer_polysegment_new(256);
     polysegp->pen = pen;
+
+#ifdef FUTER_DEBUG_RENDER_TEXT
+    {
+        char *strp;
+        strp = FUPRINT(text);
+        debugprintf(D_X "rendering: %s\n", strp);
+        free(strp);
+    }
+#endif
 
     for (int i = 0; i < text->len - 1; i++) {
         if (!glyfpp[i]) {
-            debugprintf(D_WTF "null glyph for %c (0x%02x)!\n",
-                        text->bytes[i], text->bytes[i]);
+            debugprintf(
+                D_WTF "null glyph for %c (0x%02x)!\n",
+                text->bytes[i],
+                text->bytes[i]
+            );
         } else if (glyfpp[i] == futer_font_hershey_unmapped) {
             if (isprint(text->bytes[i]))
-                debugprintf(D_PLZ "unmapped character %c (%d)\n",
-                            text->bytes[i], text->bytes[i]);
+                debugprintf(
+                    D_PLZ "unmapped character %c (%d)\n",
+                    text->bytes[i],
+                    text->bytes[i]
+                );
             else
-                debugprintf(D_PLZ
-                            "unmapped non-printable character (%d)\n",
-                            text->bytes[i]);
+                debugprintf(
+                    D_PLZ "unmapped non-printable character (%d)\n",
+                    text->bytes[i]
+                );
         } else if (glyfpp[i] == futer_font_hershey_newline) {
             yoff += LUT8(lut, font->lineheight);
             xoff = 0;
@@ -186,27 +202,32 @@ futer_primitives *futer_render_text(futer_string *text,
             xoff -= LUT8(lut, glyfpp[i]->left);
             for (int j = 0; j < glyfpp[i]->meta->npolylines; j++) {
                 for (int k = 1;
-                     k < glyfpp[i]->meta->polylines[j]->npoints; k++) {
+                     k < glyfpp[i]->meta->polylines[j]->npoints;
+                     k++) {
                     int16_t lx1, ly1, lx2, ly2;
 
                     lx1 = LUT8(
-                        lut,
-                        glyfpp[i]->meta->polylines[j]->points[k]->x);
+                        lut, glyfpp[i]->meta->polylines[j]->points[k]->x
+                    );
                     ly1 = LUT8(
+                        lut, glyfpp[i]->meta->polylines[j]->points[k]->y
+                    );
+                    lx2 = LUT8(
                         lut,
-                        glyfpp[i]->meta->polylines[j]->points[k]->y);
-                    lx2 = LUT8(lut, glyfpp[i]
-                                        ->meta->polylines[j]
-                                        ->points[k - 1]
-                                        ->x);
-                    ly2 = LUT8(lut, glyfpp[i]
-                                        ->meta->polylines[j]
-                                        ->points[k - 1]
-                                        ->y);
+                        glyfpp[i]->meta->polylines[j]->points[k - 1]->x
+                    );
+                    ly2 = LUT8(
+                        lut,
+                        glyfpp[i]->meta->polylines[j]->points[k - 1]->y
+                    );
 
                     futer_polysegment_add_new_segment(
-                        polysegp, lx1 + x + xoff, ly1 + y + yoff,
-                        lx2 + x + xoff, ly2 + y + yoff);
+                        polysegp,
+                        lx1 + x + xoff,
+                        ly1 + y + yoff,
+                        lx2 + x + xoff,
+                        ly2 + y + yoff
+                    );
                 }
             }
         }

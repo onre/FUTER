@@ -181,7 +181,7 @@ void poke_drawstuff(futer_generic *p, futer_event_t *e) {
 
 
 void DONOTrender_glyphs() {
-    futer_offset *off;
+    futer_offset_t *off;
     char *fubuf;
     int gi;
 

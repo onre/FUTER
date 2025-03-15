@@ -321,7 +321,7 @@ void futer_drawable_allocate_buffers(void *p) {
     futer_flush();
 }
 
-void futer_drawable_set_style(void *p, futer_style *fstp) {
+void futer_drawable_set_style(void *p, futer_style_t *fstp) {
     futer_drawable_t *drawablep;
 
     _p_to_drawablep;

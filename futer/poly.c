@@ -19,25 +19,29 @@ futer_polyline *futer_polyline_new(size_t npoints) {
     return ret;
 }
 
-void futer_polyline_add_point(futer_polyline *plp, int16_t x,
-                              int16_t y) {
+void futer_polyline_add_point(
+    futer_polyline *plp, int16_t x, int16_t y
+) {
     FUCHECK(plp, FUTYPE_POLYLINE);
 
     if (plp->npoints == plp->apoints)
-        reallocarray_and_check(plp->points, (plp->apoints *= 2),
-                               sizeof(futer_point *));
+        reallocarray_and_check(
+            plp->points, (plp->apoints *= 2), sizeof(futer_point *)
+        );
 
     plp->points[plp->npoints] = futer_point_new(x, y);
     plp->npoints++;
 }
 
-void futer_polyfill_add_point(futer_polyfill *pfp, int16_t x,
-                              int16_t y) {
+void futer_polyfill_add_point(
+    futer_polyfill *pfp, int16_t x, int16_t y
+) {
     FUCHECK(pfp, FUTYPE_POLYFILL);
 
     if (pfp->npoints == pfp->apoints)
-        reallocarray_and_check(pfp->points, (pfp->apoints *= 2),
-                               sizeof(futer_point *));
+        reallocarray_and_check(
+            pfp->points, (pfp->apoints *= 2), sizeof(futer_point *)
+        );
 
     pfp->points[pfp->npoints] = futer_point_new(x, y);
     pfp->npoints++;
@@ -62,8 +66,9 @@ void futer_polylines_join(futer_polyline **dst, futer_polyline **src) {
 
     srcppcnt = srcp - src;
 
-    reallocarray_and_check(dst, srcppcnt + dstppcnt,
-                           sizeof(futer_polyline *));
+    reallocarray_and_check(
+        dst, srcppcnt + dstppcnt, sizeof(futer_polyline *)
+    );
 
     dstp = dst + dstppcnt;
 
@@ -72,8 +77,9 @@ void futer_polylines_join(futer_polyline **dst, futer_polyline **src) {
     while (*srcp) {
         *dstp = futer_polyline_new((*srcp)->npoints);
         for (size_t i = 0; i < (*srcp)->npoints; i++)
-            futer_polyline_add_point((*dstp), (*srcp)->points[i]->x,
-                                     (*srcp)->points[i]->y);
+            futer_polyline_add_point(
+                (*dstp), (*srcp)->points[i]->x, (*srcp)->points[i]->y
+            );
         srcp++;
         dstp++;
     }
@@ -87,8 +93,9 @@ futer_polyline **futer_polylines_copy(futer_polyline **src, size_t n) {
     for (int i = 0; i < n; i++) {
         ret[i] = futer_polyline_new(src[i]->npoints);
         for (size_t j = 0; j < src[i]->npoints; j++)
-            futer_polyline_add_point(ret[i], src[i]->points[j]->x,
-                                     src[i]->points[j]->y);
+            futer_polyline_add_point(
+                ret[i], src[i]->points[j]->x, src[i]->points[j]->y
+            );
     }
     return ret;
 }
@@ -110,8 +117,8 @@ futer_polyfill *futer_polyfill_new(size_t npoints) {
     return ret;
 }
 
-futer_rect *futer_rect_new(int16_t x, int16_t y, uint16_t width,
-                           uint16_t height) {
+futer_rect *
+futer_rect_new(int16_t x, int16_t y, uint16_t width, uint16_t height) {
     futer_rect *ret;
 
     calloc_and_check(ret, 1, sizeof(futer_rect));
@@ -124,16 +131,18 @@ futer_rect *futer_rect_new(int16_t x, int16_t y, uint16_t width,
     return ret;
 }
 
-void futer_polyrect_add_new_rect(futer_polyrect *prp, int16_t x,
-                                 int16_t y, uint16_t width,
-                                 uint16_t height) {
+void futer_polyrect_add_new_rect(
+    futer_polyrect *prp, int16_t x, int16_t y, uint16_t width,
+    uint16_t height
+) {
     futer_rect *rect;
 
     rect = futer_rect_new(x, y, width, height);
 
     if (prp->nrects == prp->arects)
-        reallocarray_and_check(prp->rects, (prp->arects *= 2),
-                               sizeof(futer_rect *));
+        reallocarray_and_check(
+            prp->rects, (prp->arects *= 2), sizeof(futer_rect *)
+        );
 
     prp->rects[prp->nrects] = rect;
     prp->nrects++;
@@ -151,8 +160,9 @@ futer_polyrect *futer_polyrect_new(size_t nrects) {
     return ret;
 }
 
-void futer_scale_polylines(futer_polyline **plp, uint8_t factor,
-                           size_t n) {
+void futer_scale_polylines(
+    futer_polyline **plp, uint8_t factor, size_t n
+) {
     for (int pli = 0; pli < n; pli++) {
         for (int i = 0; i < plp[pli]->npoints; i++) {
             plp[pli]->points[i]->x *= factor / FUTER_BASE_FACTOR;
@@ -161,8 +171,9 @@ void futer_scale_polylines(futer_polyline **plp, uint8_t factor,
     }
 }
 
-void futer_move_polylines(futer_polyline **plp, futer_offset *off,
-                          size_t n) {
+void futer_move_polylines(
+    futer_polyline **plp, futer_offset_t *off, size_t n
+) {
     for (int pli = 0; pli < n; pli++) {
         for (int i = 0; i < plp[pli]->npoints; i++) {
             plp[pli]->points[i]->x += off->xoff;
@@ -171,8 +182,8 @@ void futer_move_polylines(futer_polyline **plp, futer_offset *off,
     }
 }
 
-futer_segment *futer_segment_new(uint16_t x1, uint16_t y1, uint16_t x2,
-                                 uint16_t y2) {
+futer_segment *
+futer_segment_new(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2) {
     futer_segment *ret;
 
     calloc_and_check(ret, 1, sizeof(futer_segment));
@@ -185,16 +196,20 @@ futer_segment *futer_segment_new(uint16_t x1, uint16_t y1, uint16_t x2,
     return ret;
 }
 
-void futer_polysegment_add_new_segment(futer_polysegment *prp,
-                                       uint16_t x1, uint16_t y1,
-                                       uint16_t x2, uint16_t y2) {
+void futer_polysegment_add_new_segment(
+    futer_polysegment *prp, uint16_t x1, uint16_t y1, uint16_t x2,
+    uint16_t y2
+) {
     futer_segment *segment;
 
     segment = futer_segment_new(x1, y1, x2, y2);
 
     if (prp->nsegments == prp->asegments)
-        reallocarray_and_check(prp->segments, (prp->asegments *= 2),
-                               sizeof(futer_segment *));
+        reallocarray_and_check(
+            prp->segments,
+            (prp->asegments *= 2),
+            sizeof(futer_segment *)
+        );
 
     prp->segments[prp->nsegments] = segment;
     prp->nsegments++;

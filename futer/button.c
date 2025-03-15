@@ -13,7 +13,7 @@ static void futer_button_draw_state(void *p, int pressed) {
 
     futer_extents *extents;
 
-    static futer_offset *off;
+    static futer_offset_t *off;
 
     _p_to_fbp;
 

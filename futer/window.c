@@ -142,7 +142,8 @@ void futer_window_refresh(void *p) {
     return;
 }
 
-static inline int in_hitbox(futer_position_t *pp, futer_hitbox *fhbp) {
+static inline int
+in_hitbox(futer_position_t *pp, futer_hitbox_t *fhbp) {
     return (pp->x > fhbp->position->eff_x
             && pp->x < fhbp->position->eff_x + fhbp->size->width)
            && (pp->y > fhbp->position->eff_y
@@ -299,7 +300,7 @@ futer_window_t *futer_window_map(futer_window_t *fwp) {
 
 void futer_window_update_hitbox(futer_window_t *fwp, void *p) {
     futer_position_t *positionp;
-    futer_hitbox *hitboxp;
+    futer_hitbox_t *hitboxp;
     futer_drawable_t *fdp;
 
     _p_to_fdp;
@@ -309,7 +310,7 @@ void futer_window_update_hitbox(futer_window_t *fwp, void *p) {
         calloc_and_check(
             fwp->hitboxes,
             (fwp->ahitboxes = FUTER_INITIAL_DRAWABLES),
-            sizeof(futer_hitbox *)
+            sizeof(futer_hitbox_t *)
         );
 
     positionp = futer_position_relative_to(fdp, fwp);
@@ -323,7 +324,7 @@ void futer_window_update_hitbox(futer_window_t *fwp, void *p) {
             reallocarray_and_check(
                 fwp->hitboxes,
                 (fwp->ahitboxes *= 2),
-                sizeof(futer_hitbox *)
+                sizeof(futer_hitbox_t *)
             );
 
         fwp->hitboxes[fwp->nhitboxes] = hitboxp;
@@ -334,7 +335,7 @@ void futer_window_update_hitbox(futer_window_t *fwp, void *p) {
     }
 }
 
-futer_hitbox *
+futer_hitbox_t *
 futer_window_get_hitbox(futer_window_t *fwp, futer_drawable_t *fdp) {
     for (int i = 0; i < fwp->nhitboxes; i++)
         if (fwp->hitboxes[i]->owner == fdp) return fwp->hitboxes[i];

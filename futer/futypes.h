@@ -257,7 +257,7 @@ typedef struct futyped {
 
 typedef struct futer_generic {
     FU_IDENTIFIABLE;
-} futer_generic;
+} futer_generic_t;
 
 typedef struct futer_binding futer_binding_t;
 typedef struct futer_bindings futer_bindings_t;
@@ -270,13 +270,13 @@ typedef struct futer_drawinfo futer_drawinfo_t;
 typedef struct futer_event futer_event_t;
 typedef struct futer_font_hershey futer_font_hershey_t;
 typedef struct futer_gfxbuf futer_gfxbuf_t;
-typedef struct futer_hitbox futer_hitbox;
+typedef struct futer_hitbox futer_hitbox_t;
 typedef struct futer_placement futer_placement_t;
 typedef struct futer_point futer_point;
 typedef struct futer_position futer_position_t;
 typedef struct futer_size futer_size_t;
-typedef struct futer_state futer_state;
-typedef struct futer_style futer_style;
+typedef struct futer_state futer_state_t;
+typedef struct futer_style futer_style_t;
 typedef struct futer_surface_vtable futer_surface_vtable_t;
 typedef struct futer_window futer_window_t;
 
@@ -288,12 +288,12 @@ typedef struct futer_window futer_window_t;
  *
  */
 
-typedef struct futer_event futer_event;
+typedef struct futer_event futer_event_t;
 
 #define FU_DRAWABLE                    \
     FU_IDENTIFIABLE;                   \
-    futer_state *state;                \
-    futer_style *style;                \
+    futer_state_t *state;              \
+    futer_style_t *style;              \
     futer_size_t *size;                \
     futer_position_t *position;        \
     futer_placement_t *placement;      \
@@ -316,7 +316,7 @@ typedef struct futer_event futer_event;
 
 typedef struct futer_drawable_vtable {
     void (*set_size)(void *, futer_size_t *);
-    void (*set_style)(void *, futer_style *);
+    void (*set_style)(void *, futer_style_t *);
     void (*set_position)(void *, futer_position_t *);
     void (*set_placement)(void *, futer_placement_t *);
     void (*update)(void *);
@@ -366,7 +366,7 @@ typedef struct futer_offset {
     FU_TYPED;
     int16_t xoff;
     int16_t yoff;
-} futer_offset;
+} futer_offset_t;
 
 typedef struct futer_corner_position {
     futer_corner_t which;
@@ -661,7 +661,7 @@ typedef struct futer_style {
     futer_font_hershey_t *font;
 
     futer_color_scheme_t *color_scheme;
-} futer_style;
+} futer_style_t;
 
 typedef struct futer_event {
     FU_TYPED;
@@ -681,7 +681,7 @@ typedef struct futer_hitbox {
     futer_size_t *size;
     futer_position_t *position;
     int16_t z;
-} futer_hitbox;
+} futer_hitbox_t;
 
 /**
  * from here on, ID please.
@@ -740,7 +740,7 @@ typedef struct futer_keymap {
     uint16_t tab;
     uint16_t backspace;
     uint16_t enter;
-} futer_keymap;
+} futer_keymap_t;
 
 typedef struct futer_xcb_id {
     uint32_t xcb_id;
@@ -763,7 +763,7 @@ typedef struct futer_state {
     futer_eventstate_t event;
     futer_errorstate_t error;
     futer_visibility_t visibility;
-} futer_state;
+} futer_state_t;
 
 typedef struct futer_binding {
     futer_drawable_t *drawable;

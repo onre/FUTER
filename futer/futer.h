@@ -255,7 +255,7 @@ typedef struct futer_menu_item {
         struct futer_menu submenu;
         futer_label *label;
     };
-    void (*doit)(futer_generic *);
+    void (*doit)(futer_generic_t *);
 } futer_menu_item;
 
 typedef struct futer_window futer_window;
@@ -306,14 +306,14 @@ typedef struct futer_window {
     futer_palette_t *palette;
     futer_gfxbuf_t *window;
 
-    futer_hitbox **hitboxes;
+    futer_hitbox_t **hitboxes;
     size_t nhitboxes;
     size_t ahitboxes;
 } futer_window_t;
 
 typedef struct futer_widget_config {
     FU_TYPED;
-    futer_style *style;
+    futer_style_t *style;
     futer_label *label;
     futer_font_hershey_t *font;
     uint16_t tab_index;
@@ -368,7 +368,7 @@ typedef struct futer_t {
     int16_t pointer_y;
     uint16_t pointer_state;
 
-    futer_style *style;
+    futer_style_t *style;
     futer_color_scheme_t *color_scheme;
 
     futer_event_t **event_q, **event_q_w, **event_q_r, **event_q_head,
@@ -515,10 +515,10 @@ void futer_deinit(void);
 
 futer_screen *futer_get_screen(void);
 
-futer_state *futer_state_new(void);
+futer_state_t *futer_state_new(void);
 futer_point *futer_point_new(int16_t x, int16_t y);
 futer_size_t *futer_size_new(uint16_t width, uint16_t height);
-futer_offset *futer_offset_new(int16_t xoff, int16_t off);
+futer_offset_t *futer_offset_new(int16_t xoff, int16_t off);
 futer_position_t *futer_position_copy(futer_position_t *srcfpp);
 futer_position_t *futer_position_new(int16_t x, int16_t y);
 
@@ -531,8 +531,8 @@ futer_placement_t *futer_placement_new(
 );
 futer_color_scheme_t *futer_get_default_color_scheme(void);
 
-void futer_set_default_style(futer_style *);
-futer_style *futer_get_default_style(void);
+void futer_set_default_style(futer_style_t *);
+futer_style_t *futer_get_default_style(void);
 futer_label *futer_get_default_label(void);
 
 #define FUTER_COPY_AREA_USE_ABS_XY 0
@@ -556,7 +556,7 @@ void futer_add_window(futer_window_t *fwp);
 void futer_recalc_all_windows(void);
 void futer_draw_all_windows(void);
 
-futer_hitbox *futer_hitbox_new(
+futer_hitbox_t *futer_hitbox_new(
     futer_drawable_t *fdp, futer_size_t *fsp, futer_position_t *fpp,
     int16_t z
 );
@@ -567,9 +567,9 @@ futer_drawable_t *futer_unset_pressed(void);
 
 void futer_quit(int retval);
 
-futer_style *futer_style_new(futer_style *copy_from);
-void futer_style_copy_values(futer_style *dst, futer_style *src);
-void futer_style_calculate_em16ths(futer_style *dst, uint8_t scale);
+futer_style_t *futer_style_new(futer_style_t *copy_from);
+void futer_style_copy_values(futer_style_t *dst, futer_style_t *src);
+void futer_style_calculate_em16ths(futer_style_t *dst, uint8_t scale);
 void futer_drawable_set_font(
     futer_drawable_t *fdp, futer_font_hershey_t *font
 );
@@ -606,7 +606,7 @@ void futer_text_add_lbreak(void *p, char *brk);
 void futer_text_recalc(void *p);
 void futer_text_set_align(void *p, futer_align_enum align);
 void futer_text_set_valign(void *p, futer_valign_enum valign);
-void futer_text_set_style(void *p, futer_style *fsp);
+void futer_text_set_style(void *p, futer_style_t *fsp);
 
 /**
  * window.c
@@ -631,7 +631,7 @@ void futer_window_resize_to(
 );
 void futer_window_recalc(void *);
 void futer_window_refresh(void *);
-futer_hitbox *
+futer_hitbox_t *
 futer_window_get_hitbox(futer_window_t *fwp, futer_drawable_t *fdp);
 void futer_window_process_event(void *p, futer_event_t *fep);
 void futer_window_draw(void *p);
@@ -659,7 +659,7 @@ futer_polysegment *futer_polysegment_new(size_t nsegments);
 
 
 void futer_move_polylines(
-    futer_polyline **plp, futer_offset *off, size_t n
+    futer_polyline **plp, futer_offset_t *off, size_t n
 );
 void futer_scale_polylines(
     futer_polyline **plp, uint8_t factor, size_t n
@@ -755,7 +755,7 @@ void futer_drawable_set_placement(
     void *p, futer_placement_t *placementp
 );
 void futer_drawable_set_size(void *p, futer_size_t *sizep);
-void futer_drawable_set_style(void *p, futer_style *stylep);
+void futer_drawable_set_style(void *p, futer_style_t *stylep);
 void futer_drawable_set_pen(void *p, uint8_t index, futer_pen_t *pen);
 void futer_drawable_resized(void *p);
 void futer_drawable_resize_to(void *p, uint16_t width, uint16_t height);

@@ -124,7 +124,7 @@ static const char *futype_to_str(futer_type type) {
 char *futype_str(void *p, int verbosity) {
     futyped *fp;
     futer_drawable_t *fdp;
-    futer_generic *fgp;
+    futer_generic_t *fgp;
     futer_string *fsp;
     futer_drawable_simpletext_t *simpletextp;
     futer_position_t *fpp;
@@ -146,7 +146,7 @@ char *futype_str(void *p, int verbosity) {
     retp = ret;
 
     if (verbosity == FUPRINT_TERSE) {
-        fgp = (futer_generic *) fp;
+        fgp = (futer_generic_t *) fp;
 
         if (fp->futype == FUTYPE_NONE || fp->futype > FUTYPE_WINDOW)
             sprintf(ret, "(unknown) %d@%p", fp->futype, fp);
@@ -354,7 +354,7 @@ char *futype_str(void *p, int verbosity) {
     case FUTYPE_KEYMAP:
     case FUTYPE_STATE:
     case FUTYPE_STYLE:
-        fgp = (futer_generic *) fp;
+        fgp = (futer_generic_t *) fp;
         retp += sprintf(retp, "[%d]", fgp->futid);
         switch (fp->futype) {
         case FUTYPE_DRAWINFO:

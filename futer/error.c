@@ -34,22 +34,5 @@ void futer_handle_xcb_error(xcb_generic_error_t *error) {
 
 
 int futer_check_xcb_error(void) {
-    xcb_generic_event_t *e;
-    xcb_generic_error_t *error;
-
-    while ((e = xcb_poll_for_event(futer->screen->xcb_conn))) {
-        switch (e->response_type & ~0x80) {
-        case 0:
-            error = (xcb_generic_error_t *) e;
-            futer_handle_xcb_error(error);
-#ifdef FUTER_DEBUG_SIGINT_ON_X11_ERRORS
-            kill(getpid(), SIGINT);
-#endif
-            return 1;
-        default:
-            break;
-        }
-        free(e);
-    }
-    return 0;
+    return (futer_xcb_state_get() == FUTER_XCB_STATE_ERROR);
 }

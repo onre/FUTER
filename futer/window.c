@@ -154,12 +154,16 @@ void futer_window_process_event(void *p, futer_event_t *fep) {
     futer_drawable_t *prevp;
     futer_window_t *fwp;
     futer_event_t *nfep;
+    futer_rect_t *rectp;
 
     _p_to_fwp;
 
     switch (fep->type) {
     case FUTER_E_EXPOSED:
-
+        rectp = (futer_rect_t *) fep->data;
+        futer_window_draw_partial(
+            fwp, rectp->x, rectp->y, rectp->width, rectp->height
+        );
         /* futer_surface_provoke_recursively(fwp); */
         break;
     case FUTER_E_BUTTON_PRESS:

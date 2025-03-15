@@ -128,6 +128,37 @@ static void futer_copyarea_gc_init(void) {
     );
 }
 
+void futer_xcb_wait_for_connection(void) {
+    pthread_mutex_lock(&futer->mutex.xcbstate);
+    while (futer->xcb_state != FUTER_XCB_STATE_CONNECTED)
+        pthread_cond_wait(
+            &futer->condvar.xcbstate_changed, &futer->mutex.xcbstate
+        );
+    pthread_mutex_unlock(&futer->mutex.xcbstate);
+}
+
+futer_xcb_state_t futer_xcb_state_get(void) {
+    futer_xcb_state_t state;
+
+    pthread_mutex_lock(&futer->mutex.xcbstate);
+    state = futer->xcb_state;
+    pthread_mutex_unlock(&futer->mutex.xcbstate);
+
+    return state;
+}
+
+futer_xcb_state_t futer_xcb_state_set(futer_xcb_state_t newstate) {
+    futer_xcb_state_t oldstate;
+
+    pthread_mutex_lock(&futer->mutex.xcbstate);
+    oldstate         = futer->xcb_state;
+    futer->xcb_state = newstate;
+    pthread_cond_broadcast(&futer->condvar.xcbstate_changed);
+    pthread_mutex_unlock(&futer->mutex.xcbstate);
+
+    return oldstate;
+}
+
 void futer_xcb_init(void) {
     xcb_screen_iterator_t screen_iterp;
     xcb_format_iterator_t format_iterp;
@@ -196,6 +227,8 @@ void futer_xcb_init(void) {
     );
 
     futer_copyarea_gc_init();
+
+    futer_xcb_state_set(FUTER_XCB_STATE_CONNECTED);
 }
 
 futer_window_t *futer_get_window_by_xcb_id(xcb_window_t wid) {
@@ -206,38 +239,6 @@ futer_window_t *futer_get_window_by_xcb_id(xcb_window_t wid) {
             return futer->screen->windows[i];
 
     return NULL;
-}
-
-void futer_send_event_to_window_by_xcb_id(
-    xcb_window_t xcb_id, futer_drawstate_t drawstate,
-    futer_event_type evtype, void *data
-) {
-    futer_window_t *fwp;
-    futer_event_t *fep;
-
-    fwp = futer_get_window_by_xcb_id(xcb_id);
-
-    if (!fwp) {
-        debugprintf(D_X "unknown window %d\n", xcb_id);
-        return;
-    }
-
-    if (drawstate) {
-#if 0
-        if (fwp->state->draw & drawstate) {
-            debugprintf(
-                D_DRAW
-                "not sending an event for already-pending state\n");
-            return;
-        }
-#endif
-        fwp->state->draw |= drawstate;
-    }
-    fep = futer_event_new(evtype);
-    FUCHECK(fep, FUTYPE_EVENT);
-    fep->target = (futer_drawable_t *) fwp;
-    if (data) fep->data = data;
-    futer_event_add(fep, futer);
 }
 
 futer_pixel_t *futer_get_pixel_from_xcb_drawable(
@@ -300,6 +301,8 @@ void futer_xcb_shutdown(void) {
         xcb_errors_context_free(futer->screen->xcb_errctx);
 
     FUTER_SET_LCP(FUTER_LCP_XCB_DISCONNECTED);
+
+    futer_xcb_state_set(FUTER_XCB_STATE_DISCONNECTED);
 
     if (futer->screen) xcb_disconnect(_xcb_c);
 }

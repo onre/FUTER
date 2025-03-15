@@ -8,7 +8,7 @@
 
 #define D_ANGSTA           "      d:(   "
 #define D_BREAD            " _/\\_/\\_/\\_ "
-#define D_DOPE             " ,--<LLLL-| "
+#define D_DOPE             " " D_LTGREEN "," D_NO "--<LLLL-| "
 #define D_DRAW             "     __/~__ "
 #define D_ENDHMM           " )\n"
 #define D_ERR              "        :'( "
@@ -23,7 +23,7 @@
 #define D_HMM              "       .oO( "
 #define D_HOORAY           "\\o/ \\ö/ \\o/ "
 #define D_LOL              "       \":D\" "
-#define D_MEGADOPE         " " D_BL "o" D_NO_BL "--<LLLL-| "
+#define D_MEGADOPE         " " D_BL D_LTGREEN "o" D_NO "--<LLLL-| "
 #define D_MEH              "_ö_ _o_ _o_ "
 #define D_MISC             "        .oO "
 #define D_PLZ              "        X_x "

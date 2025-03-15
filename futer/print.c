@@ -137,6 +137,7 @@ char *futype_str(void *p, int verbosity) {
     futer_event_t *fep;
     futer_text *ftp;
     futer_button *fbp;
+    futer_rect_t *rectp;
     char *ret, *retp;
 
     fp   = (futyped *) p;
@@ -154,7 +155,12 @@ char *futype_str(void *p, int verbosity) {
             switch (fp->futype) {
             case FUTYPE_THREAD:
                 threadp = (futer_thread_t *) fp;
-                retp += sprintf(ret, "{%s}", threadp->name);
+                retp += sprintf(
+                    ret,
+                    "%s%s" D_NO,
+                    threadp->debug_prefix,
+                    threadp->name
+                );
                 break;
             case FUTYPE_BUTTON:
             case FUTYPE_SIMPLETEXT:
@@ -320,6 +326,17 @@ char *futype_str(void *p, int verbosity) {
                 retp += sprintf(
                     retp, "@%d,%d", fep->position->x, fep->position->y
                 );
+            if (fep->type == FUTER_E_EXPOSED) {
+                rectp = (futer_rect_t *) fep->data;
+                retp += sprintf(
+                    retp,
+                    "@%d,%d %dx%d",
+                    rectp->x,
+                    rectp->y,
+                    rectp->width,
+                    rectp->height
+                );
+            }
             if (fep->origin) {
                 char *t = FUPR(fep->origin);
                 retp += sprintf(retp, " from %s", t);

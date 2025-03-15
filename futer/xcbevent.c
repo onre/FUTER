@@ -6,6 +6,11 @@
 #include "x11str.h"
 #include "xcb.h"
 
+static void futer_send_event_to_window_by_xcb_id(
+    xcb_window_t xcb_id, futer_drawstate_t drawstate,
+    futer_event_type evtype, void *data
+);
+
 void futer_xcbevent_init(void) {
     futer_thread_create(
         FUTER_THREAD_XC8MASTER,
@@ -28,9 +33,42 @@ void *futer_xcbevent_thread_run(void *arg) {
         FUTER_GET_LCP(lcp);
         if (lcp == FUTER_LCP_DYING) pthread_exit(0);
 
+        futer_xcb_wait_for_connection();
         futer_handle_pending_xcb_events();
     }
     pthread_exit(0);
+}
+
+static void futer_send_event_to_window_by_xcb_id(
+    xcb_window_t xcb_id, futer_drawstate_t drawstate,
+    futer_event_type evtype, void *data
+) {
+    futer_window_t *fwp;
+    futer_event_t *fep;
+
+    fwp = futer_get_window_by_xcb_id(xcb_id);
+
+    if (!fwp) {
+        debugprintf(D_X "unknown window %d\n", xcb_id);
+        return;
+    }
+
+    if (drawstate) {
+#if 0
+        if (fwp->state->draw & drawstate) {
+            debugprintf(
+                D_DRAW
+                "not sending an event for already-pending state\n");
+            return;
+        }
+#endif
+        fwp->state->draw |= drawstate;
+    }
+    fep = futer_event_new(evtype);
+    FUCHECK(fep, FUTYPE_EVENT);
+    fep->target = (futer_drawable_t *) fwp;
+    if (data) fep->data = data;
+    futer_event_add(fep, futer_thread_self());
 }
 
 void futer_handle_pending_xcb_events(void) {
@@ -44,6 +82,7 @@ void futer_handle_pending_xcb_events(void) {
     xcb_key_press_event_t *keypress;
     xcb_key_release_event_t *keyrelease;
     xcb_motion_notify_event_t *motionnotify;
+    xcb_generic_error_t *error;
 #if 0
     xcb_reparent_notify_event_t *reparentnotify;
     xcb_visibility_notify_event_t *visnot;
@@ -62,7 +101,7 @@ void futer_handle_pending_xcb_events(void) {
         fwp = NULL;
 
         INCSTAT(xcbevents);
-#ifdef FUTER_DEBUG_PRINT_EVENTS
+#ifdef FUTER_DEBUG_PRINT_XCB_EVENTS
         if (e->response_type != XCB_MOTION_NOTIFY)
             debugprintf(
                 D_X "%s\n",
@@ -71,6 +110,16 @@ void futer_handle_pending_xcb_events(void) {
 #endif
 
         switch (e->response_type & ~0x80) {
+        case 0:
+            error = (xcb_generic_error_t *) e;
+
+            futer_xcb_state_set(FUTER_XCB_STATE_ERROR);
+
+            futer_handle_xcb_error(error);
+#ifdef FUTER_DEBUG_SIGINT_ON_X11_ERRORS
+            kill(getpid(), SIGINT);
+#endif
+            break;
         case XCB_MOTION_NOTIFY:
             motionnotify = (xcb_motion_notify_event_t *) e;
             pthread_mutex_lock(&futer->mutex.pointer);
@@ -110,9 +159,11 @@ void futer_handle_pending_xcb_events(void) {
                 expose->height,
                 expose->count
             );
-
+            rectp = futer_rect_new(
+                expose->x, expose->y, expose->width, expose->height
+            );
             futer_send_event_to_window_by_xcb_id(
-                expose->window, FUTER_S_ALL_GOOD, FUTER_E_EXPOSED, NULL
+                expose->window, FUTER_S_ALL_GOOD, FUTER_E_EXPOSED, rectp
             );
 
             break;
@@ -277,6 +328,7 @@ void futer_handle_pending_xcb_events(void) {
         if (e) free(e);
 
         futer_flush();
+        futer_xcb_wait_for_connection();
     }
 
     __builtin_unreachable();

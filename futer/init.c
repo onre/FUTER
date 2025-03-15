@@ -22,10 +22,13 @@ void futer_init(char *progname) {
     pthread_mutex_init(&futer->mutex.stats, NULL);
     pthread_mutex_init(&futer->mutex.lcp, NULL);
     pthread_mutex_init(&futer->mutex.events_pending, NULL);
+    pthread_mutex_init(&futer->mutex.pointer, NULL);
+    pthread_mutex_init(&futer->mutex.xcbstate, NULL);
 
     pthread_cond_init(&futer->condvar.thread_started, NULL);
     pthread_cond_init(&futer->condvar.events_pending, NULL);
     pthread_cond_init(&futer->condvar.lcp_changed, NULL);
+    pthread_cond_init(&futer->condvar.xcbstate_changed, NULL);
 
     FUTER_SET_LCP(FUTER_LCP_INITIALIZING);
 

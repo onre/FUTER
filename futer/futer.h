@@ -258,7 +258,14 @@ typedef struct futer_menu_item {
     void (*doit)(futer_generic_t *);
 } futer_menu_item;
 
-typedef struct futer_window futer_window;
+typedef struct futer_window futer_window_t;
+
+typedef enum futer_xcb_state {
+    FUTER_XCB_STATE_UNINITIALIZED,
+    FUTER_XCB_STATE_CONNECTED,
+    FUTER_XCB_STATE_ERROR,
+    FUTER_XCB_STATE_DISCONNECTED,
+} futer_xcb_state_t;
 
 typedef struct futer_screen {
     FU_TYPED;
@@ -387,6 +394,7 @@ typedef struct futer_t {
 
     /* this is used to sync things when starting up and shutting down*/
     futer_lifecycle_phase_enum lcp;
+    futer_xcb_state_t xcb_state;
 
     struct {
         /* futer_event_add, futer_event_get */
@@ -411,6 +419,8 @@ typedef struct futer_t {
         pthread_mutex_t events_pending;
         /* get/set the global pointer data */
         pthread_mutex_t pointer;
+        /* get/set xcb state */
+        pthread_mutex_t xcbstate;
     } mutex;
 
     struct {
@@ -430,6 +440,10 @@ typedef struct futer_t {
 	 * dust to dust.
 	 */
         pthread_cond_t lcp_changed;
+        /**
+	 * xcb connection status changes
+	 */
+        pthread_cond_t xcbstate_changed;
     } condvar;
 
     time_t started;

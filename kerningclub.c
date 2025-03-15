@@ -279,7 +279,7 @@ int main(int argc, char **argv) {
      * reachable as futer->prog->state if needed.
      */
     kerningclub_state_t *s;
-    futer_window *mainwin;
+    futer_window_t *mainwin;
 
     futer_init("The Kerning Club afternoon session");
 

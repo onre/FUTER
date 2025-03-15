@@ -3,7 +3,7 @@
 #include "futer/lut.h"
 #include "futer/font.h"
 
-static futer_window *mainwin;
+static futer_window_t *mainwin;
 #if 0
 static futer_style *glyphstyle;
 static futer_text *glyph, *glyphname, *eminfo, *exup, *exdn, *exl, *exr;
@@ -281,7 +281,7 @@ void DONOTrender_glyphs() {
     free(off);
 }
 
-void map_cb(futer_window *fwp) {
+void map_cb(futer_window_t *fwp) {
     basegi = 0;
 
     debugprintf(D_YAY "in map callback\n");

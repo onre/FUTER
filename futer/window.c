@@ -28,7 +28,7 @@
 
 void futer_window_recalc(void *p) {
     futer_surface_t *surfacep;
-    futer_window *windowp;
+    futer_window_t *windowp;
 
     _p_to_surfacep;
     _p_to_windowp;
@@ -52,7 +52,7 @@ void futer_window_recalc(void *p) {
  * checks for FUTER_W_MAPPED and the existence of frontbuf
  */
 void futer_window_draw(void *p) {
-    futer_window *fwp;
+    futer_window_t *fwp;
 
     _p_to_fwp;
 
@@ -108,7 +108,7 @@ void futer_window_draw(void *p) {
 void futer_window_draw_partial(
     void *p, int32_t x, int32_t y, uint32_t width, uint32_t height
 ) {
-    futer_window *fwp;
+    futer_window_t *fwp;
 
     _p_to_fwp;
 
@@ -151,7 +151,7 @@ static inline int in_hitbox(futer_position_t *pp, futer_hitbox *fhbp) {
 
 void futer_window_process_event(void *p, futer_event_t *fep) {
     futer_drawable_t *prevp;
-    futer_window *fwp;
+    futer_window_t *fwp;
     futer_event_t *nfep;
 
     _p_to_fwp;
@@ -225,7 +225,7 @@ void futer_window_process_event(void *p, futer_event_t *fep) {
     futer_flush();
 }
 
-void futer_window_resize(futer_window *fwp) {
+void futer_window_resize(futer_window_t *fwp) {
     uint32_t values[2];
     FUCHECK(fwp, FUTYPE_WINDOW);
 
@@ -242,14 +242,14 @@ void futer_window_resize(futer_window *fwp) {
 #endif
 }
 
-void futer_window_clear(futer_window *fwp) {
+void futer_window_clear(futer_window_t *fwp) {
     FUCHECK(fwp, FUTYPE_WINDOW);
 
     fwp->window->v->clear(fwp->window);
 }
 
 void futer_window_clear_rect(
-    futer_window *fwp, int16_t x, int16_t y, uint16_t width,
+    futer_window_t *fwp, int16_t x, int16_t y, uint16_t width,
     uint16_t height
 ) {
     FUCHECK(fwp, FUTYPE_WINDOW);
@@ -257,7 +257,7 @@ void futer_window_clear_rect(
     fwp->window->v->clear_area(fwp->window, x, y, width, height);
 }
 
-futer_window *futer_window_map(futer_window *fwp) {
+futer_window_t *futer_window_map(futer_window_t *fwp) {
 
     FUCHECK(fwp, FUTYPE_WINDOW);
 
@@ -297,7 +297,7 @@ futer_window *futer_window_map(futer_window *fwp) {
     return fwp;
 }
 
-void futer_window_update_hitbox(futer_window *fwp, void *p) {
+void futer_window_update_hitbox(futer_window_t *fwp, void *p) {
     futer_position_t *positionp;
     futer_hitbox *hitboxp;
     futer_drawable_t *fdp;
@@ -335,14 +335,14 @@ void futer_window_update_hitbox(futer_window *fwp, void *p) {
 }
 
 futer_hitbox *
-futer_window_get_hitbox(futer_window *fwp, futer_drawable_t *fdp) {
+futer_window_get_hitbox(futer_window_t *fwp, futer_drawable_t *fdp) {
     for (int i = 0; i < fwp->nhitboxes; i++)
         if (fwp->hitboxes[i]->owner == fdp) return fwp->hitboxes[i];
     return NULL;
 }
 
 void futer_window_map_callback(void *p, futer_event_t *fep) {
-    futer_window *fwp;
+    futer_window_t *fwp;
 
     _p_to_fwp;
 
@@ -361,8 +361,8 @@ void futer_window_map_callback(void *p, futer_event_t *fep) {
     fwp->d.react(fwp);
 }
 
-futer_window *
-futer_window_set_title(futer_window *fwp, futer_string *title) {
+futer_window_t *
+futer_window_set_title(futer_window_t *fwp, futer_string *title) {
     FUCHECK(fwp, FUTYPE_WINDOW);
     FUCHECK(title, FUTYPE_STRING);
 
@@ -386,7 +386,7 @@ futer_window_set_title(futer_window *fwp, futer_string *title) {
 }
 
 /* width and height are a ratio, size is two bits from 0=small to 3=huge */
-futer_window *futer_window_create_proportional(
+futer_window_t *futer_window_create_proportional(
     uint16_t width, uint16_t height, uint8_t size
 ) {
     uint32_t unit, divisor, effw, effh, magic, steppedsize, zeromask;
@@ -418,11 +418,11 @@ futer_window *futer_window_create_proportional(
     );
 }
 
-futer_window *
+futer_window_t *
 futer_window_create(futer_size_t *fszp, futer_position_t *fpp) {
-    futer_window *fwp;
+    futer_window_t *fwp;
 
-    calloc_and_check(fwp, 1, sizeof(futer_window));
+    calloc_and_check(fwp, 1, sizeof(futer_window_t));
 
     ONE_OF_FUTYPE(fwp, FUTYPE_WINDOW);
 

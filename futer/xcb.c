@@ -179,7 +179,7 @@ void futer_xcb_init(void) {
     calloc_and_check(
         futer->screen->windows,
         FUTER_INITIAL_WINDOWS,
-        sizeof(futer_window *)
+        sizeof(futer_window_t *)
     );
     futer->screen->awindows = FUTER_INITIAL_WINDOWS;
 
@@ -198,7 +198,7 @@ void futer_xcb_init(void) {
     futer_copyarea_gc_init();
 }
 
-futer_window *futer_get_window_by_xcb_id(xcb_window_t wid) {
+futer_window_t *futer_get_window_by_xcb_id(xcb_window_t wid) {
     for (int i = 0; i < futer->screen->nwindows; i++)
         if (futer->screen->windows[i]
             && futer->screen->windows[i]->window
@@ -212,7 +212,7 @@ void futer_send_event_to_window_by_xcb_id(
     xcb_window_t xcb_id, futer_drawstate_t drawstate,
     futer_event_type evtype, void *data
 ) {
-    futer_window *fwp;
+    futer_window_t *fwp;
     futer_event_t *fep;
 
     fwp = futer_get_window_by_xcb_id(xcb_id);

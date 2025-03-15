@@ -48,7 +48,7 @@ void futer_handle_pending_xcb_events(void) {
     xcb_reparent_notify_event_t *reparentnotify;
     xcb_visibility_notify_event_t *visnot;
 #endif
-    futer_window *fwp;
+    futer_window_t *fwp;
     futer_event_t *fep;
 
     while ((e = xcb_wait_for_event(futer->screen->xcb_conn))) {

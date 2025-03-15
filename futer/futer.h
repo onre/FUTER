@@ -277,7 +277,7 @@ typedef struct futer_screen {
     futer_bpp_t supported_depths;
     futer_bpp_t supported_pixmap_depths;
 
-    futer_window **windows;
+    futer_window_t **windows;
     uint16_t nwindows;
     uint16_t awindows;
 
@@ -309,7 +309,7 @@ typedef struct futer_window {
     futer_hitbox **hitboxes;
     size_t nhitboxes;
     size_t ahitboxes;
-} futer_window;
+} futer_window_t;
 
 typedef struct futer_widget_config {
     FU_TYPED;
@@ -546,12 +546,12 @@ void futer_copy_area(
 
 futer_pen_t *futer_gimme_pen(futer_color_purpose_enum, void *);
 uint32_t futer_gimme_rgb(futer_color_purpose_enum, void *);
-futer_window *futer_find_window(void *p);
+futer_window_t *futer_find_window(void *p);
 futer_position_t *futer_position_relative_to(void *p, void *p2);
 
 
 /* make futer aware of the window */
-void futer_add_window(futer_window *fwp);
+void futer_add_window(futer_window_t *fwp);
 
 void futer_recalc_all_windows(void);
 void futer_draw_all_windows(void);
@@ -611,34 +611,35 @@ void futer_text_set_style(void *p, futer_style *fsp);
 /**
  * window.c
  */
-futer_window *
+futer_window_t *
 futer_window_create(futer_size_t *fszp, futer_position_t *fpp);
-futer_window *futer_window_create_proportional(
+futer_window_t *futer_window_create_proportional(
     uint16_t width, uint16_t height, uint8_t size
 );
-futer_window *futer_window_xcb_create(futer_window *fwp);
-futer_window *futer_window_map(futer_window *fwp);
-futer_window *futer_window_unmap(futer_window *fwp);
-futer_window *futer_window_add_child(futer_window *fwp, void *child);
-void futer_window_update_hitbox(futer_window *fwp, void *p);
-futer_window *
-futer_window_set_title(futer_window *fwp, futer_string *title);
-void futer_window_clear(futer_window *fwp);
-void futer_window_resize(futer_window *fwp);
+futer_window_t *futer_window_xcb_create(futer_window_t *fwp);
+futer_window_t *futer_window_map(futer_window_t *fwp);
+futer_window_t *futer_window_unmap(futer_window_t *fwp);
+futer_window_t *
+futer_window_add_child(futer_window_t *fwp, void *child);
+void futer_window_update_hitbox(futer_window_t *fwp, void *p);
+futer_window_t *
+futer_window_set_title(futer_window_t *fwp, futer_string *title);
+void futer_window_clear(futer_window_t *fwp);
+void futer_window_resize(futer_window_t *fwp);
 void futer_window_resize_to(
-    futer_window *fwp, uint16_t width, uint16_t height
+    futer_window_t *fwp, uint16_t width, uint16_t height
 );
 void futer_window_recalc(void *);
 void futer_window_refresh(void *);
 futer_hitbox *
-futer_window_get_hitbox(futer_window *fwp, futer_drawable_t *fdp);
+futer_window_get_hitbox(futer_window_t *fwp, futer_drawable_t *fdp);
 void futer_window_process_event(void *p, futer_event_t *fep);
 void futer_window_draw(void *p);
 void futer_window_update(void *p);
 void futer_window_relayout(void *p);
 void futer_window_map_callback(void *p, futer_event_t *fep);
 void futer_window_clear_rect(
-    futer_window *fwp, int16_t x, int16_t y, uint16_t width,
+    futer_window_t *fwp, int16_t x, int16_t y, uint16_t width,
     uint16_t height
 );
 
@@ -902,7 +903,9 @@ void futer_color_scheme_add(
 futer_palette_entry_t *futer_palette_get_entry_by_index(
     const futer_palette_t *palette, futer_palette_index_t paletteindex
 );
-void futer_palette_gc_init(futer_palette_t *palette, futer_window *fwp);
+void futer_palette_gc_init(
+    futer_palette_t *palette, futer_window_t *fwp
+);
 futer_palette_t *futer_palette_init(void);
 futer_palette_entry_t *
 futer_palette_check_gcs(futer_palette_entry_t *entryp);

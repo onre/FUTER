@@ -3,7 +3,7 @@
 #include "futer/lut.h"
 #include "futer/font.h"
 
-static futer_window *mainwin;
+static futer_window_t *mainwin;
 static futer_colorpicker *colorpicker;
 
 void quit(void *p, futer_event_t *e) { futer_quit(0); }

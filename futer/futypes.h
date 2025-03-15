@@ -278,7 +278,7 @@ typedef struct futer_size futer_size_t;
 typedef struct futer_state futer_state;
 typedef struct futer_style futer_style;
 typedef struct futer_surface_vtable futer_surface_vtable_t;
-typedef struct futer_window futer_window;
+typedef struct futer_window futer_window_t;
 
 
 /**

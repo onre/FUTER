@@ -133,7 +133,7 @@ char *futype_str(void *p, int verbosity) {
     futer_gfxbuf_t *gfxbufp;
     futer_extents *fexp;
     futer_screen *fscrp;
-    futer_window *fwp;
+    futer_window_t *fwp;
     futer_event_t *fep;
     futer_text *ftp;
     futer_button *fbp;
@@ -218,7 +218,7 @@ char *futype_str(void *p, int verbosity) {
                     }
                     break;
                 case FUTYPE_WINDOW:
-                    fwp = (futer_window *) fp;
+                    fwp = (futer_window_t *) fp;
                     if (fwp->title && fwp->title->len) {
                         retp +=
                             sprintf(retp, "\"%s\"", fwp->title->bytes);
@@ -414,7 +414,7 @@ char *futype_str(void *p, int verbosity) {
             }
             break;
         case FUTYPE_WINDOW:
-            fwp = (futer_window *) fp;
+            fwp = (futer_window_t *) fp;
             if (fwp->title && fwp->title->len) {
                 retp += sprintf(retp, "\"%s\"", fwp->title->bytes);
             }

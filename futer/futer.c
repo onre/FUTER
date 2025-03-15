@@ -27,11 +27,13 @@ uint32_t futid_create(void) {
     return futid;
 }
 
-void futer_add_window(futer_window *fwp) {
+void futer_add_window(futer_window_t *fwp) {
     if (futer->screen->awindows == futer->screen->nwindows) {
-        reallocarray_and_check(futer->screen->windows,
-                               futer->screen->nwindows * 2,
-                               sizeof(futer_window *));
+        reallocarray_and_check(
+            futer->screen->windows,
+            futer->screen->nwindows * 2,
+            sizeof(futer_window_t *)
+        );
     }
 
     futer->screen->windows[futer->screen->nwindows] = fwp;
@@ -42,14 +44,16 @@ void futer_recalc_all_windows(void) {
     debugprintf(D_WTF "WHY\n");
     for (int i = 0; i < futer->screen->nwindows; i++)
         futer_window_recalc(
-            (futer_drawable_t *) futer->screen->windows[i]);
+            (futer_drawable_t *) futer->screen->windows[i]
+        );
 }
 
 void futer_draw_all_windows(void) {
     debugprintf(D_WTF "WHY\n");
     for (int i = 0; i < futer->screen->nwindows; i++)
         futer_window_refresh(
-            (futer_drawable_t *) futer->screen->windows[i]);
+            (futer_drawable_t *) futer->screen->windows[i]
+        );
 }
 
 futer_screen *futer_get_screen(void) { return futer->screen; }
@@ -90,15 +94,13 @@ void futer_set_focused(void *p) {
     FUCHECK_DRAWABLE(fdp);
     prevfocused = NULL;
 
-    if (futer->focused)
-        prevfocused = futer->focused;
+    if (futer->focused) prevfocused = futer->focused;
 
     futer->focused = fdp;
     futer->focused->state->draw |= FUTER_S_MUST_REDRAW;
     futer_drawable_provoke(futer->focused);
 
-    if (!prevfocused)
-        return;
+    if (!prevfocused) return;
     prevfocused->state->draw |= FUTER_S_MUST_REDRAW;
     futer_drawable_provoke(prevfocused);
 }
@@ -109,8 +111,7 @@ futer_drawable_t *futer_unset_pressed(void) {
     ppressed       = futer->pressed;
     futer->pressed = NULL;
 
-    if (!ppressed)
-        return NULL;
+    if (!ppressed) return NULL;
 
     FUCHECK_DRAWABLE(ppressed);
     ppressed->state->draw |= FUTER_S_MUST_REDRAW;
@@ -119,15 +120,14 @@ futer_drawable_t *futer_unset_pressed(void) {
     return ppressed;
 }
 
-futer_window *futer_find_window(void *p) {
+futer_window_t *futer_find_window(void *p) {
     futer_drawable_t *fdp;
 
     _p_to_fdp;
 
     do {
         fdp = fdp->surface;
-        if (fdp->futype == FUTYPE_WINDOW)
-            return (futer_window *) fdp;
+        if (fdp->futype == FUTYPE_WINDOW) return (futer_window_t *) fdp;
     } while (fdp->surface != fdp);
     return NULL;
 }

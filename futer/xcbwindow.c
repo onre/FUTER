@@ -4,7 +4,7 @@
 #include "xcb.h"
 #include "gfxbuf.h"
 
-futer_window *futer_window_xcb_create(futer_window *fwp) {
+futer_window_t *futer_window_xcb_create(futer_window_t *fwp) {
     uint32_t mask;
     uint32_t values[4];
 

@@ -238,16 +238,16 @@
         ftp = (futer_text *) p;  \
     } while (0)
 
-#define _p_to_fwp                  \
-    do {                           \
-        FUCHECK(p, FUTYPE_WINDOW); \
-        fwp = (futer_window *) p;  \
+#define _p_to_fwp                   \
+    do {                            \
+        FUCHECK(p, FUTYPE_WINDOW);  \
+        fwp = (futer_window_t *) p; \
     } while (0)
 
-#define _p_to_windowp                 \
-    do {                              \
-        FUCHECK(p, FUTYPE_WINDOW);    \
-        windowp = (futer_window *) p; \
+#define _p_to_windowp                   \
+    do {                                \
+        FUCHECK(p, FUTYPE_WINDOW);      \
+        windowp = (futer_window_t *) p; \
     } while (0)
 
 #define _p_to_fcp                  \

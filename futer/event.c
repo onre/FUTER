@@ -75,7 +75,7 @@ void *futer_event_thread_run(void *arg) {
     __builtin_unreachable();
 }
 
-void futer_event_destroy(futer_event *fep) {
+void futer_event_destroy(futer_event_t *fep) {
     if (fep->position) free(fep->position);
     if (fep->data) free(fep->data);
     free(fep);
@@ -89,10 +89,10 @@ void futer_event_destroy(futer_event *fep) {
  * the function creates a copy of the position object, if found. also
  * datalen bytes of data are copied to then ew event.
  */
-futer_event *futer_event_copy(futer_event *srceventp) {
-    futer_event *eventp;
+futer_event_t *futer_event_copy(futer_event_t *srceventp) {
+    futer_event_t *eventp;
 
-    calloc_and_check(eventp, 1, sizeof(futer_event));
+    calloc_and_check(eventp, 1, sizeof(futer_event_t));
     OF_FUTYPE(eventp, FUTYPE_EVENT);
 
     eventp->type   = srceventp->type;
@@ -113,10 +113,10 @@ futer_event *futer_event_copy(futer_event *srceventp) {
     return eventp;
 }
 
-futer_event *futer_event_new(futer_event_type type) {
-    futer_event *fep;
+futer_event_t *futer_event_new(futer_event_type type) {
+    futer_event_t *fep;
 
-    calloc_and_check(fep, 1, sizeof(futer_event));
+    calloc_and_check(fep, 1, sizeof(futer_event_t));
     OF_FUTYPE(fep, FUTYPE_EVENT);
 
     fep->type = type;
@@ -134,7 +134,7 @@ void futer_event_init(size_t qlen) {
     futer->event_q_len = qlen;
 
     calloc_and_check(
-        futer->event_q, futer->event_q_len, sizeof(futer_event *)
+        futer->event_q, futer->event_q_len, sizeof(futer_event_t *)
     );
 
     futer->event_q_head = &futer->event_q[0];
@@ -169,7 +169,7 @@ void futer_events_stop(void) {
  * @param futer_event *e the event object
  * @param void *origin the entity responsible for initiating the event
  */
-void futer_event_add(futer_event *e, void *origin) {
+void futer_event_add(futer_event_t *e, void *origin) {
     FUCHECK(e, FUTYPE_EVENT);
 
     if (futer->event_system_state == FUTER_EVSYS_FULL) {
@@ -213,8 +213,8 @@ void futer_event_add(futer_event *e, void *origin) {
  * get an event from the ring buffer.
  * @return futer_event_t the event
  */
-futer_event *futer_event_get(void) {
-    futer_event *ret;
+futer_event_t *futer_event_get(void) {
+    futer_event_t *ret;
 
     if (futer->event_system_state < FUTER_EVSYS_READY) {
         return NULL;
@@ -241,7 +241,7 @@ futer_event *futer_event_get(void) {
  * @return int how many events were processed
  */
 int futer_event_process(void) {
-    futer_event *fep;
+    futer_event_t *fep;
 
     if (futer->event_system_state < FUTER_EVSYS_READY) {
         return 0;

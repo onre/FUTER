@@ -82,7 +82,7 @@ void update(kerningclub_state_t *s) { ; }
  * line width button callbacks, grabbing the program state object
  * through the only global symbol of the library.
  */
-void linewidthminus_cb(void *p, futer_event *fep) {
+void linewidthminus_cb(void *p, futer_event_t *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
     if (s->line_width > 0) {
         s->line_width--;
@@ -90,7 +90,7 @@ void linewidthminus_cb(void *p, futer_event *fep) {
     }
 }
 
-void linewidthplus_cb(void *p, futer_event *fep) {
+void linewidthplus_cb(void *p, futer_event_t *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
     if (s->line_width < FUTER_LINE_WEIGHTS - 1) {
         s->line_width++;
@@ -102,7 +102,7 @@ void linewidthplus_cb(void *p, futer_event *fep) {
  * these go through the different fonts. no dropdown component yet, so
  * buttons it is.
  */
-void next_font_cb(void *p, futer_event *fep) {
+void next_font_cb(void *p, futer_event_t *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
     if (s->font_index == futer_font_get_index_max() - 1)
         s->font_index = 0;
@@ -112,7 +112,7 @@ void next_font_cb(void *p, futer_event *fep) {
     render_cb(p, fep);
 }
 
-void previous_font_cb(void *p, futer_event *fep) {
+void previous_font_cb(void *p, futer_event_t *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
     if (s->font_index == 0)
         s->font_index = futer_font_get_index_max() - 1;
@@ -122,7 +122,7 @@ void previous_font_cb(void *p, futer_event *fep) {
     render_cb(p, fep);
 }
 
-void render_cb(void *p, futer_event *fep) {
+void render_cb(void *p, futer_event_t *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
     futer_string *str;
     futer_extents *extents;
@@ -135,7 +135,7 @@ void render_cb(void *p, futer_event *fep) {
 /**
  * renders the alphabet and numbers.
  */
-void old_render_cb(void *p, futer_event *fep) {
+void old_render_cb(void *p, futer_event_t *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
     futer_string *str;
     futer_extents *extents;
@@ -186,31 +186,31 @@ void old_render_cb(void *p, futer_event *fep) {
 /**
  * callbacks for the magnification adjustment buttons. nothing special here.
  */
-void magnify_minus_cb(void *p, futer_event *fep) {
+void magnify_minus_cb(void *p, futer_event_t *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
 
     s->glyphgrid->zoom_minus(s->glyphgrid);
 }
 
-void magnify_plus_cb(void *p, futer_event *fep) {
+void magnify_plus_cb(void *p, futer_event_t *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
 
     s->glyphgrid->zoom_plus(s->glyphgrid);
 }
 
-void magnify_zero_cb(void *p, futer_event *fep) {
+void magnify_zero_cb(void *p, futer_event_t *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
 
     s->glyphgrid->zoom_initial(s->glyphgrid);
 }
 
-void scale_minus_cb(void *p, futer_event *fep) {
+void scale_minus_cb(void *p, futer_event_t *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
 
     if (s->scale > 0xf) s->scale -= 0x8;
 }
 
-void scale_plus_cb(void *p, futer_event *fep) {
+void scale_plus_cb(void *p, futer_event_t *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
 
     if (s->scale < 0xf0) s->scale += 0x8;
@@ -219,7 +219,7 @@ void scale_plus_cb(void *p, futer_event *fep) {
 /**
  * this one, well, yes, it quits the program.
  */
-void quit_cb(void *p, futer_event *fep) { futer_quit(0); }
+void quit_cb(void *p, futer_event_t *fep) { futer_quit(0); }
 
 /**
  * this one is passed as the callback function for the window and will
@@ -229,7 +229,7 @@ void quit_cb(void *p, futer_event *fep) { futer_quit(0); }
  * their callbacks will result in data being displayed. before the
  * mapping has happened, the requests would just be silently ignored.
  */
-void map_cb(void *p, futer_event *fep) {
+void map_cb(void *p, futer_event_t *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
 
 

@@ -54,7 +54,7 @@ typedef enum futer_type {
     FUTYPE_EVENT,
     FUTYPE_EXTENTS,
     FUTYPE_FUTER,
-    FUTYPE_FUTERPROG,
+    FUTYPE_PROG,
     FUTYPE_GFXBUF,
     FUTYPE_GRID,
     FUTYPE_HITBOX,
@@ -170,7 +170,7 @@ static const futer_type_str_t futer_type_str_map[] = {
     {FUTYPE_EVENT, "Event"},
     {FUTYPE_EXTENTS, "Extents"},
     {FUTYPE_FUTER, "FUTER"},
-    {FUTYPE_FUTERPROG, "FUTERprogram"},
+    {FUTYPE_PROG, "Program"},
     {FUTYPE_GFXBUF, "GfxBuffer"},
     {FUTYPE_GRID, "Grid"},
     {FUTYPE_HITBOX, "Hitbox"},
@@ -259,25 +259,26 @@ typedef struct futer_generic {
     FU_IDENTIFIABLE;
 } futer_generic;
 
-typedef struct futer_drawable futer_drawable_t;
-typedef struct futer_drawinfo futer_drawinfo;
-typedef struct futer_gfxbuf futer_gfxbuf_t;
-typedef struct futer_window futer_window;
-typedef struct futer_state futer_state;
-typedef struct futer_style futer_style;
-typedef struct futer_size futer_size_t;
-typedef struct futer_position futer_position_t;
-typedef struct futer_placement futer_placement_t;
-typedef struct futer_point futer_point;
-typedef struct futer_hitbox futer_hitbox;
-typedef struct futer_drawable_vtable futer_drawable_vtable_t;
-typedef struct futer_surface_vtable futer_surface_vtable_t;
-typedef struct futer_color_scheme futer_color_scheme_t;
-typedef struct futer_bindings futer_bindings_t;
 typedef struct futer_binding futer_binding_t;
+typedef struct futer_bindings futer_bindings_t;
 typedef struct futer_choice futer_choice_t;
 typedef struct futer_choices futer_choices_t;
+typedef struct futer_color_scheme futer_color_scheme_t;
+typedef struct futer_drawable futer_drawable_t;
+typedef struct futer_drawable_vtable futer_drawable_vtable_t;
+typedef struct futer_drawinfo futer_drawinfo;
+typedef struct futer_event futer_event_t;
 typedef struct futer_font_hershey futer_font_hershey_t;
+typedef struct futer_gfxbuf futer_gfxbuf_t;
+typedef struct futer_hitbox futer_hitbox;
+typedef struct futer_placement futer_placement_t;
+typedef struct futer_point futer_point;
+typedef struct futer_position futer_position_t;
+typedef struct futer_size futer_size_t;
+typedef struct futer_state futer_state;
+typedef struct futer_style futer_style;
+typedef struct futer_surface_vtable futer_surface_vtable_t;
+typedef struct futer_window futer_window;
 
 
 /**
@@ -323,11 +324,11 @@ typedef struct futer_drawable_vtable {
     void (*recalc)(void *);
     void (*redraw)(void *);
     void (*react)(void *);
-    void (*process_event)(void *, futer_event *);
-    void (*click)(void *, futer_event *e);
-    void (*unclick)(void *, futer_event *e);
-    void (*keydown)(void *, futer_event *e);
-    void (*keyup)(void *, futer_event *e);
+    void (*process_event)(void *, futer_event_t *);
+    void (*click)(void *, futer_event_t *e);
+    void (*unclick)(void *, futer_event_t *e);
+    void (*keydown)(void *, futer_event_t *e);
+    void (*keyup)(void *, futer_event_t *e);
     void (*provoke)(void *);
 } futer_drawable_vtable_t;
 
@@ -672,7 +673,7 @@ typedef struct futer_event {
     void *origin;
     void *data;
     size_t datalen;
-} futer_event;
+} futer_event_t;
 
 typedef struct futer_hitbox {
     FU_IDENTIFIABLE;

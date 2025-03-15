@@ -134,7 +134,7 @@ char *futype_str(void *p, int verbosity) {
     futer_extents *fexp;
     futer_screen *fscrp;
     futer_window *fwp;
-    futer_event *fep;
+    futer_event_t *fep;
     futer_text *ftp;
     futer_button *fbp;
     char *ret, *retp;
@@ -314,7 +314,7 @@ char *futype_str(void *p, int verbosity) {
             );
             break;
         case FUTYPE_EVENT:
-            fep = (futer_event *) fp;
+            fep = (futer_event_t *) fp;
             retp += sprintf(retp, ": %s", fuevent_to_str(fep->type));
             if (fep->type == FUTER_E_BUTTON_PRESS)
                 retp += sprintf(

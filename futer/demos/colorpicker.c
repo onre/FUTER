@@ -6,7 +6,7 @@
 static futer_window *mainwin;
 static futer_colorpicker *colorpicker;
 
-void quit(void *p, futer_event *e) { futer_quit(0); }
+void quit(void *p, futer_event_t *e) { futer_quit(0); }
 
 int main(int argc, char **argv) {
     futer_size_t *sizep;

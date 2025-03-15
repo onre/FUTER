@@ -55,13 +55,13 @@ typedef struct kerningclub_state_t {
 
 } kerningclub_state_t;
 
-void render_cb(void *p, futer_event *fep);
-void linewidthplus_cb(void *p, futer_event *fep);
-void linewidthminus_cb(void *p, futer_event *fep);
+void render_cb(void *p, futer_event_t *fep);
+void linewidthplus_cb(void *p, futer_event_t *fep);
+void linewidthminus_cb(void *p, futer_event_t *fep);
 void update(kerningclub_state_t *state);
 void info_cb(void *p, futer_binding_t *bip);
-void next_font_cb(void *p, futer_event *fep);
-void previous_font_cb(void *p, futer_event *fep);
+void next_font_cb(void *p, futer_event_t *fep);
+void previous_font_cb(void *p, futer_event_t *fep);
 void font_name_cb(void *p, futer_binding_t *bip);
-void scale_plus_cb(void *p, futer_event *fep);
-void scale_minus_cb(void *p, futer_event *fep);
+void scale_plus_cb(void *p, futer_event_t *fep);
+void scale_minus_cb(void *p, futer_event_t *fep);

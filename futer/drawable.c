@@ -360,7 +360,7 @@ void futer_drawable_check(void *p) {
  */
 void futer_drawable_provoke(void *p) {
     futer_drawable_t *drawablep;
-    futer_event *fep;
+    futer_event_t *fep;
 
     _p_to_drawablep;
 
@@ -371,7 +371,7 @@ void futer_drawable_provoke(void *p) {
 
 void futer_drawable_request_refresh(void *p) {
     futer_drawable_t *fdp;
-    futer_event *fep;
+    futer_event_t *fep;
 
     _p_to_fdp;
 
@@ -386,7 +386,7 @@ void futer_drawable_request_refresh(void *p) {
 
 void futer_drawable_request_redraw(void *p) {
     futer_drawable_t *fdp;
-    futer_event *fep;
+    futer_event_t *fep;
 
     _p_to_fdp;
 
@@ -512,7 +512,7 @@ void futer_drawable_set_font(
  *
  * provokes surfaces recursively.
  */
-void futer_drawable_process_event(void *p, futer_event *fep) {
+void futer_drawable_process_event(void *p, futer_event_t *fep) {
     futer_drawable_t *drawablep;
     futer_surface_t *surfacep;
 

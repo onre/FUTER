@@ -49,7 +49,7 @@ void futer_handle_pending_xcb_events(void) {
     xcb_visibility_notify_event_t *visnot;
 #endif
     futer_window *fwp;
-    futer_event *fep;
+    futer_event_t *fep;
 
     while ((e = xcb_wait_for_event(futer->screen->xcb_conn))) {
         if (!e) /* I/O error, so we are probably shutting down */

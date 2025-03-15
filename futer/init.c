@@ -6,8 +6,7 @@
 #include "xcb.h"
 
 void futer_init(char *progname) {
-    if (futer)
-        futer_panic("god has schizophrenia");
+    if (futer) futer_panic("god has schizophrenia");
 
     calloc_and_check(futer, 1, sizeof(futer_t));
 
@@ -34,7 +33,7 @@ void futer_init(char *progname) {
 
     calloc_and_check(futer->prog, 1, sizeof(futer_prog_t));
 
-    ONE_OF_FUTYPE(futer->prog, FUTYPE_FUTERPROG);
+    ONE_OF_FUTYPE(futer->prog, FUTYPE_PROG);
 
     futer_signal_init();
     futer_thread_init();
@@ -54,8 +53,12 @@ void futer_init(char *progname) {
     futer->prog->name        = futer_string_new(progname);
     futer->zero_position     = futer_position_new(0, 0);
     futer->default_placement = futer_placement_new(
-        FUTER_PLACEMENT_GRAVITATIONAL, FUTER_X_ORIGIN_LEFT,
-        FUTER_Y_ORIGIN_TOP, FUTER_POS_H_LEFT, FUTER_POS_V_TOP);
+        FUTER_PLACEMENT_GRAVITATIONAL,
+        FUTER_X_ORIGIN_LEFT,
+        FUTER_Y_ORIGIN_TOP,
+        FUTER_POS_H_LEFT,
+        FUTER_POS_V_TOP
+    );
 
     FUTER_SET_LCP(FUTER_LCP_READY);
 }

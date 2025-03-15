@@ -234,7 +234,7 @@ void futer_colorpicker_recalc(void *p) {
     colorpickerp->_drawinfo->flags |= FUTER_DRAWINFO_CLEAR;
 }
 
-void futer_colorpicker_click(void *p, futer_event *fep) {
+void futer_colorpicker_click(void *p, futer_event_t *fep) {
     futer_colorpicker *colorpickerp;
     futer_pixel_t *pixelp;
     uint32_t new_color;

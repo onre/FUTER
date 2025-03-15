@@ -17,16 +17,14 @@ static futer_colorpicker *colorpicker;
 #define X_SQUARES 16
 #define Y_SQUARES 8
 
-void quit(void *p, futer_event *e) { futer_quit(0); }
+void quit(void *p, futer_event_t *e) { futer_quit(0); }
 
 void glyphname_cb(futer_drawable_t *fdp, futer_binding_t *bip) {
     futer_font_hershey_t *fontp;
     futer_text *ftp;
 
-    if (fdp->futype == FUTYPE_TEXT)
-        ftp = (futer_text *) fdp;
-    else
-        return;
+    if (fdp->futype == FUTYPE_TEXT) ftp = (futer_text *) fdp;
+    else return;
 
     if (bip->now) {
         futer_string *fsp;
@@ -42,10 +40,8 @@ void em_cb(futer_drawable_t *fdp, futer_binding_t *bip) {
     futer_string *fsp;
     futer_text *ftp;
 
-    if (fdp->futype == FUTYPE_TEXT)
-        ftp = (futer_text *) fdp;
-    else
-        return;
+    if (fdp->futype == FUTYPE_TEXT) ftp = (futer_text *) fdp;
+    else return;
 
     fontp = (futer_font_hershey_t *) bip->now;
     fsp   = futer_string_new_asprintf("em %d px", fontp->em);
@@ -57,13 +53,12 @@ void extent_cb(futer_drawable_t *fdp, futer_binding_t *bip) {
     futer_string *fsp;
     futer_text *ftp;
 
-    if (fdp->futype == FUTYPE_TEXT)
-        ftp = (futer_text *) fdp;
-    else
-        return;
+    if (fdp->futype == FUTYPE_TEXT) ftp = (futer_text *) fdp;
+    else return;
 
-    fsp = futer_string_new_asprintf("%s %d px", (char *) bip->data,
-                                    (int16_t) bip->now);
+    fsp = futer_string_new_asprintf(
+        "%s %d px", (char *) bip->data, (int16_t) bip->now
+    );
     futer_text_set_string(ftp, fsp);
     futer_string_destroy(fsp);
 }
@@ -123,8 +118,9 @@ void render_glyphs() {
         futer_polyfill_add_point(pfp, i * xstep, ystep);
 
         pfp->pen = &futer->screen->palette->pen(paletteindex, 1);
-        futer_drawstuff_add_primitive(drawstuffp,
-                                      (futer_primitive *) pfp);
+        futer_drawstuff_add_primitive(
+            drawstuffp, (futer_primitive *) pfp
+        );
         paletteindex++;
     }
 
@@ -147,15 +143,14 @@ void render_glyphs() {
 
             paletteindex++;
 
-            futer_drawstuff_add_primitive(drawstuffp,
-                                          (futer_primitive *) pfp);
+            futer_drawstuff_add_primitive(
+                drawstuffp, (futer_primitive *) pfp
+            );
 
             x += xstep;
         }
-        if (!(yi % 2))
-            y = ystep + (6 + (yi / 2)) * ystep;
-        else
-            y = ystep + ystep + (yi / 2) * ystep;
+        if (!(yi % 2)) y = ystep + (6 + (yi / 2)) * ystep;
+        else y = ystep + ystep + (yi / 2) * ystep;
         x = 0;
     }
 
@@ -163,20 +158,23 @@ void render_glyphs() {
         pfp = futer_polyfill_new(4);
 
         futer_polyfill_add_point(pfp, i * xstep, ystep * (PROWS + 1));
-        futer_polyfill_add_point(pfp, i * xstep + xstep,
-                                 ystep * (PROWS + 1));
-        futer_polyfill_add_point(pfp, i * xstep + xstep,
-                                 ystep * (PROWS + 2));
+        futer_polyfill_add_point(
+            pfp, i * xstep + xstep, ystep * (PROWS + 1)
+        );
+        futer_polyfill_add_point(
+            pfp, i * xstep + xstep, ystep * (PROWS + 2)
+        );
         futer_polyfill_add_point(pfp, i * xstep, ystep * (PROWS + 2));
 
         pfp->pen = &futer->screen->palette->pen(paletteindex, 1);
-        futer_drawstuff_add_primitive(drawstuffp,
-                                      (futer_primitive *) pfp);
+        futer_drawstuff_add_primitive(
+            drawstuffp, (futer_primitive *) pfp
+        );
         paletteindex++;
     }
 }
 
-void poke_drawstuff(futer_generic *p, futer_event *e) {
+void poke_drawstuff(futer_generic *p, futer_event_t *e) {
     render_glyphs();
     futer_drawable_request_refresh(drawstuffp);
 }
@@ -204,16 +202,14 @@ void DONOTrender_glyphs() {
 
             glyfp = futer_font_hershey_glyph_get_by_index(gi);
 
-            if (!glyfp)
-                break;
+            if (!glyfp) break;
 
-            if (glyfp->meta->desc)
-                extra_yoff = 16;
-            else
-                extra_yoff = 0;
+            if (glyfp->meta->desc) extra_yoff = 16;
+            else extra_yoff = 0;
 
-            plp       = futer_polylines_copy(glyfp->meta->polylines,
-                                             glyfp->meta->npolylines);
+            plp = futer_polylines_copy(
+                glyfp->meta->polylines, glyfp->meta->npolylines
+            );
 
             off->xoff = xi * 144 + 64;
             off->yoff = yi * 160 + 72 - extra_yoff;
@@ -223,23 +219,29 @@ void DONOTrender_glyphs() {
 
             for (int pli = 0; pli < glyfp->meta->npolylines; pli++)
                 futer_drawstuff_add_primitive(
-                    drawstuffp, (futer_primitive *) plp[pli]);
+                    drawstuffp, (futer_primitive *) plp[pli]
+                );
 
             sprintf(fubuf, "%04d", gi);
 
             labelstr = futer_string_new(fubuf);
             extents  = futer_render_text_get_real_extents(
-                labelstr, futer_font_get_by_index(1), 0x40);
+                labelstr, futer_font_get_by_index(1), 0x40
+            );
             label = futer_render_text(
-                labelstr, futer_font_get_by_index(1),
-                &futer->screen->palette->pen(FUTER_WHITE, 1), 0x40,
+                labelstr,
+                futer_font_get_by_index(1),
+                &futer->screen->palette->pen(FUTER_WHITE, 1),
+                0x40,
                 off->xoff - ((extents->right - extents->left) / 2),
-                off->yoff + 56);
+                off->yoff + 56
+            );
             free(extents);
             for (int pri = 0; pri < label->nprimitives; pri++)
                 futer_drawstuff_add_primitive(
                     drawstuffp,
-                    (futer_primitive *) label->primitives[pri]);
+                    (futer_primitive *) label->primitives[pri]
+                );
 
             futer_primitives_destroy(label);
             futer_string_destroy(labelstr);
@@ -249,19 +251,24 @@ void DONOTrender_glyphs() {
 
                 labelstr = futer_string_new(fubuf);
                 extents  = futer_render_text_get_real_extents(
-                    labelstr, futer_font_get_by_index(1), 0x40);
+                    labelstr, futer_font_get_by_index(1), 0x40
+                );
 
                 label = futer_render_text(
-                    labelstr, futer_font_get_by_index(1),
-                    &futer->screen->palette->pen(FUTER_WHITE, 1), 0x40,
+                    labelstr,
+                    futer_font_get_by_index(1),
+                    &futer->screen->palette->pen(FUTER_WHITE, 1),
+                    0x40,
                     off->xoff - ((extents->right - extents->left) / 2),
-                    off->yoff + 72);
+                    off->yoff + 72
+                );
 
                 free(extents);
                 for (int pri = 0; pri < label->nprimitives; pri++)
                     futer_drawstuff_add_primitive(
                         drawstuffp,
-                        (futer_primitive *) label->primitives[pri]);
+                        (futer_primitive *) label->primitives[pri]
+                    );
 
                 futer_primitives_destroy(label);
                 futer_string_destroy(labelstr);
@@ -280,17 +287,25 @@ void map_cb(futer_window *fwp) {
     debugprintf(D_YAY "in map callback\n");
 
     futer_drawable_asprintf(
-        fwp, 30, 30, FUTER_BASE_SCALE,
-        "can't won't shouldn't didn't\nThe goddamn printf() function can now do\nNEWLINES which sure is nice,\ntho looks like I broke\nthe buttons\nbut I'll fix that later");
+        fwp,
+        30,
+        30,
+        FUTER_BASE_SCALE,
+        "can't won't shouldn't didn't\nThe goddamn printf() function can now do\nNEWLINES which sure is nice,\ntho looks like I broke\nthe buttons\nbut I'll fix that later"
+    );
 
     futer_drawable_asprintf(
-        fwp, 30, 260, FUTER_BASE_SCALE / 2,
-        "also wtf is that apostrophe doing that low");
+        fwp,
+        30,
+        260,
+        FUTER_BASE_SCALE / 2,
+        "also wtf is that apostrophe doing that low"
+    );
 
     /* render_glyphs();*/
 }
 
-void next_gi(futer_generic *p, futer_event *e) {
+void next_gi(futer_generic *p, futer_event_t *e) {
     if (!(basegi * X_SQUARES * Y_SQUARES > 1610)) {
         basegi++;
 
@@ -301,7 +316,7 @@ void next_gi(futer_generic *p, futer_event *e) {
     }
 }
 
-void prev_gi(futer_generic *p, futer_event *e) {
+void prev_gi(futer_generic *p, futer_event_t *e) {
     if (basegi != 0) {
         basegi--;
 
@@ -324,18 +339,27 @@ int main(int argc, char **argv) {
 
     mainwin = futer_window_create(
         /* futer_size_new(X_SQUARES * 144 + 32, Y_SQUARES * 160 + 128), */
-        futer_size_new(800, 380), futer_position_new(0, 0, 0, 0, 0, 0));
+        futer_size_new(800, 380),
+        futer_position_new(0, 0, 0, 0, 0, 0)
+    );
 
     quit_button = futer_button_create(NULL);
 
     futer_button_set_label(quit_button, futer_string_new("Quit"));
-    quit_button->set_size((futer_drawable_t *) quit_button,
-                          futer_size_new(128, 48));
+    quit_button->set_size(
+        (futer_drawable_t *) quit_button, futer_size_new(128, 48)
+    );
     quit_button->set_position(
         (futer_drawable_t *) quit_button,
-        futer_position_new(0, 0, FUTER_X_ORIGIN_LEFT,
-                           FUTER_Y_ORIGIN_TOP, FUTER_POS_H_RIGHT,
-                           FUTER_POS_V_BOTTOM));
+        futer_position_new(
+            0,
+            0,
+            FUTER_X_ORIGIN_LEFT,
+            FUTER_Y_ORIGIN_TOP,
+            FUTER_POS_H_RIGHT,
+            FUTER_POS_V_BOTTOM
+        )
+    );
 
     futer_window_add_child(mainwin, (futer_drawable_t *) quit_button);
 
@@ -344,13 +368,20 @@ int main(int argc, char **argv) {
     ok_button          = futer_button_create(NULL);
 
     futer_button_set_label(ok_button, futer_string_new("OK"));
-    ok_button->set_size((futer_drawable_t *) ok_button,
-                        futer_size_new(128, 48));
+    ok_button->set_size(
+        (futer_drawable_t *) ok_button, futer_size_new(128, 48)
+    );
     ok_button->set_position(
         (futer_drawable_t *) ok_button,
-        futer_position_new(0, 0, FUTER_X_ORIGIN_LEFT,
-                           FUTER_Y_ORIGIN_TOP, FUTER_POS_H_LEFT,
-                           FUTER_POS_V_BOTTOM));
+        futer_position_new(
+            0,
+            0,
+            FUTER_X_ORIGIN_LEFT,
+            FUTER_Y_ORIGIN_TOP,
+            FUTER_POS_H_LEFT,
+            FUTER_POS_V_BOTTOM
+        )
+    );
 
     futer_window_add_child(mainwin, (futer_drawable_t *) ok_button);
 
@@ -504,8 +535,9 @@ int main(int argc, char **argv) {
 #endif
     /* sizep     = futer_size_new(144 * X_SQUARES, 160 * Y_SQUARES); */
     sizep     = futer_size_new(PCOLS * PXSTEP, (PROWS + 3) * PYSTEP);
-    positionp = futer_position_new(0, 0, 0, 0, FUTER_POS_H_CENTER,
-                                   FUTER_POS_V_TOP);
+    positionp = futer_position_new(
+        0, 0, 0, 0, FUTER_POS_H_CENTER, FUTER_POS_V_TOP
+    );
 
 #if 0
     grid = futer_grid_new(sizep, positionp, X_SQUARES, Y_SQUARES, 0,
@@ -536,8 +568,6 @@ int main(int argc, char **argv) {
 
     futer_window_map(mainwin);
 
-    if (!mainwin->state->error)
-        futer_is_now();
-    else
-        eprintf("error :( mainwin: %d\n", mainwin->state->error);
+    if (!mainwin->state->error) futer_is_now();
+    else eprintf("error :( mainwin: %d\n", mainwin->state->error);
 }

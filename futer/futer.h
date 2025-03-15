@@ -299,9 +299,9 @@ typedef struct futer_window {
     futer_string *title;
 
     futer_window_state_enum wstate;
-    void (*map_callback)(void *, futer_event *);
-    void (*first_map_callback)(void *, futer_event *);
-    void (*unmap_callback)(void *, futer_event *);
+    void (*map_callback)(void *, futer_event_t *);
+    void (*first_map_callback)(void *, futer_event_t *);
+    void (*unmap_callback)(void *, futer_event_t *);
     futer_screen *screen;
     futer_palette_t *palette;
     futer_gfxbuf_t *window;
@@ -371,7 +371,7 @@ typedef struct futer_t {
     futer_style *style;
     futer_color_scheme_t *color_scheme;
 
-    futer_event **event_q, **event_q_w, **event_q_r, **event_q_head,
+    futer_event_t **event_q, **event_q_w, **event_q_r, **event_q_head,
         **event_q_tail;
     size_t event_q_len;
     futer_event_state_t event_system_state;
@@ -632,11 +632,11 @@ void futer_window_recalc(void *);
 void futer_window_refresh(void *);
 futer_hitbox *
 futer_window_get_hitbox(futer_window *fwp, futer_drawable_t *fdp);
-void futer_window_process_event(void *p, futer_event *fep);
+void futer_window_process_event(void *p, futer_event_t *fep);
 void futer_window_draw(void *p);
 void futer_window_update(void *p);
 void futer_window_relayout(void *p);
-void futer_window_map_callback(void *p, futer_event *fep);
+void futer_window_map_callback(void *p, futer_event_t *fep);
 void futer_window_clear_rect(
     futer_window *fwp, int16_t x, int16_t y, uint16_t width,
     uint16_t height
@@ -761,7 +761,7 @@ void futer_drawable_resize_to(void *p, uint16_t width, uint16_t height);
 void futer_drawable_check(void *p);
 void futer_drawable_request_refresh(void *p);
 void futer_drawable_request_redraw(void *p);
-void futer_drawable_process_event(void *p, futer_event *fep);
+void futer_drawable_process_event(void *p, futer_event_t *fep);
 void futer_drawable_add_frame(void *sp, void *p);
 futer_extents *futer_drawable_print(
     void *p, int16_t x, int16_t y, futer_scale_factor scale,
@@ -792,8 +792,8 @@ void futer_canvas_set_canvas_size(
 );
 futer_canvas *
 futer_canvas_create(futer_size_t *fszp, futer_position_t *fpp);
-void futer_canvas_click(void *p, futer_event *fep);
-void futer_canvas_unclick(void *p, futer_event *fep);
+void futer_canvas_click(void *p, futer_event_t *fep);
+void futer_canvas_unclick(void *p, futer_event_t *fep);
 
 /**
  * grid.c
@@ -810,9 +810,9 @@ void futer_grid_clear(futer_grid *gridp);
 void futer_grid_draw_on_grid(
     futer_grid *gridp, futer_primitives *primp
 );
-void futer_grid_click(void *p, futer_event *fep);
-void futer_grid_keydown(void *p, futer_event *fep);
-void futer_grid_keyup(void *p, futer_event *fep);
+void futer_grid_click(void *p, futer_event_t *fep);
+void futer_grid_keydown(void *p, futer_event_t *fep);
+void futer_grid_keyup(void *p, futer_event_t *fep);
 void futer_grid_zoom_plus(void *p);
 void futer_grid_zoom_minus(void *p);
 void futer_grid_zoom_initial(void *p);
@@ -847,7 +847,7 @@ void futer_init(char *progname);
  */
 futer_colorpicker *futer_colorpicker_create(uint32_t color);
 void futer_colorpicker_recalc(void *p);
-void futer_colorpicker_click(void *p, futer_event *fep);
+void futer_colorpicker_click(void *p, futer_event_t *fep);
 futer_pixel_t *futer_get_pixel_from_xcb_drawable(
     xcb_drawable_t xcb_drawable, futer_pixel_source_enum source,
     int16_t x, int16_t y

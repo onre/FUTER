@@ -184,7 +184,7 @@ void futer_canvas_set_following(futer_canvas *canvasp, int ms) {
     debugprintf(D_YAY " -> following\n");
 }
 
-void futer_canvas_unclick(void *p, futer_event *fep) {
+void futer_canvas_unclick(void *p, futer_event_t *fep) {
     futer_canvas *canvasp;
 
     _p_to_canvasp;
@@ -197,7 +197,7 @@ void futer_canvas_unclick(void *p, futer_event *fep) {
     );
 }
 
-void futer_canvas_click(void *p, futer_event *fep) {
+void futer_canvas_click(void *p, futer_event_t *fep) {
     futer_canvas *canvasp;
 
     _p_to_canvasp;

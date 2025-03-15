@@ -402,7 +402,7 @@ void futer_grid_zoom_initial(void *p) {
     gridp->zoom = gridp->initialzoom;
 }
 
-void futer_grid_keydown(void *p, futer_event *fep) {
+void futer_grid_keydown(void *p, futer_event_t *fep) {
     futer_grid *gridp;
 
     gridp = (futer_grid *) p;
@@ -442,7 +442,7 @@ void futer_grid_keydown(void *p, futer_event *fep) {
     }
 }
 
-void futer_grid_click(void *p, futer_event *fep) {
+void futer_grid_click(void *p, futer_event_t *fep) {
     futer_grid *gridp;
     int16_t origin_x, origin_y;
     futer_position_t *positionp;

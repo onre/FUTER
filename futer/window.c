@@ -149,10 +149,10 @@ static inline int in_hitbox(futer_position_t *pp, futer_hitbox *fhbp) {
                && pp->y < fhbp->position->eff_y + fhbp->size->height);
 }
 
-void futer_window_process_event(void *p, futer_event *fep) {
+void futer_window_process_event(void *p, futer_event_t *fep) {
     futer_drawable_t *prevp;
     futer_window *fwp;
-    futer_event *nfep;
+    futer_event_t *nfep;
 
     _p_to_fwp;
 
@@ -341,7 +341,7 @@ futer_window_get_hitbox(futer_window *fwp, futer_drawable_t *fdp) {
     return NULL;
 }
 
-void futer_window_map_callback(void *p, futer_event *fep) {
+void futer_window_map_callback(void *p, futer_event_t *fep) {
     futer_window *fwp;
 
     _p_to_fwp;

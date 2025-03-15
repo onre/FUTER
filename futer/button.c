@@ -139,7 +139,7 @@ void futer_button_draw(void *p) {
     futer_drawinfo_add_primitive(fbp->_drawinfo, cap);
 }
 
-static void futer_button_default_action(void *p, futer_event *e) {
+static void futer_button_default_action(void *p, futer_event_t *e) {
     futer_button *fbp;
 
     _p_to_fbp;

@@ -213,7 +213,7 @@ void futer_send_event_to_window_by_xcb_id(
     futer_event_type evtype, void *data
 ) {
     futer_window *fwp;
-    futer_event *fep;
+    futer_event_t *fep;
 
     fwp = futer_get_window_by_xcb_id(xcb_id);
 

@@ -266,7 +266,7 @@ typedef struct futer_choices futer_choices_t;
 typedef struct futer_color_scheme futer_color_scheme_t;
 typedef struct futer_drawable futer_drawable_t;
 typedef struct futer_drawable_vtable futer_drawable_vtable_t;
-typedef struct futer_drawinfo futer_drawinfo;
+typedef struct futer_drawinfo futer_drawinfo_t;
 typedef struct futer_event futer_event_t;
 typedef struct futer_font_hershey futer_font_hershey_t;
 typedef struct futer_gfxbuf futer_gfxbuf_t;
@@ -300,7 +300,7 @@ typedef struct futer_event futer_event;
     futer_drawable_t *surface;         \
     futer_gfxbuf_t *front;             \
     futer_gfxbuf_t *back;              \
-    futer_drawinfo *_drawinfo;         \
+    futer_drawinfo_t *_drawinfo;       \
     futer_drawable_traits_enum traits; \
     futer_scale_factor scale;          \
     uint32_t eventmask;                \
@@ -696,7 +696,7 @@ typedef struct futer_label {
 
 typedef struct futer_drawinfo_cache_entry_t {
     uint64_t key;
-    futer_drawinfo *drawinfo;
+    futer_drawinfo_t *drawinfo;
 } futer_drawinfo_cache_entry_t;
 
 typedef struct futer_drawinfo_cache_t {
@@ -718,7 +718,7 @@ typedef struct futer_drawinfo {
     futer_size_t *size;
 
     futer_rgb_t bg;
-} futer_drawinfo;
+} futer_drawinfo_t;
 
 typedef struct futer_color_scheme {
     FU_IDENTIFIABLE;

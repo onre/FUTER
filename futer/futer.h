@@ -209,8 +209,8 @@ typedef struct futer_grid {
     futer_pen_t *subdivpen;
     futer_pen_t *highlightpen;
 
-    futer_drawinfo *grid_drawinfo;
-    futer_drawinfo *drawpad_drawinfo;
+    futer_drawinfo_t *grid_drawinfo;
+    futer_drawinfo_t *drawpad_drawinfo;
 
     /* futer_drawinfo_cache_t *gridcache; */
 
@@ -930,7 +930,7 @@ int futer_sync(void);
  * draw.c
  */
 void futer_draw_add_border(
-    futer_drawinfo *dip, int32_t x, int32_t y, uint32_t width,
+    futer_drawinfo_t *dip, int32_t x, int32_t y, uint32_t width,
     uint32_t height, uint8_t border_width, futer_border_type_t type
 );
 /**

@@ -99,7 +99,7 @@ typedef struct futer_gfxbuf_vtable {
      * @returns futer_gfxbuf_t *
      */
     futer_gfxbuf_t *(*draw)(
-        futer_gfxbuf_t *gfxbufp, futer_drawinfo *drawinfo
+        futer_gfxbuf_t *gfxbufp, futer_drawinfo_t *drawinfo
     );
     /* destroy a graphics buffer, freeing related resources
      * @param futer_gfxbuf_t *gfxbufp the buffer

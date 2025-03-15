@@ -418,7 +418,7 @@ static futer_gfxbuf_t *futer_gfxbuf_xcb_set_line_width(
 }
 
 static futer_gfxbuf_t *
-futer_gfxbuf_xcb_draw(futer_gfxbuf_t *gfxbufp, futer_drawinfo *dip) {
+futer_gfxbuf_xcb_draw(futer_gfxbuf_t *gfxbufp, futer_drawinfo_t *dip) {
     if (dip->error) NOPE("drawinfo in error state");
 
     if (!dip->position) dip->position = futer->zero_position;

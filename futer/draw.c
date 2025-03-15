@@ -83,7 +83,7 @@ void futer_draw_one(void *p, futer_position_t *positionp) {
 
 /* add a border with dimensions to a drawinfo */
 void futer_draw_add_border(
-    futer_drawinfo *dip, int32_t x, int32_t y, uint32_t width,
+    futer_drawinfo_t *dip, int32_t x, int32_t y, uint32_t width,
     uint32_t height, uint8_t border_width, futer_border_type_t type
 ) {
     int32_t corr_x, corr_y, corr_w, corr_h, corr;

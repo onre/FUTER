@@ -175,13 +175,13 @@ typedef struct futer_canvas {
     void (*set_canvas_size)(futer_canvas *, futer_size_t *);
 } futer_canvas;
 
-typedef enum futer_grid_options {
-    FUTER_GRIDOPT_NONE,
-    FUTER_GRIDOPT_HILIT_AXIS        = 1,
-    FUTER_GRIDOPT_DRAW_SUBDIVISIONS = (1 << 1),
-} futer_grid_options;
+typedef enum futer_drawable_grid_options {
+    FUTER_DRAWABLE_GRIDOPT_NONE,
+    FUTER_DRAWABLE_GRIDOPT_HILIT_AXIS        = 1,
+    FUTER_DRAWABLE_GRIDOPT_DRAW_SUBDIVISIONS = (1 << 1),
+} futer_drawable_grid_options_t;
 
-typedef struct futer_grid {
+typedef struct futer_drawable_grid {
     FU_DRAWABLE;
 
     uint32_t grid_x_len;
@@ -203,7 +203,7 @@ typedef struct futer_grid {
     uint16_t xstep;
     uint16_t ystep;
 
-    futer_grid_options grid_options;
+    futer_drawable_grid_options_t grid_options;
 
     futer_pen_t *gridpen;
     futer_pen_t *subdivpen;
@@ -224,7 +224,7 @@ typedef struct futer_grid {
     void (*zoom_plus)(void *);
     void (*zoom_minus)(void *);
     void (*zoom_initial)(void *);
-} futer_grid;
+} futer_drawable_grid_t;
 
 typedef struct futer_drawstuff {
     FU_DRAWABLE;
@@ -820,24 +820,24 @@ void futer_canvas_unclick(void *p, futer_event_t *fep);
 /**
  * grid.c
  */
-futer_grid *futer_grid_create(
+futer_drawable_grid_t *futer_drawable_grid_create(
     uint32_t grid_x_len, uint32_t grid_y_len, uint32_t h_lines,
     uint32_t v_lines, uint8_t subdivisions, uint32_t initial_zoom,
-    futer_grid_options grid_options
+    futer_drawable_grid_options_t grid_options
 );
-void futer_grid_draw(void *p);
-void futer_grid_recalc(void *p);
+void futer_drawable_grid_draw(void *p);
+void futer_drawable_grid_recalc(void *p);
 
-void futer_grid_clear(futer_grid *gridp);
-void futer_grid_draw_on_grid(
-    futer_grid *gridp, futer_primitives_t *primp
+void futer_drawable_grid_clear(futer_drawable_grid_t *gridp);
+void futer_drawable_grid_draw_on_grid(
+    futer_drawable_grid_t *gridp, futer_primitives_t *primp
 );
-void futer_grid_click(void *p, futer_event_t *fep);
-void futer_grid_keydown(void *p, futer_event_t *fep);
-void futer_grid_keyup(void *p, futer_event_t *fep);
-void futer_grid_zoom_plus(void *p);
-void futer_grid_zoom_minus(void *p);
-void futer_grid_zoom_initial(void *p);
+void futer_drawable_grid_click(void *p, futer_event_t *fep);
+void futer_drawable_grid_keydown(void *p, futer_event_t *fep);
+void futer_drawable_grid_keyup(void *p, futer_event_t *fep);
+void futer_drawable_grid_zoom_plus(void *p);
+void futer_drawable_grid_zoom_minus(void *p);
+void futer_drawable_grid_zoom_initial(void *p);
 
 
 /**

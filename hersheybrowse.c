@@ -11,7 +11,7 @@ static uint16_t glyphfontindex;
 #endif
 static futer_drawstuff *drawstuffp;
 static int16_t basegi;
-static futer_grid *grid;
+static futer_drawable_grid_t *grid;
 static futer_colorpicker *colorpicker;
 
 #define X_SQUARES 16

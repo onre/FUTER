@@ -24,7 +24,7 @@
 typedef struct kerningclub_state_t {
     uint8_t line_width;
     futer_canvas *glyphcanvas;
-    futer_grid *glyphgrid;
+    futer_drawable_grid_t *glyphgrid;
 
     futer_button *render;
 

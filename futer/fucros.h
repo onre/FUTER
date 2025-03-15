@@ -262,10 +262,10 @@
         canvasp = (futer_canvas *) p; \
     } while (0)
 
-#define _p_to_gridp               \
-    do {                          \
-        FUCHECK(p, FUTYPE_GRID);  \
-        gridp = (futer_grid *) p; \
+#define _p_to_gridp                          \
+    do {                                     \
+        FUCHECK(p, FUTYPE_GRID);             \
+        gridp = (futer_drawable_grid_t *) p; \
     } while (0)
 
 #define _p_to_drawstuffp                    \

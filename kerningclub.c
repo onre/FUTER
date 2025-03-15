@@ -140,7 +140,7 @@ void old_render_cb(void *p, futer_event_t *fep) {
     futer_string_t *str;
     futer_extents *extents;
 
-    futer_grid_clear(s->glyphgrid);
+    futer_drawable_grid_clear(s->glyphgrid);
 
 #if 0
     str = futer_string_new(
@@ -151,7 +151,7 @@ void old_render_cb(void *p, futer_event_t *fep) {
         futer_render_text_get_real_extents(str, s->font, s->scale);
 
     /**
-     * the draw_on_grid() function of the futer_grid drawable draws
+     * the draw_on_grid() function of the futer_drawable_grid drawable draws
      * things on the virtual coordinate system, so that the results
      * can be inspected with the grid providing scale reference.
      *
@@ -163,7 +163,7 @@ void old_render_cb(void *p, futer_event_t *fep) {
      * in the program global state object and can be adjusted by
      * buttons.
      */
-    futer_grid_draw_on_grid(
+    futer_drawable_grid_draw_on_grid(
         s->glyphgrid,
         futer_render_text(
             str,
@@ -688,14 +688,14 @@ int main(int argc, char **argv) {
      * all drawing operations can be done, just like on any other drawable.
      */
 
-    s->glyphgrid = futer_grid_create(
+    s->glyphgrid = futer_drawable_grid_create(
         GRID_WIDTH,
         GRID_HEIGHT,
         GRID_H_LINES,
         GRID_V_LINES,
         GRID_SUBDIV,
         INITIAL_ZOOM,
-        FUTER_GRIDOPT_NONE
+        FUTER_DRAWABLE_GRIDOPT_NONE
     );
     s->glyphgrid->d.set_size(s->glyphgrid, s->glyphcanvas->canvas_size);
     s->glyphgrid->d.set_position(s->glyphgrid, futer->zero_position);

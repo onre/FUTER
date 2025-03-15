@@ -83,20 +83,6 @@ void futer_window_draw(void *p) {
     /**
      * note to self: draw to window, not to drawable.
      */
-#if 0
-    xcb_copy_area(
-        futer->screen->xcb_conn,
-        /* fwp->xcb_drawable, */ fwp->frontbuf,
-        fwp->xcb_window,
-        futer->screen->copyarea_gc,
-        0,
-        0,
-        0,
-        0,
-        fwp->size->width,
-        fwp->size->height
-    );
-#endif
     fwp->window->v->copy_area(
         fwp->window,
         fwp->front,
@@ -106,6 +92,45 @@ void futer_window_draw(void *p) {
         0,
         fwp->size->width,
         fwp->size->height
+    );
+}
+
+/**
+ * draw a part of window->front to window->window. handy for expose events.
+ * @param void *p the window
+ * @param int32_t x
+ * @param int32_t y
+ * @param uint32_t width
+ * @param uint32_t height
+ *
+ * checks for FUTER_W_MAPPED and the existence of frontbuf
+ */
+void futer_window_draw_partial(
+    void *p, int32_t x, int32_t y, uint32_t width, uint32_t height
+) {
+    futer_window *fwp;
+
+    _p_to_fwp;
+
+    C();
+
+    if (!(fwp->wstate & FUTER_W_MAPPED)) {
+        debugprintf(D_X "won't draw window before it is mapped\n");
+        return;
+    }
+
+    if (!fwp->window) {
+        debugprintf(D_WTF "no window?\n");
+        return;
+    }
+
+    if (!fwp->front /* && !fwp->_drawinfo->xcb_drawable */) {
+        debugprintf(D_WTF "no front?\n");
+        return;
+    }
+
+    fwp->window->v->copy_area(
+        fwp->window, fwp->front, x, y, x, y, width, height
     );
 }
 
@@ -133,7 +158,8 @@ void futer_window_process_event(void *p, futer_event *fep) {
 
     switch (fep->type) {
     case FUTER_E_EXPOSED:
-        futer_surface_provoke_recursively(fwp);
+
+        /* futer_surface_provoke_recursively(fwp); */
         break;
     case FUTER_E_BUTTON_PRESS:
         for (int i = 0; i < fwp->nhitboxes; i++) {
@@ -176,6 +202,7 @@ void futer_window_process_event(void *p, futer_event *fep) {
         break;
     case FUTER_E_MAPPED:
         futer_window_map_callback(fwp, fep);
+        futer_surface_provoke_recursively(fwp);
         fwp->state->draw |= FUTER_S_MUST_UPDATE | FUTER_S_MUST_REDRAW;
         break;
     case FUTER_E_REFRESH_REQUEST:

@@ -1,14 +1,12 @@
 #pragma once
 
-#include "futer.h"
-#include "futypes.h"
 #include "os.h"
 
 #define FUPRINT_TERSE         1
 #define FUPRINT_VERBOSE       2
 #define FUPRINT_EXTRA_VERBOSE 3
 
-char *futype_str(futyped *fp, int verbosity);
+char *futype_str(void *p, int verbosity);
 
 #define D_PRINT "        lp0: "
 
@@ -53,21 +51,6 @@ void debugprintf(char *fmt, ...);
         );                                                    \
         free(_fdstr);                                         \
     } while (0)
-
-#ifdef DEBUG
-
-static inline void
-_wtf_drawable(futer_drawable_t *drawablep, const char *str) {
-    char *fdpstr = FUPR(drawablep);
-    debugprintf(D_PRINT "%s: %s\n", fdpstr, str);
-    free(fdpstr);
-}
-
-#else /* !DEBUG */
-
-#define _wtf_drawable(...)
-
-#endif /* DEBUG */
 
 #define eprintf(...)                  \
     do {                              \

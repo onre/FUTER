@@ -22,7 +22,7 @@
 #define _progstate   ((kerningclubstate_t *) futer->prog->state)
 
 typedef struct kerningclub_state_t {
-    uint8_t lineweight;
+    uint8_t line_width;
     futer_canvas *glyphcanvas;
     futer_grid *glyphgrid;
 
@@ -32,8 +32,8 @@ typedef struct kerningclub_state_t {
     futer_button *magnify_zero;
     futer_button *magnify_plus;
 
-    futer_button *linewidthplus;
-    futer_button *linewidthminus;
+    futer_button *line_width_plus;
+    futer_button *line_width_minus;
 
     futer_button *scale_minus;
     futer_button *scale_plus;

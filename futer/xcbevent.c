@@ -7,8 +7,12 @@
 #include "xcb.h"
 
 void futer_xcbevent_init(void) {
-    futer_thread_create(FUTER_THREAD_XC8MASTER, futer,
-                        futer_xcbevent_thread_run, "XC8master");
+    futer_thread_create(
+        FUTER_THREAD_XC8MASTER,
+        futer,
+        futer_xcbevent_thread_run,
+        "XC8master"
+    );
 }
 
 void *futer_xcbevent_thread_run(void *arg) {
@@ -22,8 +26,7 @@ void *futer_xcbevent_thread_run(void *arg) {
 
     while (1) {
         FUTER_GET_LCP(lcp);
-        if (lcp == FUTER_LCP_DYING)
-            pthread_exit(0);
+        if (lcp == FUTER_LCP_DYING) pthread_exit(0);
 
         futer_handle_pending_xcb_events();
     }
@@ -52,8 +55,7 @@ void futer_handle_pending_xcb_events(void) {
         if (!e) /* I/O error, so we are probably shutting down */
             return;
 
-        if (!(e->response_type & ~0x80))
-            continue;
+        if (!(e->response_type & ~0x80)) continue;
 
         fep = NULL;
         fwp = NULL;
@@ -61,23 +63,30 @@ void futer_handle_pending_xcb_events(void) {
         INCSTAT(xcbevents);
 #ifdef FUTER_DEBUG_PRINT_EVENTS
         if (e->response_type != XCB_MOTION_NOTIFY)
-            debugprintf(D_X "%s\n",
-                        futer_xevent_to_str(e->response_type & ~0x80));
+            debugprintf(
+                D_X "%s\n",
+                futer_xevent_to_str(e->response_type & ~0x80)
+            );
 #endif
 
         switch (e->response_type & ~0x80) {
         case XCB_MOTION_NOTIFY:
-            motionnotify         = (xcb_motion_notify_event_t *) e;
+            motionnotify = (xcb_motion_notify_event_t *) e;
+            pthread_mutex_lock(&futer->mutex.pointer);
             futer->pointer_x     = motionnotify->event_x;
             futer->pointer_y     = motionnotify->event_y;
             futer->pointer_state = motionnotify->state;
+            pthread_mutex_unlock(&futer->mutex.pointer);
             break;
         case XCB_MAP_NOTIFY:
             mapnotify = (xcb_map_notify_event_t *) e;
 
-            futer_send_event_to_window_by_xcb_id(mapnotify->window,
-                                                 FUTER_S_ALL_GOOD,
-                                                 FUTER_E_MAPPED, NULL);
+            futer_send_event_to_window_by_xcb_id(
+                mapnotify->window,
+                FUTER_S_ALL_GOOD,
+                FUTER_E_MAPPED,
+                NULL
+            );
 
             break;
         case XCB_REPARENT_NOTIFY:
@@ -92,13 +101,21 @@ void futer_handle_pending_xcb_events(void) {
         case XCB_EXPOSE:
             expose = (xcb_expose_event_t *) e;
 
-            debugprintf(D_PLZ "expose: %d, %d  %dx%d   %d\n", expose->x,
-                        expose->y, expose->width, expose->height,
-                        expose->count);
+            debugprintf(
+                D_PLZ "expose: %d, %d  %dx%d   %d\n",
+                expose->x,
+                expose->y,
+                expose->width,
+                expose->height,
+                expose->count
+            );
 
-            futer_send_event_to_window_by_xcb_id(expose->window,
-                                                 FUTER_S_MUST_REDRAW,
-                                                 FUTER_E_EXPOSED, NULL);
+            futer_send_event_to_window_by_xcb_id(
+                expose->window,
+                FUTER_S_MUST_REDRAW,
+                FUTER_E_EXPOSED,
+                NULL
+            );
 
             break;
         case XCB_RESIZE_REQUEST:
@@ -106,8 +123,11 @@ void futer_handle_pending_xcb_events(void) {
             fwp    = futer_get_window_by_xcb_id(resreq->window);
 
             if (fwp) {
-                debugprintf(D_X "resize to %d x %d plz\n",
-                            resreq->width, resreq->height);
+                debugprintf(
+                    D_X "resize to %d x %d plz\n",
+                    resreq->width,
+                    resreq->height
+                );
 
                 if (resreq->width != fwp->size->width
                     || resreq->height != fwp->size->height) {
@@ -116,16 +136,20 @@ void futer_handle_pending_xcb_events(void) {
                     szp = futer_size_new(resreq->width, resreq->height);
 
                     futer_send_event_to_window_by_xcb_id(
-                        resreq->window, FUTER_S_MUST_RECALC,
-                        FUTER_E_RESIZED, szp);
+                        resreq->window,
+                        FUTER_S_MUST_RECALC,
+                        FUTER_E_RESIZED,
+                        szp
+                    );
                 } else {
-                    debugprintf(D_X
-                                "resize request to current size?\n");
+                    debugprintf(D_X "resize request to current size?\n"
+                    );
                 }
             } else {
                 debugprintf(
                     D_X "ResizeRequest event for unknown window %d\n",
-                    resreq->window);
+                    resreq->window
+                );
             }
             break;
         case XCB_VISIBILITY_NOTIFY:
@@ -148,15 +172,19 @@ void futer_handle_pending_xcb_events(void) {
                     || cfgnotify->height != fwp->size->height) {
 
                     futer_send_event_to_window_by_xcb_id(
-                        cfgnotify->window, FUTER_S_MUST_RECALC,
+                        cfgnotify->window,
+                        FUTER_S_MUST_RECALC,
                         FUTER_E_RESIZED,
-                        futer_size_new(cfgnotify->width,
-                                       cfgnotify->height));
+                        futer_size_new(
+                            cfgnotify->width, cfgnotify->height
+                        )
+                    );
                 }
             } else {
                 debugprintf(
                     D_X "ConfigureNotify event for unknown window %d\n",
-                    cfgnotify->window);
+                    cfgnotify->window
+                );
             }
             break;
         case XCB_BUTTON_RELEASE:
@@ -165,8 +193,9 @@ void futer_handle_pending_xcb_events(void) {
             if (fwp) {
                 xcb_button_release_event_t *ne;
 
-                calloc_and_check(ne, 1,
-                                 sizeof(xcb_button_release_event_t));
+                calloc_and_check(
+                    ne, 1, sizeof(xcb_button_release_event_t)
+                );
 
                 memcpy(ne, e, sizeof(xcb_button_release_event_t));
 
@@ -174,27 +203,32 @@ void futer_handle_pending_xcb_events(void) {
                 fep->data     = ne;
                 fep->datalen  = sizeof(xcb_button_release_event_t);
                 fep->position = futer_position_new(
-                    releaseevent->event_x, releaseevent->event_y);
+                    releaseevent->event_x, releaseevent->event_y
+                );
                 fep->target = fwp;
 
                 futer_event_add(fep, futer);
             } else {
-                debugprintf(D_X "unknown window %d\n",
-                            releaseevent->event);
+                debugprintf(
+                    D_X "unknown window %d\n", releaseevent->event
+                );
             }
             break;
         case XCB_BUTTON_PRESS:
             pressevent = (xcb_button_press_event_t *) e;
             fwp        = futer_get_window_by_xcb_id(pressevent->event);
 #ifdef FUTER_DEBUG_PRINT_EVENTS
-            debugprintf(D_X "button press event detail: %d\n",
-                        pressevent->detail);
+            debugprintf(
+                D_X "button press event detail: %d\n",
+                pressevent->detail
+            );
 #endif
             if (fwp) {
                 xcb_button_press_event_t *ne;
 
-                calloc_and_check(ne, 1,
-                                 sizeof(xcb_button_press_event_t));
+                calloc_and_check(
+                    ne, 1, sizeof(xcb_button_press_event_t)
+                );
 
                 memcpy(ne, e, sizeof(xcb_button_press_event_t));
 
@@ -202,14 +236,16 @@ void futer_handle_pending_xcb_events(void) {
                 fep->data     = ne;
                 fep->datalen  = sizeof(xcb_button_press_event_t);
                 fep->code     = pressevent->detail;
-                fep->position = futer_position_new(pressevent->event_x,
-                                                   pressevent->event_y);
-                fep->target   = fwp;
+                fep->position = futer_position_new(
+                    pressevent->event_x, pressevent->event_y
+                );
+                fep->target = fwp;
 
                 futer_event_add(fep, futer);
             } else {
-                debugprintf(D_X "unknown window %d\n",
-                            pressevent->event);
+                debugprintf(
+                    D_X "unknown window %d\n", pressevent->event
+                );
             }
             break;
         case XCB_KEY_PRESS:
@@ -217,35 +253,30 @@ void futer_handle_pending_xcb_events(void) {
 
             fep       = futer_event_new(FUTER_E_KEYDOWN);
             fep->code = keypress->detail;
-            if (futer->focused)
-                fep->target = futer->focused;
+            if (futer->focused) fep->target = futer->focused;
             else
                 fep->target =
                     futer_get_window_by_xcb_id(keypress->event);
 
-            if (fep->target)
-                futer_event_add(fep, futer);
+            if (fep->target) futer_event_add(fep, futer);
             break;
         case XCB_KEY_RELEASE:
             keyrelease = (xcb_key_release_event_t *) e;
 
             fep        = futer_event_new(FUTER_E_KEYUP);
             fep->code  = keyrelease->detail;
-            if (futer->focused)
-                fep->target = futer->focused;
+            if (futer->focused) fep->target = futer->focused;
             else
                 fep->target =
                     futer_get_window_by_xcb_id(keyrelease->event);
 
-            if (fep->target)
-                futer_event_add(fep, futer);
+            if (fep->target) futer_event_add(fep, futer);
             break;
         default:
             break;
         }
 
-        if (e)
-            free(e);
+        if (e) free(e);
 
         futer_flush();
     }

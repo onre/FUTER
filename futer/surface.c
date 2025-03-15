@@ -5,11 +5,12 @@
 #include "gfxbuf.h"
 
 const static futer_surface_vtable_t _futer_surface_global_vtable = {
-    .relayout = futer_surface_relayout,
-    .copy_sub = futer_surface_copy_sub,
-    .add_sub  = futer_surface_add_sub,
-    .draw_sub = NULL,
-    .update   = futer_surface_update,
+    .relayout            = futer_surface_relayout,
+    .copy_sub            = futer_surface_copy_sub,
+    .add_sub             = futer_surface_add_sub,
+    .draw_sub            = NULL,
+    .update              = futer_surface_update,
+    .provoke_recursively = futer_surface_provoke_recursively,
 };
 
 void futer_surface_init(void *p) {
@@ -50,7 +51,7 @@ void futer_surface_clear_sub_rect(void *p, void *s) {
  * the buffer from which the copying commences is indicated in the
  * subdrawable's drawinfo flags.
  */
-void futer_surface_copy_sub(void *p, void *s) {
+futer_surface_t *futer_surface_copy_sub(void *p, void *s) {
     futer_surface_t *surfacep;
     futer_drawable_t *subp;
 
@@ -69,9 +70,11 @@ void futer_surface_copy_sub(void *p, void *s) {
         subp->size->width,
         subp->size->height
     );
+
+    return surfacep;
 }
 
-void futer_surface_add_sub(void *p, void *s) {
+futer_surface_t *futer_surface_add_sub(void *p, void *s) {
     futer_surface_t *surfacep;
     futer_drawable_t *subp;
 
@@ -97,12 +100,14 @@ void futer_surface_add_sub(void *p, void *s) {
     subp->surface = (futer_drawable_t *) surfacep;
 
     surfacep->state->draw |= FUTER_S_MUST_RELAYOUT;
+
+    return surfacep;
 }
 
 /* go through the surface's subdrawables, copy the redrawn ones upwards,
  * clear the flag and redraw self if any were found.
  */
-void futer_surface_update(void *p) {
+futer_surface_t *futer_surface_update(void *p) {
     futer_surface_t *surfacep;
     int found = 0;
 
@@ -118,12 +123,14 @@ void futer_surface_update(void *p) {
     }
 
     if (found) surfacep->d.redraw(surfacep);
+
+    return surfacep;
 }
 
 /**
  * re-layout all subs on the surface.
  */
-void futer_surface_relayout(void *p) {
+futer_surface_t *futer_surface_relayout(void *p) {
     futer_surface_t *surfacep;
 
     _p_to_surfacep;
@@ -131,11 +138,13 @@ void futer_surface_relayout(void *p) {
     futer_layout_drawables_on_drawable(
         surfacep, surfacep->subs, surfacep->nsubs
     );
+
+    return surfacep;
 }
 
 /* send a provocation to all subdrawables of surface p
  */
-void futer_surface_provoke_recursively(void *p) {
+futer_surface_t *futer_surface_provoke_recursively(void *p) {
     futer_surface_t *surfacep;
 
     _p_to_surfacep;
@@ -150,4 +159,6 @@ void futer_surface_provoke_recursively(void *p) {
             futer_drawable_provoke(surfacep->subs[i]);
         }
     }
+
+    return surfacep;
 }

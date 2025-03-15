@@ -21,7 +21,7 @@ const static char *_even7runner_name   = FUTER_THREAD_NAME_EVEN7RUNNER;
 const static char *_1nterval_name      = FUTER_THREAD_NAME_1NTERVAL;
 const static char *_other_name         = FUTER_THREAD_NAME_OTHER;
 
-static void futer_thread_me_ptr_set(futer_thread_t **threadp);
+static void futer_thread_me_ptr_set(void);
 static void futer_thread_me_ptr_key_alloc(void);
 static void futer_thread_generic_specific_destroy(void *buf);
 
@@ -42,8 +42,9 @@ void futer_thread_shutdown(void) {
         if (futer->threads[i]->type != FUTER_THREAD_MA1N
             && futer->threads[i]->state != FUTER_THREAD_STATE_NONE
             && futer->threads[i]->thread_id)
-            pthread_sigqueue(futer->threads[i]->thread_id, SIGUSR2,
-                             (union sigval) 0);
+            pthread_sigqueue(
+                futer->threads[i]->thread_id, SIGUSR2, (union sigval) 0
+            );
 
     debugprintf(D_ANGSTA "waiting for everyone to die\n");
 
@@ -55,19 +56,28 @@ void futer_thread_shutdown(void) {
 }
 
 void futer_thread_init(void) {
-    calloc_and_check(futer->threads, FUTER_INITIAL_THREADS,
-                     sizeof(futer_thread_t));
+    calloc_and_check(
+        futer->threads, FUTER_INITIAL_THREADS, sizeof(futer_thread_t)
+    );
     futer->athreads = FUTER_INITIAL_THREADS;
 
-    futer_thread_create(FUTER_THREAD_MA1N, futer, NULL,
-                        "main thread" /* futer->prog->name->bytes */);
+    futer_thread_create(
+        FUTER_THREAD_MA1N,
+        futer,
+        NULL,
+        "main thread" /* futer->prog->name->bytes */
+    );
     debugprintf(" >>> %16s [%lx]\n", "ma1n", pthread_self());
+    pthread_once(&_me_ptr_once, futer_thread_me_ptr_key_alloc);
+    futer_thread_me_ptr_set();
 }
 
 void futer_thread_realloc(void) {
-    reallocarray_and_check(futer->threads,
-                           futer->athreads + FUTER_INITIAL_THREADS,
-                           sizeof(futer_thread_t));
+    reallocarray_and_check(
+        futer->threads,
+        futer->athreads + FUTER_INITIAL_THREADS,
+        sizeof(futer_thread_t)
+    );
     futer->athreads += FUTER_INITIAL_THREADS;
 }
 
@@ -79,13 +89,11 @@ futer_thread_t *futer_thread_get(pthread_t thread_id) {
 }
 
 futer_thread_t *futer_thread_self(void) {
-    futer_thread_t **selfp;
-    selfp = pthread_getspecific(_me_ptr);
-    return *selfp;
+    return pthread_getspecific(_me_ptr);
 }
 
-futer_thread_t *futer_thread_new(futer_thread_type_enum type,
-                                 futyped *owner) {
+futer_thread_t *
+futer_thread_new(futer_thread_type_enum type, futyped *owner) {
     futer_thread_t *threadp;
 
     calloc_and_check(threadp, 1, sizeof(futer_thread_t));
@@ -99,8 +107,10 @@ futer_thread_t *futer_thread_new(futer_thread_type_enum type,
     return threadp;
 }
 
-void futer_thread_create(futer_thread_type_enum type, void *owner,
-                         void *(*func)(void *), char *name) {
+void futer_thread_create(
+    futer_thread_type_enum type, void *owner, void *(*func)(void *),
+    char *name
+) {
     futer_interval_state_t istate;
     futer_thread_t *threadp;
     struct timespec timeout;
@@ -111,16 +121,14 @@ void futer_thread_create(futer_thread_type_enum type, void *owner,
     memset(&timeout, 0, sizeof(struct timespec));
     memset(&now, 0, sizeof(struct timeval));
 
-    if (type & futer->systhreads)
-        futer_panic("duplicate systhread");
+    if (type & futer->systhreads) futer_panic("duplicate systhread");
 
     /* stop the tick just in case. */
     istate = futer_interval_state_set(FUTER_INTERVAL_PAUSED);
 
     pthread_mutex_lock(&futer->mutex.thread_mgmt);
 
-    if (futer->nthreads == futer->athreads)
-        futer_thread_realloc();
+    if (futer->nthreads == futer->athreads) futer_thread_realloc();
 
     threadp                         = futer_thread_new(type, owner);
     threadp->started                = millis();
@@ -169,8 +177,7 @@ void futer_thread_create(futer_thread_type_enum type, void *owner,
 
         ret = pthread_create(&threadp->thread_id, NULL, func, threadp);
 
-        if (ret)
-            futer_panic("pthread_create");
+        if (ret) futer_panic("pthread_create");
 
         gettimeofday(&now, NULL);
 
@@ -178,16 +185,16 @@ void futer_thread_create(futer_thread_type_enum type, void *owner,
         timeout.tv_nsec = now.tv_usec * 1000;
 
         while (ret != ETIMEDOUT) {
-            ret = pthread_cond_timedwait(&futer->condvar.thread_started,
-                                         &futer->mutex.thread_start,
-                                         &timeout);
+            ret = pthread_cond_timedwait(
+                &futer->condvar.thread_started,
+                &futer->mutex.thread_start,
+                &timeout
+            );
 
-            if (threadp->state != FUTER_THREAD_STATE_STARTING)
-                break;
+            if (threadp->state != FUTER_THREAD_STATE_STARTING) break;
         }
 
-        if (ret == ETIMEDOUT)
-            NOPE("thread start timed out!");
+        if (ret == ETIMEDOUT) NOPE("thread start timed out!");
 
         INCSTAT(threads);
 
@@ -208,6 +215,7 @@ void futer_thread_runner_init(futer_thread_t *me) {
     int err;
 
     pthread_once(&_me_ptr_once, futer_thread_me_ptr_key_alloc);
+    futer_thread_me_ptr_set();
 
     memset(&sa_shutdown, 0, sizeof(struct sigaction));
 
@@ -235,8 +243,7 @@ void futer_thread_runner_init(futer_thread_t *me) {
     sigaddset(&ignsigs, SIGCONT);
 
     err = pthread_sigmask(SIG_BLOCK, &ignsigs, NULL);
-    if (err)
-        NOPE("could not block all signals");
+    if (err) NOPE("could not block all signals");
 }
 
 /* call this once the runner is done initializing */
@@ -251,20 +258,17 @@ futer_thread_t **futer_thread_me_ptr_get(void) {
     return (futer_thread_t **) pthread_getspecific(_me_ptr);
 }
 
-static void futer_thread_me_ptr_set(futer_thread_t **threadp) {
-    futer_thread_t **mythreadp;
-    mythreadp  = pthread_getspecific(_me_ptr);
-    *mythreadp = *threadp;
+static void futer_thread_me_ptr_set(void) {
+    futer_thread_t **threadp;
+
+    threadp  = malloc(sizeof(futer_thread_t *));
+    *threadp = futer_thread_get(pthread_self());
+
+    pthread_setspecific(_me_ptr, *threadp);
 }
 
 static void futer_thread_me_ptr_key_alloc(void) {
-    futer_thread_t *threadp;
     pthread_key_create(&_me_ptr, futer_thread_generic_specific_destroy);
-    pthread_setspecific(_me_ptr, malloc(sizeof(futer_thread_t *)));
-
-    threadp = futer_thread_get(pthread_self());
-
-    futer_thread_me_ptr_set(&threadp);
 }
 
 static void futer_thread_generic_specific_destroy(void *p) { free(p); }

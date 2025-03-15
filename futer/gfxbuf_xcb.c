@@ -80,15 +80,16 @@ static futer_errorstate_t futer_gfxbuf_xcb_draw_primitive(
             srcstr = FUPRINT(copyareap->src);
 
             debugprintf(
-                D_PLZ "copyarea: %dx%d from %s@%d,%d to %s@%d,%d\n",
+                D_PLZ
+                "copyarea: \n\t\t\t\t     %4dx%4d\n\t\t\t\tfrom %4d,%4d @ %s\n\t\t\t\t  to %4d,%4d @ %s\n",
                 copyareap->width,
                 copyareap->height,
-                srcstr,
                 copyareap->srcx,
                 copyareap->srcy,
-                dststr,
+                srcstr,
                 copyareap->dstx,
-                copyareap->dsty
+                copyareap->dsty,
+                dststr
             );
             free(srcstr);
             free(dststr);
@@ -230,6 +231,28 @@ static futer_gfxbuf_t *futer_gfxbuf_xcb_copy_area(
     int32_t srcy, int32_t dstx, int32_t dsty, uint32_t width,
     uint32_t height
 ) {
+#ifdef FUTER_DEBUG_COPYAREA
+    {
+        char *srcstr, *dststr;
+        dststr = FUPRINT(gfxbufp);
+        srcstr = FUPRINT(srcbuf);
+
+        debugprintf(
+            D_PLZ
+            "copyarea: \n\t\t\t\t     %4dx%4d\n\t\t\t\tfrom %4d,%4d @ %s\n\t\t\t\t  to %4d,%4d @ %s\n",
+            width,
+            height,
+            srcx,
+            srcy,
+            srcstr,
+            dstx,
+            dsty,
+            dststr
+        );
+        free(srcstr);
+        free(dststr);
+    }
+#endif
     xcb_copy_area(
         _xcb_c,
         srcbuf->xcb->drawable,

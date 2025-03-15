@@ -5,7 +5,7 @@
 
 #include "kerningclub.h"
 
-#define DISABLE_MOST_BUTTONS
+#undef DISABLE_MOST_BUTTONS
 
 /**
  * first, let's define a bunch of functions.
@@ -20,8 +20,6 @@ void info_cb(void *p, futer_binding_t *bip) {
      */
     kerningclub_state_t *s;
     futer_string *str;
-
-    return;
 
     if (bip->now) {
         /**
@@ -41,19 +39,14 @@ void info_cb(void *p, futer_binding_t *bip) {
 	 * permanently coupled. or at least as long as no-one writes
 	 * outside their malloc()s.
 	 */
-#if 0
-        str = futer_string_new_asprintf("Zoom %d\nLine weight %d\n",
-                                        s->glyphgrid->zoom,
-                                        s->lineweight);
-        s->info->set_string(s->info, str);
-        futer_string_destroy(str);
-#else
-        str = futer_string_new_asprintf(
-            "%d, %d\n", futer->pointer_x, futer->pointer_y
+
+        str         = futer_string_new_asprintf(
+            "Zoom %d\nLine weight %d\n",
+            s->glyphgrid->zoom,
+            s->line_width
         );
         s->info->set_string(s->info, str);
         futer_string_destroy(str);
-#endif
     }
 }
 
@@ -75,7 +68,7 @@ void font_name_cb(void *p, futer_binding_t *bip) {
         s->font_name->set_string(s->font_name, str);
         futer_string_destroy(str);
 
-        update(s);
+        s->font_name->d.provoke(s->font_name);
     }
 }
 
@@ -91,16 +84,16 @@ void update(kerningclub_state_t *s) { ; }
  */
 void linewidthminus_cb(void *p, futer_event *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
-    if (s->lineweight > 0) {
-        s->lineweight--;
+    if (s->line_width > 0) {
+        s->line_width--;
         render_cb(p, fep);
     }
 }
 
 void linewidthplus_cb(void *p, futer_event *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
-    if (s->lineweight < FUTER_LINE_WEIGHTS - 1) {
-        s->lineweight++;
+    if (s->line_width < FUTER_LINE_WEIGHTS - 1) {
+        s->line_width++;
         render_cb(p, fep);
     }
 }
@@ -129,16 +122,27 @@ void previous_font_cb(void *p, futer_event *fep) {
     render_cb(p, fep);
 }
 
+void render_cb(void *p, futer_event *fep) {
+    kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
+    futer_string *str;
+    futer_extents *extents;
+
+    s->lorem->font = s->font;
+    s->lorem->state->draw |= FUTER_S_MUST_REDRAW;
+    s->lorem->d.provoke(s->lorem);
+}
+
 /**
  * renders the alphabet and numbers.
  */
-void render_cb(void *p, futer_event *fep) {
+void old_render_cb(void *p, futer_event *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
     futer_string *str;
     futer_extents *extents;
 
     futer_grid_clear(s->glyphgrid);
 
+#if 0
     str = futer_string_new(
         "ABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n1234567890\n\nThe quick brown fox jumps\n over the lazy dog.\n\nAll work and no play\nmakes Jack a dull boy.\n\nLorem ipsum dolor sit amet,\nconsectetur adipisci elit,\nsed eiusmod tempor incidunt ut\nlabore et dolore magna aliqua."
     );
@@ -166,7 +170,7 @@ void render_cb(void *p, futer_event *fep) {
             s->font,
             &futer_gimme_pen(
                 FUTER_COLPURP_EMPHASIS, NULL
-            )[s->lineweight],
+            )[s->line_width],
             FUTER_BASE_SCALE,
             0 - extents->width / 2,
             0 - extents->height / 2
@@ -174,6 +178,9 @@ void render_cb(void *p, futer_event *fep) {
     );
     futer_string_destroy(str);
     free(extents);
+#endif
+    s->lorem->state->draw |= FUTER_S_MUST_REDRAW;
+    s->lorem->d.provoke(s->lorem);
 }
 
 /**
@@ -225,7 +232,6 @@ void quit_cb(void *p, futer_event *fep) { futer_quit(0); }
 void map_cb(void *p, futer_event *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
 
-#ifndef DISABLE_MOST_BUTTONS
 
     /**
      * here we set up bindings for watching the grid zoom variable in
@@ -237,10 +243,9 @@ void map_cb(void *p, futer_event *fep) {
      * function and a void * to any arbitrary data we want to send. we
      * send a NULL as we don't have anything to send.
      */
-#if 0
+
     futer_binding_add(s->info, &s->glyphgrid->zoom, 1, info_cb, NULL);
-    futer_binding_add(s->info, &s->lineweight, 1, info_cb, NULL);
-#endif
+    futer_binding_add(s->info, &s->line_width, 1, info_cb, NULL);
     /**
      * another one for the font name.
      */
@@ -258,6 +263,7 @@ void map_cb(void *p, futer_event *fep) {
     s->font       = futer_font_get_by_name("Principal");
     s->font_index = 0;
 
+#if 0
     futer_binding_add(s->info, &futer->pointer_x, 2, info_cb, NULL);
     futer_binding_add(s->info, &futer->pointer_y, 2, info_cb, NULL);
 #endif
@@ -464,18 +470,18 @@ int main(int argc, char **argv) {
      * "Line width +" button
      */
 
-    s->linewidthplus = futer_button_create(NULL);
-    s->linewidthplus->d.set_size(
-        s->linewidthplus, futer_size_new(buttonwidth, buttonheight)
+    s->line_width_plus = futer_button_create(NULL);
+    s->line_width_plus->d.set_size(
+        s->line_width_plus, futer_size_new(buttonwidth, buttonheight)
     );
 
-    s->linewidthplus->d.set_position(
-        s->linewidthplus,
+    s->line_width_plus->d.set_position(
+        s->line_width_plus,
         futer_position_new(buttonoffset, buttonheight * 3 + EMS(2, 8))
     );
 
-    s->linewidthplus->d.set_placement(
-        s->linewidthplus,
+    s->line_width_plus->d.set_placement(
+        s->line_width_plus,
         futer_placement_new(
             FUTER_PLACEMENT_ABSOLUTE,
             FUTER_X_ORIGIN_LEFT,
@@ -484,29 +490,29 @@ int main(int argc, char **argv) {
             FUTER_POS_V_ABS
         )
     );
-    s->linewidthplus->d.click = linewidthplus_cb;
+    s->line_width_plus->d.click = linewidthplus_cb;
 
     futer_button_set_label(
-        s->linewidthplus, futer_string_new("Line width +")
+        s->line_width_plus, futer_string_new("Line width +")
     );
-    mainwin->s.add_sub(mainwin, s->linewidthplus);
+    mainwin->s.add_sub(mainwin, s->line_width_plus);
 
     /**
      * "Line width -" button
      */
 
-    s->linewidthminus = futer_button_create(NULL);
-    s->linewidthminus->d.set_size(
-        s->linewidthminus, futer_size_new(buttonwidth, buttonheight)
+    s->line_width_minus = futer_button_create(NULL);
+    s->line_width_minus->d.set_size(
+        s->line_width_minus, futer_size_new(buttonwidth, buttonheight)
     );
 
-    s->linewidthminus->d.set_position(
-        s->linewidthminus,
+    s->line_width_minus->d.set_position(
+        s->line_width_minus,
         futer_position_new(buttonoffset, buttonheight * 4 + EMS(2, 10))
     );
 
-    s->linewidthminus->d.set_placement(
-        s->linewidthminus,
+    s->line_width_minus->d.set_placement(
+        s->line_width_minus,
         futer_placement_new(
             FUTER_PLACEMENT_ABSOLUTE,
             FUTER_X_ORIGIN_LEFT,
@@ -515,12 +521,12 @@ int main(int argc, char **argv) {
             FUTER_POS_V_ABS
         )
     );
-    s->linewidthminus->d.click = linewidthminus_cb;
+    s->line_width_minus->d.click = linewidthminus_cb;
 
     futer_button_set_label(
-        s->linewidthminus, futer_string_new("Line width -")
+        s->line_width_minus, futer_string_new("Line width -")
     );
-    mainwin->s.add_sub(mainwin, s->linewidthminus);
+    mainwin->s.add_sub(mainwin, s->line_width_minus);
     /**
      * "Line width +" button
      */
@@ -716,8 +722,7 @@ int main(int argc, char **argv) {
 
     mainwin->s.add_sub(mainwin, s->glyphcanvas);
 
-    s->lorem =
-        futer_drawable_simpletext_create(FUTER_IPSUM, NULL, NULL);
+    s->lorem = futer_drawable_simpletext_create(FUTER_IPSUM, 1, NULL);
     s->lorem->d.set_size(
         s->lorem, futer_size_new(GRID_WIDTH, GRID_HEIGHT)
     );
@@ -744,7 +749,7 @@ int main(int argc, char **argv) {
      * absolute coordinates with origin set to the bottom left corner.
      */
     s->info = futer_drawable_simpletext_create(
-        "toimimisen nykytila", NULL, NULL
+        "toimimisen nykytila", 0, NULL
     );
     s->info->d.set_size(
         s->info, futer_size_new(buttonwidth, buttonheight * 4)
@@ -777,7 +782,7 @@ int main(int argc, char **argv) {
      * display the font name on top center in appropriately large type.
      */
     s->font_name =
-        futer_drawable_simpletext_create("placeholder", NULL, NULL);
+        futer_drawable_simpletext_create("placeholder", 0, NULL);
     s->font_name->d.set_size(
         s->font_name, futer_size_new(buttonwidth * 3, EMS(1, 4))
     );

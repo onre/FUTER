@@ -3,6 +3,7 @@
 #include "os.h"
 #include "funum.h"
 #include "queue.h"
+#include "fucros.h"
 
 /**
  * all the simple typedefs should go here.
@@ -258,19 +259,26 @@ typedef struct futer_generic {
     FU_IDENTIFIABLE;
 } futer_generic;
 
-typedef struct futer_drawable_t futer_drawable_t;
+typedef struct futer_drawable futer_drawable_t;
 typedef struct futer_drawinfo futer_drawinfo;
 typedef struct futer_gfxbuf futer_gfxbuf_t;
 typedef struct futer_window futer_window;
 typedef struct futer_state futer_state;
 typedef struct futer_style futer_style;
 typedef struct futer_size futer_size_t;
-typedef struct futer_position_t futer_position_t;
-typedef struct futer_placement_t futer_placement_t;
+typedef struct futer_position futer_position_t;
+typedef struct futer_placement futer_placement_t;
 typedef struct futer_point futer_point;
 typedef struct futer_hitbox futer_hitbox;
 typedef struct futer_drawable_vtable futer_drawable_vtable_t;
 typedef struct futer_surface_vtable futer_surface_vtable_t;
+typedef struct futer_color_scheme futer_color_scheme_t;
+typedef struct futer_bindings futer_bindings_t;
+typedef struct futer_binding futer_binding_t;
+typedef struct futer_choice futer_choice_t;
+typedef struct futer_choices futer_choices_t;
+typedef struct futer_font_hershey futer_font_hershey_t;
+
 
 /**
  * draw to xcb_drawable by default
@@ -320,24 +328,73 @@ typedef struct futer_drawable_vtable {
     void (*unclick)(void *, futer_event *e);
     void (*keydown)(void *, futer_event *e);
     void (*keyup)(void *, futer_event *e);
+    void (*provoke)(void *);
 } futer_drawable_vtable_t;
 
+typedef struct futer_surface futer_surface_t;
 typedef struct futer_surface_vtable {
-    void (*relayout)(void *);
-    void (*copy_sub)(void *, void *);
-    void (*add_sub)(void *, void *);
-    void (*draw_sub)(void *, void *);
-    void (*update)(void *);
+    futer_surface_t *(*relayout)(void *);
+    futer_surface_t *(*copy_sub)(void *, void *);
+    futer_surface_t *(*add_sub)(void *, void *);
+    futer_surface_t *(*draw_sub)(void *, void *);
+    futer_surface_t *(*update)(void *);
+    futer_surface_t *(*provoke_recursively)(void *);
 } futer_surface_vtable_t;
 
-typedef struct futer_drawable_t {
+typedef struct futer_drawable {
     FU_DRAWABLE;
 } futer_drawable_t;
 
-typedef struct futer_surface_t {
+typedef struct futer_surface {
     FU_DRAWABLE;
     FU_SURFACE;
 } futer_surface_t;
+
+/**
+ * attempts at dimensions.
+ */
+typedef struct futer_size {
+    FU_TYPED;
+    uint16_t width;
+    uint16_t height;
+    uint16_t eff_width;
+    uint16_t eff_height;
+} futer_size_t;
+
+typedef struct futer_offset {
+    FU_TYPED;
+    int16_t xoff;
+    int16_t yoff;
+} futer_offset;
+
+typedef struct futer_corner_position {
+    futer_corner_t which;
+    futer_coordinate_x_origin_enum x_origin;
+    futer_coordinate_y_origin_enum y_origin;
+} futer_corner_position_t;
+
+typedef struct futer_position {
+    FU_TYPED;
+    int16_t x;
+    int16_t y;
+
+    int16_t eff_x;
+    int16_t eff_y;
+} futer_position_t;
+
+typedef struct futer_placement {
+    FU_TYPED;
+
+    futer_coordinate_x_origin_enum x_origin;
+    futer_coordinate_y_origin_enum y_origin;
+
+    futer_placement_gravitational_h_enum horiz_placement;
+    futer_placement_gravitational_v_enum vert_placement;
+
+    futer_placement_mode_enum mode;
+
+    futer_corner_position_t *corners[4];
+} futer_placement_t;
 
 /**
  * coordinates'n'stuff
@@ -589,3 +646,208 @@ typedef struct futer_palette_t {
 
     futer_palette_entry_t **entries;
 } futer_palette_t;
+
+typedef struct futer_style {
+    FU_IDENTIFIABLE;
+
+    uint8_t button_border_width;
+    uint8_t border_width;
+    uint8_t padding;
+    uint8_t margin;
+
+    uint16_t em16ths[256];
+
+    futer_font_hershey_t *font;
+
+    futer_color_scheme_t *color_scheme;
+} futer_style;
+
+typedef struct futer_event {
+    FU_TYPED;
+    futer_event_type type;
+    futer_millis when;
+    futer_position_t *position;
+    uint8_t code;
+    void *target;
+    void *origin;
+    void *data;
+    size_t datalen;
+} futer_event;
+
+typedef struct futer_hitbox {
+    FU_IDENTIFIABLE;
+    futer_drawable_t *owner;
+    futer_size_t *size;
+    futer_position_t *position;
+    int16_t z;
+} futer_hitbox;
+
+/**
+ * from here on, ID please.
+ */
+
+typedef struct futer_label {
+    FU_DRAWABLE;
+    futer_string *text;
+    char *shortcut;
+} futer_label;
+
+
+typedef struct futer_drawinfo_cache_entry_t {
+    uint64_t key;
+    futer_drawinfo *drawinfo;
+} futer_drawinfo_cache_entry_t;
+
+typedef struct futer_drawinfo_cache_t {
+    futer_drawinfo_cache_entry_t **entries;
+    uint16_t nentries;
+    uint16_t aentries;
+} futer_drawinfo_cache_t;
+
+typedef struct futer_drawinfo {
+    FU_IDENTIFIABLE;
+
+    futer_drawinfo_flag_enum flags;
+
+    futer_errorstate_t error;
+
+    futer_primitives *primitives;
+
+    futer_position_t *position;
+    futer_size_t *size;
+
+    futer_rgb_t bg;
+} futer_drawinfo;
+
+typedef struct futer_color_scheme {
+    FU_IDENTIFIABLE;
+
+    /* futer_color_purpose_enum is index to this */
+    futer_palette_entry_t **entries;
+    uint8_t nentries;
+    uint8_t aentries;
+} futer_color_scheme_t;
+
+typedef struct futer_keymap {
+    FU_IDENTIFIABLE;
+
+    uint16_t up;
+    uint16_t down;
+    uint16_t left;
+    uint16_t right;
+    uint16_t esc;
+    uint16_t tab;
+    uint16_t backspace;
+    uint16_t enter;
+} futer_keymap;
+
+typedef struct futer_xcb_id {
+    uint32_t xcb_id;
+    void *owner;
+    futer_xcb_id_usage_enum usage;
+    char *(*str)(struct futer_xcb_id *);
+    char *_str;
+} futer_xcb_id_t;
+
+typedef struct futer_xcb_id_usage_map_t {
+    futer_xcb_id_t **ids;
+    uint32_t nids;
+    uint32_t aids;
+} futer_xcb_id_usage_map_t;
+
+typedef struct futer_state {
+    FU_IDENTIFIABLE;
+    futer_pointerstate_t pointer;
+    futer_drawstate_t draw;
+    futer_eventstate_t event;
+    futer_errorstate_t error;
+    futer_visibility_t visibility;
+} futer_state;
+
+typedef struct futer_binding {
+    futer_drawable_t *drawable;
+    void (*callback)(void *p, futer_binding_t *binding);
+
+    uint8_t width;
+
+    uint64_t n;
+
+    uint64_t now;
+    uint64_t prev;
+
+    void *data;
+    union {
+        uint8_t *watch8;
+        uint16_t *watch16;
+        uint32_t *watch32;
+        uint64_t *watch64;
+    };
+} futer_binding_t;
+
+typedef struct futer_bindings {
+    futer_binding_t **bindings;
+    size_t nbindings;
+    size_t abindings;
+} futer_bindings_t;
+
+typedef struct futer_choice {
+    FU_TYPED;
+    uint64_t value;
+    futer_string *string;
+} futer_choice_t;
+
+typedef struct futer_choices {
+    FU_TYPED;
+    futer_choice_t **choices;
+    size_t nchoices;
+    size_t achoices;
+} futer_choices_t;
+
+
+
+inline static int __IS_FU_DRAWABLE(futyped *p) {
+    const futer_type drawables[] = FUTYPE_DRAWABLES;
+    const futer_type *ftp;
+
+    if (!p) NOPE("expected a drawable fubject, got NULL");
+
+    ftp = &drawables[0];
+
+    while (ftp)
+        if (*ftp == p->futype) return 1;
+        else ftp++;
+
+    return 0;
+}
+
+inline static int __IS_FU_PRIMITIVE(futyped *p) {
+    const futer_type primitives[] = FUTYPE_PRIMITIVES;
+    const int nprimitives = sizeof primitives / sizeof(futer_type);
+
+    if (!p) NOPE("expected a primitive fubject, got NULL");
+
+    for (int i = 0; i < nprimitives; i++)
+        if (primitives[i] == p->futype) return 1;
+
+    return 0;
+}
+
+inline static uint8_t _bpp_t_to_depth(futer_bpp_t bpp) {
+    if (bpp == FUTER_BPP_32) return 32;
+    if (bpp == FUTER_BPP_24) return 24;
+    if (bpp == FUTER_BPP_16) return 16;
+    if (bpp == FUTER_BPP_15) return 15;
+    if (bpp == FUTER_BPP_8) return 8;
+    if (bpp == FUTER_BPP_4) return 4;
+    return 1;
+}
+
+inline static futer_bpp_t _depth_to_bpp_t(uint8_t depth) {
+    if (depth == 32) return FUTER_BPP_32;
+    if (depth == 24) return FUTER_BPP_24;
+    if (depth == 16) return FUTER_BPP_16;
+    if (depth == 15) return FUTER_BPP_15;
+    if (depth == 8) return FUTER_BPP_8;
+    if (depth == 4) return FUTER_BPP_4;
+    return FUTER_BPP_1;
+}

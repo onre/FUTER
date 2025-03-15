@@ -88,78 +88,7 @@
 
 #define FUTER_INITIAL_DRAWABLES 16
 
-typedef struct futer_drawinfo_cache_entry_t {
-    uint64_t key;
-    futer_drawinfo *drawinfo;
-} futer_drawinfo_cache_entry_t;
-
-typedef struct futer_drawinfo_cache_t {
-    futer_drawinfo_cache_entry_t **entries;
-    uint16_t nentries;
-    uint16_t aentries;
-} futer_drawinfo_cache_t;
-
-typedef struct futer_drawinfo {
-    FU_IDENTIFIABLE;
-
-    futer_drawinfo_flag_enum flags;
-
-    futer_errorstate_t error;
-
-    futer_primitives *primitives;
-
-    futer_position_t *position;
-    futer_size_t *size;
-
-    futer_rgb_t bg;
-} futer_drawinfo;
-
-typedef struct futer_color_scheme_t {
-    FU_IDENTIFIABLE;
-
-    /* futer_color_purpose_enum is index to this */
-    futer_palette_entry_t **entries;
-    uint8_t nentries;
-    uint8_t aentries;
-} futer_color_scheme_t;
-
-typedef struct futer_keymap {
-    FU_IDENTIFIABLE;
-
-    uint16_t up;
-    uint16_t down;
-    uint16_t left;
-    uint16_t right;
-    uint16_t esc;
-    uint16_t tab;
-    uint16_t backspace;
-    uint16_t enter;
-} futer_keymap;
-
-typedef struct futer_xcb_id {
-    uint32_t xcb_id;
-    void *owner;
-    futer_xcb_id_usage_enum usage;
-    char *(*str)(struct futer_xcb_id *);
-    char *_str;
-} futer_xcb_id_t;
-
-typedef struct futer_xcb_id_usage_map_t {
-    futer_xcb_id_t **ids;
-    uint32_t nids;
-    uint32_t aids;
-} futer_xcb_id_usage_map_t;
-
-typedef struct futer_state {
-    FU_IDENTIFIABLE;
-    futer_pointerstate_t pointer;
-    futer_drawstate_t draw;
-    futer_eventstate_t event;
-    futer_errorstate_t error;
-    futer_visibility_t visibility;
-} futer_state;
-
-#define EMNOMINATOR 16
+#define EMNOMINATOR             16
 
 #define EM16THS(_integer, _fraction)            \
     ((_integer & 0xf) << 4) + (_fraction & 0xf)
@@ -176,51 +105,6 @@ typedef struct futer_state {
 #define _ftems(_integer, _fraction, _x)            \
     (_x)->em16ths[_ftemindex(_integer, _fraction)]
 
-
-typedef struct futer_style {
-    FU_IDENTIFIABLE;
-
-    uint8_t button_border_width;
-    uint8_t border_width;
-    uint8_t padding;
-    uint8_t margin;
-
-    uint16_t em16ths[256];
-
-    futer_font_hershey_t *font;
-
-    futer_color_scheme_t *color_scheme;
-} futer_style;
-
-typedef struct futer_event {
-    FU_TYPED;
-    futer_event_type type;
-    futer_millis when;
-    futer_position_t *position;
-    uint8_t code;
-    void *target;
-    void *origin;
-    void *data;
-    size_t datalen;
-} futer_event;
-
-typedef struct futer_hitbox {
-    FU_IDENTIFIABLE;
-    futer_drawable_t *owner;
-    futer_size_t *size;
-    futer_position_t *position;
-    int16_t z;
-} futer_hitbox;
-
-/**
- * from here on, ID please.
- */
-
-typedef struct futer_label {
-    FU_DRAWABLE;
-    futer_string *text;
-    char *shortcut;
-} futer_label;
 
 typedef struct futer_drawable_simpletext_t {
     FU_DRAWABLE;
@@ -435,47 +319,6 @@ typedef struct futer_widget_config {
     uint16_t tab_index;
 } futer_widget_config;
 
-typedef struct futer_binding_t futer_binding_t;
-typedef struct futer_binding_t {
-    futer_drawable_t *drawable;
-    void (*callback)(void *p, futer_binding_t *binding);
-
-    uint8_t width;
-
-    uint64_t n;
-
-    uint64_t now;
-    uint64_t prev;
-
-    void *data;
-
-    union {
-        uint8_t *watch8;
-        uint16_t *watch16;
-        uint32_t *watch32;
-        uint64_t *watch64;
-    };
-} futer_binding_t;
-
-typedef struct futer_bindings_t {
-    futer_binding_t **bindings;
-    size_t nbindings;
-    size_t abindings;
-} futer_bindings_t;
-
-typedef struct futer_choice_t {
-    FU_TYPED;
-    uint64_t value;
-    futer_string *string;
-} futer_choice_t;
-
-typedef struct futer_choices_t {
-    FU_TYPED;
-    futer_choice_t **choices;
-    size_t nchoices;
-    size_t achoices;
-} futer_choices_t;
-
 typedef struct futer_prog_t {
     FU_IDENTIFIABLE;
     futer_string *name;
@@ -566,6 +409,8 @@ typedef struct futer_t {
         pthread_mutex_t lcp;
         /* for operating on the related condvar */
         pthread_mutex_t events_pending;
+        /* get/set the global pointer data */
+        pthread_mutex_t pointer;
     } mutex;
 
     struct {
@@ -941,7 +786,6 @@ void futer_drawable_update(void *p);
 /**
  * canvas.c
  */
-void futer_canvas_add_child(futer_canvas *fcp, void *p);
 void futer_canvas_recalc(void *p);
 void futer_canvas_set_canvas_size(
     futer_canvas *fcp, futer_size_t *fszp
@@ -1026,7 +870,7 @@ void futer_layout_drawables_on_drawable(void *p, void *pp, int nthings);
  */
 void futer_drawable_simpletext_recalc(void *p);
 futer_drawable_simpletext_t *futer_drawable_simpletext_create(
-    char *str, futer_pen_t *pen, futer_font_hershey_t *font
+    char *str, int use_text_colours, futer_font_hershey_t *font
 );
 void futer_drawable_simpletext_set_string(void *p, futer_string *fsp);
 
@@ -1035,11 +879,11 @@ void futer_drawable_simpletext_set_string(void *p, futer_string *fsp);
  */
 void futer_surface_init(void *p);
 void futer_surface_clear_sub_rect(void *p, void *s);
-void futer_surface_copy_sub(void *p, void *s);
-void futer_surface_add_sub(void *p, void *s);
-void futer_surface_update(void *p);
-void futer_surface_relayout(void *p);
-void futer_surface_provoke_recursively(void *p);
+futer_surface_t *futer_surface_copy_sub(void *p, void *s);
+futer_surface_t *futer_surface_add_sub(void *p, void *s);
+futer_surface_t *futer_surface_update(void *p);
+futer_surface_t *futer_surface_relayout(void *p);
+futer_surface_t *futer_surface_provoke_recursively(void *p);
 
 /** colorscheme.c
  * 

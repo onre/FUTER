@@ -25,7 +25,7 @@ static const futer_gfxbuf_purpose_str_t _gfxbuf_purpose_map[] = {
 static const int _gfxbuf_purpose_cnt =
     sizeof _gfxbuf_purpose_map / sizeof(futer_gfxbuf_purpose_str_t);
 
-void debugprintf(char *fmt, ...) {
+void debugprintf_n(char *fmt, ...) {
     char *vastr, *outstr, *outstrp, *timestr;
     struct tm *now_tm;
     time_t now;
@@ -64,7 +64,7 @@ void debugprintf(char *fmt, ...) {
     free(outstr);
 }
 
-void debugprintf_n(char *fmt, ...) {
+void debugprintf(char *fmt, ...) {
     futer_thread_t *me = futer_thread_self();
     char *vastr, *outstr, *outstrp, *timestr;
     struct tm *now_tm;
@@ -86,18 +86,14 @@ void debugprintf_n(char *fmt, ...) {
 
     localtime_r(&now, now_tm);
 
-    strftime(timestr, 31, "%Y-%m-%d %H:%M:%S", now_tm);
+    strftime(timestr, 31, "%H:%M:%S", now_tm);
     outstrp += sprintf(outstr, "%s", timestr);
     free(timestr);
     free(now_tm);
 
     if (me && me->name && me->debug_prefix)
         outstrp += sprintf(
-            outstrp,
-            " [%s%s" D_NO "]:\n  %s",
-            me->debug_prefix,
-            me->name,
-            me->debug_prefix
+            outstrp, " [%s%12s" D_NO "]: ", me->debug_prefix, me->name
         );
     else outstrp += sprintf(outstrp, " ");
 
@@ -125,7 +121,8 @@ static const char *futype_to_str(futer_type type) {
     return NULL;
 }
 
-char *futype_str(futyped *fp, int verbosity) {
+char *futype_str(void *p, int verbosity) {
+    futyped *fp;
     futer_drawable_t *fdp;
     futer_generic *fgp;
     futer_string *fsp;
@@ -141,6 +138,8 @@ char *futype_str(futyped *fp, int verbosity) {
     futer_text *ftp;
     futer_button *fbp;
     char *ret, *retp;
+
+    fp   = (futyped *) p;
 
     ret  = malloc(256);
 
@@ -335,6 +334,7 @@ char *futype_str(futyped *fp, int verbosity) {
                 retp += sprintf(
                     retp, ", sent %ld ms ago", millis() - fep->when
                 );
+            break;
         case FUTYPE_GFXBUF:
             gfxbufp = (futer_gfxbuf_t *) fp;
             if (gfxbufp->owner) {

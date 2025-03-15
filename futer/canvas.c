@@ -6,10 +6,12 @@
 #include "xcb.h"
 #include "gfxbuf.h"
 
-void futer_canvas_relayout(void *p) {
+futer_surface_t *futer_canvas_relayout(void *p) {
+    futer_surface_t *surfacep;
     futer_canvas *canvasp;
 
     _p_to_canvasp;
+    _p_to_surfacep;
 
     futer_layout_drawables(
         canvasp->subs,
@@ -17,6 +19,8 @@ void futer_canvas_relayout(void *p) {
         canvasp->canvas_size->width,
         canvasp->canvas_size->height
     );
+
+    return surfacep;
 }
 
 void futer_canvas_recalc(void *p) {
@@ -134,24 +138,33 @@ void futer_canvas_set_canvas_size(
 
 int futer_canvas_follower(void *p, void *s) {
     futer_canvas *canvasp;
+    int16_t pointer_x, pointer_y;
+    uint16_t pointer_state;
 
     _p_to_canvasp;
 
-    if (futer->pointer_x != canvasp->prev_x
-        || futer->pointer_y != canvasp->prev_y) {
-        canvasp->state->draw |= FUTER_S_MUST_REDRAW;
-        canvasp->canvas_x += canvasp->prev_x - futer->pointer_x;
-        canvasp->canvas_y += canvasp->prev_y - futer->pointer_y;
-        futer_drawable_provoke(canvasp);
-    }
+    if (!canvasp->following) return 1;
 
-    canvasp->prev_x = futer->pointer_x;
-    canvasp->prev_y = futer->pointer_y;
+    pthread_mutex_lock(&futer->mutex.pointer);
+    pointer_x     = futer->pointer_x;
+    pointer_y     = futer->pointer_y;
+    pointer_state = futer->pointer_state;
+    pthread_mutex_unlock(&futer->mutex.pointer);
 
-    if (!(futer->pointer_state & FUTER_MOUSE3)) {
+    if (!(pointer_state & FUTER_MOUSE3)) {
         canvasp->following = 0;
         return 1;
     }
+
+    if (pointer_x != canvasp->prev_x || pointer_y != canvasp->prev_y) {
+        canvasp->state->draw |= FUTER_S_MUST_REDRAW;
+        canvasp->canvas_x += canvasp->prev_x - pointer_x;
+        canvasp->canvas_y += canvasp->prev_y - pointer_y;
+        futer_drawable_provoke(canvasp);
+    }
+
+    canvasp->prev_x = pointer_x;
+    canvasp->prev_y = pointer_y;
 
     return 0;
 }
@@ -160,10 +173,12 @@ void futer_canvas_set_following(futer_canvas *canvasp, int ms) {
     if (!ms) ms = 50;
 
     canvasp->following = 1;
-    canvasp->prev_x    = futer->pointer_x;
-    canvasp->prev_y    = futer->pointer_y;
+    pthread_mutex_lock(&futer->mutex.pointer);
+    canvasp->prev_x = futer->pointer_x;
+    canvasp->prev_y = futer->pointer_y;
+    pthread_mutex_unlock(&futer->mutex.pointer);
 
-    canvasp->follower  = futer_interval_action_add(
+    canvasp->follower = futer_interval_action_add(
         canvasp, NULL, futer_canvas_follower, ms, FUTER_IVA_NONE
     );
     debugprintf(D_YAY " -> following\n");

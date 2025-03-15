@@ -14,7 +14,7 @@ void futer_drawable_simpletext_recalc(void *p) {
 
     if (!simpletextp->string) return;
 
-    simpletextp->_drawinfo->flags = FUTER_DRAWINFO_CLEAR;
+    simpletextp->_drawinfo->flags |= FUTER_DRAWINFO_CLEAR;
 }
 
 void futer_drawable_simpletext_draw(void *p) {
@@ -44,7 +44,7 @@ void futer_drawable_simpletext_draw(void *p) {
 }
 
 futer_drawable_simpletext_t *futer_drawable_simpletext_create(
-    char *str, futer_pen_t *pen, futer_font_hershey_t *font
+    char *str, int use_text_colours, futer_font_hershey_t *font
 ) {
     futer_drawable_simpletext_t *simpletextp;
     futer_string *stringp;
@@ -69,13 +69,19 @@ futer_drawable_simpletext_t *futer_drawable_simpletext_create(
     simpletextp->set_string(simpletextp, stringp);
     futer_string_destroy(stringp);
 
-    if (pen) simpletextp->pen = pen;
-    else
+    if (use_text_colours) {
         simpletextp->pen =
             &futer_gimme_pen(FUTER_COLPURP_TEXTFG, simpletextp)[0];
 
-    simpletextp->_drawinfo->bg =
-        futer_gimme_rgb(FUTER_COLPURP_TEXTBG, simpletextp);
+        simpletextp->_drawinfo->bg =
+            futer_gimme_rgb(FUTER_COLPURP_TEXTBG, simpletextp);
+    } else {
+        simpletextp->pen =
+            &futer_gimme_pen(FUTER_COLPURP_FG, simpletextp)[0];
+
+        simpletextp->_drawinfo->bg =
+            futer_gimme_rgb(FUTER_COLPURP_BG, simpletextp);
+    }
 
     if (font) simpletextp->font = font;
     else simpletextp->font = futer->style->font;

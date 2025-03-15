@@ -1,7 +1,5 @@
 #pragma once
 
-#include "fucros.h"
-
 /**
  * these only affect how spammy the program is.
  */
@@ -11,7 +9,7 @@
 #undef FUTER_DEBUG_BOUNDING_BOX
 #undef FUTER_DEBUG_CALLED_HERE
 #undef FUTER_DEBUG_CLEAR
-#define FUTER_DEBUG_COPYAREA
+#undef FUTER_DEBUG_COPYAREA
 #define FUTER_DEBUG_DRAWING
 #define FUTER_DEBUG_EVENTS
 #undef FUTER_DEBUG_EXTENTS
@@ -20,8 +18,8 @@
 #define FUTER_DEBUG_LAYOUT
 #undef FUTER_DEBUG_PERFORMANCE
 #undef FUTER_DEBUG_POSITION
-#undef FUTER_DEBUG_PRINT_EVENTS
-#undef FUTER_DEBUG_REACTIONS
+#define FUTER_DEBUG_PRINT_EVENTS
+#define FUTER_DEBUG_REACTIONS
 #undef FUTER_DEBUG_RENDER_TEXT
 
 /**

@@ -22,6 +22,7 @@ const static futer_drawable_vtable_t _futer_drawable_global_vtable = {
     .unclick       = NULL,
     .keydown       = NULL,
     .keyup         = NULL,
+    .provoke       = futer_drawable_provoke,
 };
 
 void futer_drawable_init(void *p) {
@@ -83,7 +84,9 @@ void futer_drawable_react(void *p) {
                                       ": relayout() for ");
             FUPRINL(drawablep);
 #endif
-            surfacep->s.relayout(surfacep);
+            surfacep->s.relayout(surfacep)->s.provoke_recursively(
+                surfacep
+            );
             drawablep->state->draw &= ~FUTER_S_MUST_RELAYOUT;
             drawablep->state->draw |= FUTER_S_RESIZED;
         } else debugprintf(D_WTF "%s has no relayout()\n", surfacestr);
@@ -469,8 +472,11 @@ void futer_drawable_draw(void *p) {
     /**
      * at this point there is no excuse for not having one.
      */
-    if (!drawablep->_drawinfo)
-        _wtf_drawable(drawablep, "can't draw, no drawinfo\n");
+    if (!drawablep->_drawinfo) {
+        char *fdpstr = FUPR(drawablep);
+        debugprintf(D_PRINT "can't draw %s, no drawinfo\n", fdpstr);
+        free(fdpstr);
+    }
 
 #if 0
     futer_draw_one_on_xcb_drawable(

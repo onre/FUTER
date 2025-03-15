@@ -108,8 +108,8 @@
 
 typedef struct futer_drawable_simpletext_t {
     FU_DRAWABLE;
-    futer_string *string;
-    void (*set_string)(void *, futer_string *);
+    futer_string_t *string;
+    void (*set_string)(void *, futer_string_t *);
     futer_font_hershey_t *font;
     futer_pen_t *pen;
 
@@ -121,15 +121,15 @@ typedef struct futer_text {
     FU_DRAWABLE;
     void (*set_align)(void *, futer_align_enum);
     void (*set_valign)(void *, futer_valign_enum);
-    void (*set_string)(void *, futer_string *);
+    void (*set_string)(void *, futer_string_t *);
 
     xcb_drawable_t scratchpad;
 
 
-    futer_string *string;
+    futer_string_t *string;
 
 
-    futer_string **substrings;
+    futer_string_t **substrings;
     uint16_t nsubstrings;
     uint16_t asubstrings;
 
@@ -240,7 +240,7 @@ typedef struct futer_colorpicker {
 
 typedef struct futer_menu {
     FU_DRAWABLE;
-    futer_string *title;
+    futer_string_t *title;
     struct futer_menu_item **contents;
 } futer_menu;
 
@@ -296,7 +296,7 @@ typedef struct futer_window {
     uint16_t achildren;
     futer_drawable_t **children;
 
-    futer_string *title;
+    futer_string_t *title;
 
     futer_window_state_enum wstate;
     void (*map_callback)(void *, futer_event_t *);
@@ -321,7 +321,7 @@ typedef struct futer_widget_config {
 
 typedef struct futer_prog_t {
     FU_IDENTIFIABLE;
-    futer_string *name;
+    futer_string_t *name;
     int argc;
     char **argv;
 
@@ -592,7 +592,7 @@ void futer_handle_xcb_error(xcb_generic_error_t *error);
  * button.c
  */
 futer_button *futer_button_create(futer_widget_config *confp);
-void futer_button_set_label(void *p, futer_string *title);
+void futer_button_set_label(void *p, futer_string_t *title);
 void futer_button_set_position(void *p, futer_position_t *fpp);
 void futer_button_set_size(void *p, futer_size_t *fsp);
 void futer_button_recalc(void *p);
@@ -601,7 +601,7 @@ void futer_button_recalc(void *p);
  * text.c 
  */
 futer_text *futer_text_create(char *str);
-void futer_text_set_string(void *p, futer_string *fsp);
+void futer_text_set_string(void *p, futer_string_t *fsp);
 void futer_text_add_lbreak(void *p, char *brk);
 void futer_text_recalc(void *p);
 void futer_text_set_align(void *p, futer_align_enum align);
@@ -623,7 +623,7 @@ futer_window_t *
 futer_window_add_child(futer_window_t *fwp, void *child);
 void futer_window_update_hitbox(futer_window_t *fwp, void *p);
 futer_window_t *
-futer_window_set_title(futer_window_t *fwp, futer_string *title);
+futer_window_set_title(futer_window_t *fwp, futer_string_t *title);
 void futer_window_clear(futer_window_t *fwp);
 void futer_window_resize(futer_window_t *fwp);
 void futer_window_resize_to(
@@ -652,60 +652,66 @@ void futer_print_futyped(futyped *fp);
 /**
  * poly.c
  */
-futer_polyline *futer_polyline_new(size_t npoints);
-futer_polyfill *futer_polyfill_new(size_t npoints);
-futer_polyrect *futer_polyrect_new(size_t nrects);
-futer_polysegment *futer_polysegment_new(size_t nsegments);
+futer_polyline_t *futer_polyline_new(size_t npoints);
+futer_polyfill_t *futer_polyfill_new(size_t npoints);
+futer_polyrect_t *futer_polyrect_new(size_t nrects);
+futer_polysegment_t *futer_polysegment_new(size_t nsegments);
 
 
 void futer_move_polylines(
-    futer_polyline **plp, futer_offset_t *off, size_t n
+    futer_polyline_t **plp, futer_offset_t *off, size_t n
 );
 void futer_scale_polylines(
-    futer_polyline **plp, uint8_t factor, size_t n
+    futer_polyline_t **plp, uint8_t factor, size_t n
 );
 
 void futer_polyline_add_point(
-    futer_polyline *plp, int16_t x, int16_t y
+    futer_polyline_t *plp, int16_t x, int16_t y
 );
 void futer_polyfill_add_point(
-    futer_polyfill *pfp, int16_t x, int16_t y
+    futer_polyfill_t *pfp, int16_t x, int16_t y
 );
-void futer_polylines_join(futer_polyline **dst, futer_polyline **src);
-futer_polyline **futer_polylines_copy(futer_polyline **src, size_t n);
-futer_rect *
+void futer_polylines_join(
+    futer_polyline_t **dst, futer_polyline_t **src
+);
+futer_polyline_t **
+futer_polylines_copy(futer_polyline_t **src, size_t n);
+futer_rect_t *
 futer_rect_new(int16_t x, int16_t y, uint16_t width, uint16_t height);
 void futer_polyrect_add_new_rect(
-    futer_polyrect *prp, int16_t x, int16_t y, uint16_t width,
+    futer_polyrect_t *prp, int16_t x, int16_t y, uint16_t width,
     uint16_t height
 );
-futer_segment *
+futer_segment_t *
 futer_segment_new(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2);
 void futer_polysegment_add_new_segment(
-    futer_polysegment *fpsgp, uint16_t x1, uint16_t y1, uint16_t x2,
+    futer_polysegment_t *fpsgp, uint16_t x1, uint16_t y1, uint16_t x2,
     uint16_t y2
 );
 /**
  * string.c
  */
 
-futer_string *futer_string_new(char *);
-futer_string *futer_string_copy(futer_string *);
-futer_string *
-futer_string_substring(futer_string *, uint16_t, uint16_t);
-futer_string *futer_string_substring_p(futer_string *, char *, char *);
-void futer_string_destroy(futer_string *);
-void futer_string_analyze(futer_string *);
-futer_string *futer_string_new_asprintf(const char *fmt, ...);
+futer_string_t *futer_string_new(char *);
+futer_string_t *futer_string_copy(futer_string_t *);
+futer_string_t *
+futer_string_substring(futer_string_t *, uint16_t, uint16_t);
+futer_string_t *
+futer_string_substring_p(futer_string_t *, char *, char *);
+void futer_string_destroy(futer_string_t *);
+void futer_string_analyze(futer_string_t *);
+futer_string_t *futer_string_new_asprintf(const char *fmt, ...);
 
 /**
  * primitives.c
  */
 
-futer_primitives *futer_primitives_new(size_t n);
-void futer_primitives_add(futer_primitives *fprip, futer_primitive *fp);
-void futer_primitives_clear(futer_primitives *fprip);
-void futer_primitives_destroy(futer_primitives *fprip);
+futer_primitives_t *futer_primitives_new(size_t n);
+void futer_primitives_add(
+    futer_primitives_t *fprip, futer_primitive *fp
+);
+void futer_primitives_clear(futer_primitives_t *fprip);
+void futer_primitives_destroy(futer_primitives_t *fprip);
 
 /**
  * interval.c
@@ -741,7 +747,8 @@ futer_choices_t *futer_choices_new(size_t nchoices);
 futer_choices_t *futer_choices_from_callback(
     futer_choice_t *(*callback)(void *context), void *context
 );
-futer_choice_t *futer_choice_new(uint64_t value, futer_string *string);
+futer_choice_t *
+futer_choice_new(uint64_t value, futer_string_t *string);
 /**
  * drawable.c
  */
@@ -766,7 +773,7 @@ void futer_drawable_process_event(void *p, futer_event_t *fep);
 void futer_drawable_add_frame(void *sp, void *p);
 futer_extents *futer_drawable_print(
     void *p, int16_t x, int16_t y, futer_scale_factor scale,
-    futer_string *fsp
+    futer_string_t *fsp
 );
 futer_extents *futer_drawable_asprintf(
     void *p, int16_t x, int16_t y, futer_scale_factor scale,
@@ -809,7 +816,7 @@ void futer_grid_recalc(void *p);
 
 void futer_grid_clear(futer_grid *gridp);
 void futer_grid_draw_on_grid(
-    futer_grid *gridp, futer_primitives *primp
+    futer_grid *gridp, futer_primitives_t *primp
 );
 void futer_grid_click(void *p, futer_event_t *fep);
 void futer_grid_keydown(void *p, futer_event_t *fep);
@@ -873,7 +880,7 @@ void futer_drawable_simpletext_recalc(void *p);
 futer_drawable_simpletext_t *futer_drawable_simpletext_create(
     char *str, int use_text_colours, futer_font_hershey_t *font
 );
-void futer_drawable_simpletext_set_string(void *p, futer_string *fsp);
+void futer_drawable_simpletext_set_string(void *p, futer_string_t *fsp);
 
 /**
  * surface.c

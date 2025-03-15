@@ -28,7 +28,7 @@ void futer_colorpicker_mark_selected(
     futer_colorpicker *colorpickerp, int16_t x, int16_t y,
     uint16_t width, uint16_t height, int paletteindex
 ) {
-    futer_polyline *plp;
+    futer_polyline_t *plp;
     uint8_t negindex;
     uint16_t corr, linewidth;
 
@@ -76,7 +76,7 @@ void futer_colorpicker_recalc(void *p) {
     futer_colorpicker *colorpickerp;
     uint16_t xstep, ystep, x, y, selx, sely, selwidth, selheight,
         eff_xstep, xcorr;
-    futer_polyfill *pfp;
+    futer_polyfill_t *pfp;
     int paletteindex, selindex;
 
     _p_to_colorpickerp;

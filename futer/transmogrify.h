@@ -48,7 +48,7 @@ typedef struct futer_primitive_transmogrifier_chain {
     futer_primitive_transmogrifier_type_t **argp;
     uint8_t ntransmogrifiers;
 
-    futer_primitives *primitives;
+    futer_primitives_t *primitives;
 
     const futer_primitive_transmogrifier_vtable_t *v;
 } futer_primitive_transmogrifier_chain_t;

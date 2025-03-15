@@ -363,7 +363,7 @@ void futer_window_map_callback(void *p, futer_event_t *fep) {
 }
 
 futer_window_t *
-futer_window_set_title(futer_window_t *fwp, futer_string *title) {
+futer_window_set_title(futer_window_t *fwp, futer_string_t *title) {
     FUCHECK(fwp, FUTYPE_WINDOW);
     FUCHECK(title, FUTYPE_STRING);
 

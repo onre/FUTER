@@ -125,7 +125,7 @@ char *futype_str(void *p, int verbosity) {
     futyped *fp;
     futer_drawable_t *fdp;
     futer_generic_t *fgp;
-    futer_string *fsp;
+    futer_string_t *fsp;
     futer_drawable_simpletext_t *simpletextp;
     futer_position_t *fpp;
     futer_size_t *fszp;
@@ -254,7 +254,7 @@ char *futype_str(void *p, int verbosity) {
     case FUTYPE_EVENT:
         switch (fp->futype) {
         case FUTYPE_STRING:
-            fsp = (futer_string *) fp;
+            fsp = (futer_string_t *) fp;
             if (!fsp->len) {
                 retp += sprintf(retp, " (empty)");
             } else if (fsp->bytes) {

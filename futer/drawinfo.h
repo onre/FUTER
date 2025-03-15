@@ -7,7 +7,7 @@
  */
 void futer_drawinfo_add_primitive(futer_drawinfo_t *fdip, void *p);
 void futer_drawinfo_add_primitives(
-    futer_drawinfo_t *fdip, futer_primitives *fprip
+    futer_drawinfo_t *fdip, futer_primitives_t *fprip
 );
 void futer_drawinfo_stroy(futer_drawinfo_t *fdip);
 void futer_drawinfo_clear_primitives(futer_drawinfo_t *fdip);

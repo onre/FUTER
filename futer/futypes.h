@@ -486,43 +486,43 @@ typedef struct futer_copyarea {
 
 typedef struct futer_polyline {
     FU_POINTS;
-} futer_polyline;
+} futer_polyline_t;
 
 typedef struct futer_polyfill {
     FU_POINTS;
-} futer_polyfill;
+} futer_polyfill_t;
 
 typedef struct futer_rect {
-    int16_t x;
-    int16_t y;
-    uint16_t width;
-    uint16_t height;
-} futer_rect;
+    int32_t x;
+    int32_t y;
+    uint32_t width;
+    uint32_t height;
+} futer_rect_t;
 
 typedef struct futer_polyrect {
     FU_PRIMITIVE;
-    futer_rect **rects;
+    futer_rect_t **rects;
     size_t nrects;
     size_t arects;
-} futer_polyrect;
+} futer_polyrect_t;
 
 typedef struct futer_segment {
     int16_t x1, y1, x2, y2;
-} futer_segment;
+} futer_segment_t;
 
 typedef struct futer_polysegment {
     FU_PRIMITIVE;
-    futer_segment **segments;
+    futer_segment_t **segments;
     size_t nsegments;
     size_t asegments;
-} futer_polysegment;
+} futer_polysegment_t;
 
 typedef struct futer_primitives {
     FU_TYPED;
     futer_primitive **primitives;
     size_t nprimitives;
     size_t aprimitives;
-} futer_primitives;
+} futer_primitives_t;
 
 typedef struct futer_string {
     FU_TYPED;
@@ -535,7 +535,7 @@ typedef struct futer_string {
     char **newlines;
     size_t nnewlines;
     size_t anewlines;
-} futer_string;
+} futer_string_t;
 
 typedef struct futer_extents {
     FU_TYPED;
@@ -689,7 +689,7 @@ typedef struct futer_hitbox {
 
 typedef struct futer_label {
     FU_DRAWABLE;
-    futer_string *text;
+    futer_string_t *text;
     char *shortcut;
 } futer_label;
 
@@ -712,7 +712,7 @@ typedef struct futer_drawinfo {
 
     futer_errorstate_t error;
 
-    futer_primitives *primitives;
+    futer_primitives_t *primitives;
 
     futer_position_t *position;
     futer_size_t *size;
@@ -794,7 +794,7 @@ typedef struct futer_bindings {
 typedef struct futer_choice {
     FU_TYPED;
     uint64_t value;
-    futer_string *string;
+    futer_string_t *string;
 } futer_choice_t;
 
 typedef struct futer_choices {

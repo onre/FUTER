@@ -15,7 +15,7 @@ static void futer_text_alloc_substrings(futer_text *ftp) {
 
     if (ftp->substrings) free(ftp->substrings);
 
-    calloc_and_check(ftp->substrings, 8, sizeof(futer_string *));
+    calloc_and_check(ftp->substrings, 8, sizeof(futer_string_t *));
     ftp->asubstrings = 8;
     ftp->nsubstrings = 0;
 }
@@ -24,7 +24,7 @@ void futer_text_recalc(void *p) {
     futer_text *ftp;
     futer_extents *subextents, *prevextents;
     futer_copyarea_t *cap;
-    futer_primitives *renderedp;
+    futer_primitives_t *renderedp;
     uint16_t pixmapw, pixmaph;
     int16_t x, y, lineheight;
 
@@ -227,7 +227,7 @@ void futer_text_recalc(void *p) {
 
 futer_text *futer_text_create(char *str) {
     futer_text *ftp;
-    futer_string *fsp;
+    futer_string_t *fsp;
 
     calloc_and_check(ftp, 1, sizeof(futer_text));
 
@@ -289,7 +289,7 @@ void futer_text_set_valign(void *p, futer_valign_enum valign) {
     ftp->valign = valign;
 }
 
-void futer_text_set_string(void *p, futer_string *fsp) {
+void futer_text_set_string(void *p, futer_string_t *fsp) {
     futer_text *ftp;
 
     _p_to_ftp;

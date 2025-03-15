@@ -6,7 +6,7 @@
 #include "lut.h"
 
 futer_font_hershey_glyph_t **futer_render_text_utf8_to_glyphpp(
-    futer_string *text, futer_font_hershey_t *font
+    futer_string_t *text, futer_font_hershey_t *font
 ) {
     futer_font_hershey_glyph_t **ret;
     int i;
@@ -71,7 +71,7 @@ futer_extents *futer_extents_new(void) {
 }
 
 futer_extents *futer_render_text_get_real_extents(
-    futer_string *text, futer_font_hershey_t *font, uint16_t scale
+    futer_string_t *text, futer_font_hershey_t *font, uint16_t scale
 ) {
     futer_font_hershey_glyph_t **glyfpp;
     uint16_t lineleft, lineright, linepos, lineno, linedown;
@@ -141,14 +141,14 @@ futer_extents *futer_render_text_get_real_extents(
     return ret;
 }
 
-futer_primitives *futer_render_text(
-    futer_string *text, futer_font_hershey_t *font, xcb_gcontext_t *pen,
-    uint16_t scale, int16_t x, int16_t y
+futer_primitives_t *futer_render_text(
+    futer_string_t *text, futer_font_hershey_t *font,
+    xcb_gcontext_t *pen, uint16_t scale, int16_t x, int16_t y
 ) {
     futer_uint8_lut_state *lut;
     futer_font_hershey_glyph_t **glyfpp;
-    futer_primitives *ret;
-    futer_polysegment *polysegp;
+    futer_primitives_t *ret;
+    futer_polysegment_t *polysegp;
     int16_t xoff, yoff;
 
     lut = (futer_uint8_lut_state *) futer_lut_manager(

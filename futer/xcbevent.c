@@ -50,6 +50,7 @@ void futer_handle_pending_xcb_events(void) {
 #endif
     futer_window_t *fwp;
     futer_event_t *fep;
+    futer_rect_t *rectp;
 
     while ((e = xcb_wait_for_event(futer->screen->xcb_conn))) {
         if (!e) /* I/O error, so we are probably shutting down */
@@ -111,10 +112,7 @@ void futer_handle_pending_xcb_events(void) {
             );
 
             futer_send_event_to_window_by_xcb_id(
-                expose->window,
-                FUTER_S_MUST_REDRAW,
-                FUTER_E_EXPOSED,
-                NULL
+                expose->window, FUTER_S_ALL_GOOD, FUTER_E_EXPOSED, NULL
             );
 
             break;

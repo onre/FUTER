@@ -557,7 +557,7 @@ void futer_drawable_process_event(void *p, futer_event_t *fep) {
 
 /* add a frame around subdrawable p on surface sp */
 void futer_drawable_add_frame(void *sp, void *p) {
-    futer_polyline *plp;
+    futer_polyline_t *plp;
     futer_drawable_t *surfacep;
     futer_drawable_t *fdp;
 
@@ -616,7 +616,7 @@ void futer_drawable_add_frame(void *sp, void *p) {
  */
 futer_extents *futer_drawable_print(
     void *p, int16_t x, int16_t y, futer_scale_factor scale,
-    futer_string *fsp
+    futer_string_t *fsp
 ) {
     futer_drawable_t *fdp;
     futer_extents *fexp;
@@ -658,7 +658,7 @@ futer_extents *futer_drawable_asprintf(
     const char *fmt, ...
 ) {
     futer_extents *extentp;
-    futer_string *fsp;
+    futer_string_t *fsp;
     va_list va;
     char *tp;
 

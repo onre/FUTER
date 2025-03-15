@@ -9,7 +9,7 @@
 void futer_grid_draw_grid_to_gridpad(futer_grid *gridp) {
     uint32_t xlinestep, ylinestep, xcorr, ycorr, width, height,
         padwidth, padheight;
-    futer_polysegment *psgp;
+    futer_polysegment_t *psgp;
 
     C();
 
@@ -240,7 +240,7 @@ void futer_grid_clear(futer_grid *gridp) {
 }
 
 void futer_grid_draw_on_grid(
-    futer_grid *gridp, futer_primitives *primp
+    futer_grid *gridp, futer_primitives_t *primp
 ) {
     futer_drawinfo_add_primitives(gridp->drawpad_drawinfo, primp);
 }

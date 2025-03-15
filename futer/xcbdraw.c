@@ -66,10 +66,10 @@ static futer_errorstate_t futer_draw_primitive(
     int16_t y, futer_int16_lut_state *xlut, futer_int16_lut_state *ylut,
     futer_pen_t pen
 ) {
-    futer_polysegment *polysegmentp;
-    futer_polyfill *polyfillp;
-    futer_polyline *polylinep;
-    futer_polyrect *polyrectp;
+    futer_polysegment_t *polysegmentp;
+    futer_polyfill_t *polyfillp;
+    futer_polyline_t *polylinep;
+    futer_polyrect_t *polyrectp;
     futer_copyarea_t *copyareap;
 
     if (!primitivep) {
@@ -123,7 +123,7 @@ static futer_errorstate_t futer_draw_primitive(
         INCDRAWSTAT(copyareas);
         break;
     case FUTYPE_POLYFILL:
-        polyfillp = (futer_polyfill *) primitivep;
+        polyfillp = (futer_polyfill_t *) primitivep;
 
         for (int j = 0; j < polyfillp->npoints; j++) {
             if (j == _xcb_point_count)
@@ -147,7 +147,7 @@ static futer_errorstate_t futer_draw_primitive(
         INCDRAWSTAT(polyfills);
         break;
     case FUTYPE_POLYLINE:
-        polylinep = (futer_polyline *) primitivep;
+        polylinep = (futer_polyline_t *) primitivep;
 
         for (int j = 0; j < polylinep->npoints; j++) {
             if (j == _xcb_point_count)
@@ -169,7 +169,7 @@ static futer_errorstate_t futer_draw_primitive(
         INCDRAWSTAT(polylines);
         break;
     case FUTYPE_POLYRECT:
-        polyrectp = (futer_polyrect *) primitivep;
+        polyrectp = (futer_polyrect_t *) primitivep;
 
         for (int j = 0; j < polyrectp->nrects; j++) {
             if (j == _xcb_rectangle_count)
@@ -194,7 +194,7 @@ static futer_errorstate_t futer_draw_primitive(
         INCDRAWSTAT(polyrectangles);
         break;
     case FUTYPE_POLYSEGMENT:
-        polysegmentp = (futer_polysegment *) primitivep;
+        polysegmentp = (futer_polysegment_t *) primitivep;
 
         for (int j = 0; j < polysegmentp->nsegments; j++) {
             if (j == _xcb_segment_count) {

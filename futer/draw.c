@@ -88,7 +88,7 @@ void futer_draw_add_border(
 ) {
     int32_t corr_x, corr_y, corr_w, corr_h, corr;
     futer_rgb_t topleft, bottomright;
-    futer_polyline *polylinep;
+    futer_polyline_t *polylinep;
     futer_pixel_t pix;
 
     switch (type) {

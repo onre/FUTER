@@ -20,9 +20,20 @@ futer_font_hershey_glyph_t *futer_font_hershey_unmapped      = NULL;
 
 /* offsets 10-29 are always the same */
 const unicode_hershey_map_t hershey_punctuation_map[]        = {
-    {'.', 1210}, {',', 1211},  {':', 1212}, {';', 1213}, {'!', 1214},
-    {'?', 1215}, {'\'', 1216}, {'*', 1219}, {'(', 1221}, {')', 1222},
-    {'[', 1223}, {']', 1224},  {'{', 1225}, {'}', 1226},
+    {'.', 1210},
+    {',', 1211},
+    {':', 1212},
+    {';', 1213},
+    {'!', 1214},
+    {'?', 1215},
+    {'\'', 1216},
+    {'*', 1219},
+    {'(', 1221},
+    {')', 1222},
+    {'[', 1223},
+    {']', 1224},
+    {'{', 1225},
+    {'}', 1226},
 };
 
 const unicode_hershey_map_t hershey_special_map[] = {
@@ -30,14 +41,18 @@ const unicode_hershey_map_t hershey_special_map[] = {
     {'?', 1215}, {'\'', 1216}, {'*', 1219}, {'(', 1221}, {')', 1222},
     {'[', 1223}, {']', 1224},  {'{', 1225}, {'}', 1226}, {'-', 1231},
     {'+', 1232}, {'=', 1238},  {'<', 1241}, {'>', 1242}, {'%', 1271},
-    {'&', 1272}, {'@', 1273},  {'$', 1274}, {0}};
+    {'&', 1272}, {'@', 1273},  {'$', 1274}, {0}
+};
 
 static void
 hershey_calc_polylines(futer_fontdata_hershey_glyph_t *glyfdata) {
-    futer_polyline **plp;
+    futer_polyline_t **plp;
     /* goddammit, mr. Campbell! */
-    calloc_and_check(glyfdata->glyph->meta->polylines, glyfdata->nsegs,
-                     sizeof(futer_polyline *));
+    calloc_and_check(
+        glyfdata->glyph->meta->polylines,
+        glyfdata->nsegs,
+        sizeof(futer_polyline_t *)
+    );
 
     glyfdata->glyph->meta->apolylines = glyfdata->nsegs;
 
@@ -55,8 +70,9 @@ hershey_calc_polylines(futer_fontdata_hershey_glyph_t *glyfdata) {
             glyfdata->glyph->meta->npolylines++;
         }
 
-        futer_polyline_add_point(*plp, glyfdata->verts[i]->x,
-                                 glyfdata->verts[i]->y);
+        futer_polyline_add_point(
+            *plp, glyfdata->verts[i]->x, glyfdata->verts[i]->y
+        );
     }
 
     if (glyfdata->glyph->meta->npolylines
@@ -68,8 +84,8 @@ hershey_calc_polylines(futer_fontdata_hershey_glyph_t *glyfdata) {
  * all coords relative to ascii R. R itself = pen up.
  */
 
-static futer_font_hershey_glyph_t *hershey_process_line(char *line,
-                                                        int len) {
+static futer_font_hershey_glyph_t *
+hershey_process_line(char *line, int len) {
     futer_font_hershey_glyph_t *glyfp;
     futer_font_glyph_meta_t *glyfmeta;
     futer_fontdata_hershey_glyph_t *glyfdata;
@@ -85,8 +101,9 @@ static futer_font_hershey_glyph_t *hershey_process_line(char *line,
     lptr = line;
 
     calloc_and_check(glyfp, 1, sizeof(futer_font_hershey_glyph_t));
-    calloc_and_check(glyfdata, 1,
-                     sizeof(futer_fontdata_hershey_glyph_t));
+    calloc_and_check(
+        glyfdata, 1, sizeof(futer_fontdata_hershey_glyph_t)
+    );
     calloc_and_check(glyfmeta, 1, sizeof(futer_font_glyph_meta_t));
 
     glyfp->meta     = glyfmeta;
@@ -126,23 +143,23 @@ static futer_font_hershey_glyph_t *hershey_process_line(char *line,
         y = *tptr - 'R';
         tptr++;
 
-        if (x == -50 && y == 0)
-            glyfdata->nsegs++;
-        else
-            glyfdata->nverts++;
+        if (x == -50 && y == 0) glyfdata->nsegs++;
+        else glyfdata->nverts++;
     }
 
     /* now that we know how many segments we have, let's allocate
      * some pointers to pointer lists...
      */
-    calloc_and_check(glyfdata->verts, glyfdata->nverts,
-                     sizeof(futer_point *));
+    calloc_and_check(
+        glyfdata->verts, glyfdata->nverts, sizeof(futer_point *)
+    );
 
     /* ...and some more to store segment lengths to make polyline
      * allocation easier.
      */
-    calloc_and_check(glyfdata->seglens, glyfdata->nsegs,
-                     sizeof(uint8_t));
+    calloc_and_check(
+        glyfdata->seglens, glyfdata->nsegs, sizeof(uint8_t)
+    );
 
     seglenp = glyfdata->seglens;
 
@@ -171,10 +188,8 @@ static futer_font_hershey_glyph_t *hershey_process_line(char *line,
     maxy = miny = 0;
 
     for (int i = 0; i < glyfdata->nverts; i++) {
-        if (glyfdata->verts[i]->y > maxy)
-            maxy = glyfdata->verts[i]->y;
-        if (glyfdata->verts[i]->y < miny)
-            miny = glyfdata->verts[i]->y;
+        if (glyfdata->verts[i]->y > maxy) maxy = glyfdata->verts[i]->y;
+        if (glyfdata->verts[i]->y < miny) miny = glyfdata->verts[i]->y;
     }
 
     glyfp->extent_width  = glyfp->right - glyfp->left;
@@ -205,11 +220,13 @@ static futer_font_hershey_glyph_t *hershey_process_line(char *line,
 
 futer_font_hershey_glyph_t *
 futer_font_hershey_glyph_get_by_index(uint16_t index) {
-    if (index < occidental->nglyphs)
-        return occidental->glyphs[index];
+    if (index < occidental->nglyphs) return occidental->glyphs[index];
     eprintf(
         "index %d out of bounds for font file %s, which has %d entries.\n",
-        index, occidental->filename, occidental->nglyphs);
+        index,
+        occidental->filename,
+        occidental->nglyphs
+    );
     return NULL;
 }
 
@@ -223,8 +240,11 @@ futer_font_hershey_glyph_get_by_glyph_index(uint16_t index) {
         || index > occidental->glyphs[hi]->index) {
         eprintf(
             "index %d out of bounds for font file %s, index range %d - %d.\n",
-            index, occidental->filename, occidental->glyphs[lo]->index,
-            occidental->glyphs[hi]->index);
+            index,
+            occidental->filename,
+            occidental->glyphs[lo]->index,
+            occidental->glyphs[hi]->index
+        );
         return NULL;
     }
     if (index == occidental->glyphs[lo]->index)
@@ -248,12 +268,9 @@ futer_font_hershey_glyph_get_by_glyph_index(uint16_t index) {
             return occidental->glyphs[lo];
         else if (index == occidental->glyphs[mid]->index)
             return occidental->glyphs[mid];
-        else if (hi - lo < 2)
-            return NULL;
-        else if (index > occidental->glyphs[mid]->index)
-            lo = mid;
-        else if (index < occidental->glyphs[mid]->index)
-            hi = mid;
+        else if (hi - lo < 2) return NULL;
+        else if (index > occidental->glyphs[mid]->index) lo = mid;
+        else if (index < occidental->glyphs[mid]->index) hi = mid;
         else {
             debugprintf(D_WTF "hershey glyph %d not found\n", index);
             return NULL;
@@ -261,14 +278,17 @@ futer_font_hershey_glyph_get_by_glyph_index(uint16_t index) {
     }
 }
 
-futer_polyline **
+futer_polyline_t **
 futer_font_hershey_glyph_get_polylines_by_index(uint16_t index) {
     if (index < occidental->nglyphs)
         return occidental->glyphs[index]->meta->polylines;
 
     eprintf(
         "index %d out of bounds for font file %s, which has %d entries.\n",
-        index, occidental->filename, occidental->nglyphs);
+        index,
+        occidental->filename,
+        occidental->nglyphs
+    );
     return NULL;
 }
 
@@ -278,21 +298,29 @@ void futer_font_hershey_glyph_print_info_by_index(uint16_t index) {
     else
         eprintf(
             "index %d out of bounds for font file %s, which has %d entries.\n",
-            index, occidental->filename, occidental->nglyphs);
+            index,
+            occidental->filename,
+            occidental->nglyphs
+        );
 }
 
 void futer_font_hershey_glyph_print_info(
-    futer_font_hershey_glyph_t *glyfp) {
+    futer_font_hershey_glyph_t *glyfp
+) {
     eprintf(" -- index %d\n", glyfp->index);
     if (glyfp->meta->desc)
         eprintf(" -- description %s\n", glyfp->meta->desc);
-    eprintf(" -- extents: %d x %d\n", glyfp->extent_width,
-            glyfp->extent_height);
+    eprintf(
+        " -- extents: %d x %d\n",
+        glyfp->extent_width,
+        glyfp->extent_height
+    );
     eprintf(" -- left: %d right %d\n", glyfp->left, glyfp->right);
 }
 
 futer_font_hershey_subclass_t *futer_font_hershey_get_class_by_spec(
-    const hershey_subclass_specifier_t *spec) {
+    const hershey_subclass_specifier_t *spec
+) {
     futer_font_hershey_subclass_t *ret;
 
     ret = NULL;
@@ -320,16 +348,13 @@ futer_font_hershey_subclass_t *futer_font_hershey_get_class_by_spec(
 uint16_t futer_font_get_index_max(void) { return nfonts; }
 
 futer_font_hershey_t *futer_font_get_by_index(uint16_t n) {
-    if (n < nfonts && fonts[n])
-        return fonts[n];
-    else
-        return NULL;
+    if (n < nfonts && fonts[n]) return fonts[n];
+    else return NULL;
 }
 
 futer_font_hershey_t *futer_font_get_by_name(const char *name) {
     for (int i = 0; i < nfonts; i++)
-        if (!strcmp(fonts[i]->name, name))
-            return fonts[i];
+        if (!strcmp(fonts[i]->name, name)) return fonts[i];
 
     return NULL;
 }
@@ -340,22 +365,19 @@ futer_choice_t *futer_font_choices_callback(void *context) {
     futer_choice_t *ret;
     uint16_t *indexp;
 
-    if (!context)
-        NOPE("null context");
+    if (!context) NOPE("null context");
 
     indexp = (uint16_t *) context;
 
 
     if (fonts[*indexp]) {
-        ret = futer_choice_new(*indexp,
-                               futer_string_new(fonts[*indexp]->name));
-    } else
-        ret = NULL;
+        ret = futer_choice_new(
+            *indexp, futer_string_new(fonts[*indexp]->name)
+        );
+    } else ret = NULL;
 
-    if (*indexp == nfonts - 1)
-        *indexp = 0xFFFF;
-    else
-        indexp++;
+    if (*indexp == nfonts - 1) *indexp = 0xFFFF;
+    else indexp++;
 
     return ret;
 }
@@ -369,21 +391,26 @@ static void hershey_create_classes(futer_fontdata_hershey_t *font) {
 
     nsubclasses = FUTER_HERSHEY_FONT_SUBCLASSES;
 
-    calloc_and_check(subclasses, nsubclasses,
-                     sizeof(futer_font_hershey_t *));
+    calloc_and_check(
+        subclasses, nsubclasses, sizeof(futer_font_hershey_t *)
+    );
 
     for (int i = 0; i < nsubclasses; i++) {
-        calloc_and_check(subclasses[i], 1,
-                         sizeof(futer_font_hershey_subclass_t));
+        calloc_and_check(
+            subclasses[i], 1, sizeof(futer_font_hershey_subclass_t)
+        );
 
         subclasses[i]->spec = &hershey_subclass_map[i].spec;
 
-        calloc_and_check(subclasses[i]->glyphs,
-                         hershey_subclass_map[i].nentries,
-                         sizeof(futer_font_hershey_glyph_t *));
+        calloc_and_check(
+            subclasses[i]->glyphs,
+            hershey_subclass_map[i].nentries,
+            sizeof(futer_font_hershey_glyph_t *)
+        );
 
         for (int gi = hershey_subclass_map[i].from;
-             gi <= hershey_subclass_map[i].to; gi++) {
+             gi <= hershey_subclass_map[i].to;
+             gi++) {
             subclasses[i]->glyphs[subclasses[i]->nglyphs] =
                 futer_font_hershey_glyph_get_by_glyph_index(gi);
             if (subclasses[i]->glyphs[subclasses[i]->nglyphs])
@@ -397,8 +424,7 @@ static void hershey_create_classes(futer_fontdata_hershey_t *font) {
 
     gothic_numeral_cp = futer_font_hershey_get_class_by_spec(&spec);
 
-    if (!gothic_numeral_cp)
-        NOPE("this should not be missing");
+    if (!gothic_numeral_cp) NOPE("this should not be missing");
 
     nfonts = FUTER_HERSHEY_FONT_SUBCLASSES;
 
@@ -419,8 +445,9 @@ static void hershey_create_classes(futer_fontdata_hershey_t *font) {
                         && sti == HERSHEY_STYLE_ROMAN)
                         continue;
 
-                    calloc_and_check(fontp, 1,
-                                     sizeof(futer_font_hershey_t));
+                    calloc_and_check(
+                        fontp, 1, sizeof(futer_font_hershey_t)
+                    );
 
                     memset(&spec, 0, sizeof spec);
                     spec.style           = sti;
@@ -453,8 +480,7 @@ static void hershey_create_classes(futer_fontdata_hershey_t *font) {
                         fontp->lineheight = 16;
                     else if (szi == HERSHEY_SIZE_CARTOGRAPHICAL)
                         fontp->lineheight = 9;
-                    else
-                        fontp->lineheight = 32;
+                    else fontp->lineheight = 32;
 
                     if (fontp->lc || fontp->uc || fontp->numerals) {
                         fonts[n] = fontp;
@@ -467,19 +493,27 @@ static void hershey_create_classes(futer_fontdata_hershey_t *font) {
 
                             if (sti > 1)
                                 namebufp += sprintf(
-                                    namebufp, "%s ",
-                                    hershey_font_style_map[sti].desc);
+                                    namebufp,
+                                    "%s ",
+                                    hershey_font_style_map[sti].desc
+                                );
                             if (ti > 1)
                                 namebufp += sprintf(
-                                    namebufp, "%s ",
-                                    hershey_font_taper_map[ti].desc);
+                                    namebufp,
+                                    "%s ",
+                                    hershey_font_taper_map[ti].desc
+                                );
                             if (stri > 1)
                                 namebufp += sprintf(
-                                    namebufp, "%s ",
-                                    hershey_font_stroke_map[stri].desc);
+                                    namebufp,
+                                    "%s ",
+                                    hershey_font_stroke_map[stri].desc
+                                );
                             namebufp += sprintf(
-                                namebufp, "%s",
-                                hershey_font_size_map[szi].desc);
+                                namebufp,
+                                "%s",
+                                hershey_font_size_map[szi].desc
+                            );
 
                             fonts[n]->name = strdup(namebuf);
                         }
@@ -546,8 +580,11 @@ static futer_fontdata_hershey_t *hershey_load_file(char *path) {
 
     font->filename = strdup(path);
 
-    calloc_and_check(font->glyphs, alloc + 4,
-                     sizeof(futer_fontdata_hershey_glyph_t *));
+    calloc_and_check(
+        font->glyphs,
+        alloc + 4,
+        sizeof(futer_fontdata_hershey_glyph_t *)
+    );
     font->nglyphs = 0;
 
     glyfp         = font->glyphs;
@@ -558,15 +595,24 @@ static futer_fontdata_hershey_t *hershey_load_file(char *path) {
         font->nglyphs++;
     }
 
-    debugprintf(D_FONT "%s: %d glyphs\n", basename(path),
-                (int) (glyfp - font->glyphs));
+    debugprintf(
+        D_FONT "%s: %d glyphs\n",
+        basename(path),
+        (int) (glyfp - font->glyphs)
+    );
 
     /* add a couple of special cases.
      */
-    calloc_and_check(font->glyphs[font->nglyphs], 1,
-                     sizeof(futer_font_hershey_glyph_t));
-    calloc_and_check(font->glyphs[font->nglyphs]->meta, 1,
-                     sizeof(futer_font_glyph_meta_t));
+    calloc_and_check(
+        font->glyphs[font->nglyphs],
+        1,
+        sizeof(futer_font_hershey_glyph_t)
+    );
+    calloc_and_check(
+        font->glyphs[font->nglyphs]->meta,
+        1,
+        sizeof(futer_font_glyph_meta_t)
+    );
     font->glyphs[font->nglyphs]->meta->type = FUTER_GLYPH_SPACE;
     font->glyphs[font->nglyphs]->meta->desc = strdup("Space");
     font->glyphs[font->nglyphs]->index =
@@ -575,10 +621,16 @@ static futer_fontdata_hershey_t *hershey_load_file(char *path) {
     futer_font_hershey_space = font->glyphs[font->nglyphs];
     font->nglyphs++;
 
-    calloc_and_check(font->glyphs[font->nglyphs], 1,
-                     sizeof(futer_font_hershey_glyph_t));
-    calloc_and_check(font->glyphs[font->nglyphs]->meta, 1,
-                     sizeof(futer_font_glyph_meta_t));
+    calloc_and_check(
+        font->glyphs[font->nglyphs],
+        1,
+        sizeof(futer_font_hershey_glyph_t)
+    );
+    calloc_and_check(
+        font->glyphs[font->nglyphs]->meta,
+        1,
+        sizeof(futer_font_glyph_meta_t)
+    );
     font->glyphs[font->nglyphs]->meta->type = FUTER_GLYPH_END_OF_STRING;
     font->glyphs[font->nglyphs]->meta->desc = strdup("End of string");
     font->glyphs[font->nglyphs]->index =
@@ -587,10 +639,16 @@ static futer_fontdata_hershey_t *hershey_load_file(char *path) {
     futer_font_hershey_end_of_string = font->glyphs[font->nglyphs];
     font->nglyphs++;
 
-    calloc_and_check(font->glyphs[font->nglyphs], 1,
-                     sizeof(futer_font_hershey_glyph_t));
-    calloc_and_check(font->glyphs[font->nglyphs]->meta, 1,
-                     sizeof(futer_font_glyph_meta_t));
+    calloc_and_check(
+        font->glyphs[font->nglyphs],
+        1,
+        sizeof(futer_font_hershey_glyph_t)
+    );
+    calloc_and_check(
+        font->glyphs[font->nglyphs]->meta,
+        1,
+        sizeof(futer_font_glyph_meta_t)
+    );
     font->glyphs[font->nglyphs]->meta->type = FUTER_GLYPH_END_OF_STRING;
     font->glyphs[font->nglyphs]->meta->desc = strdup("Newline");
     font->glyphs[font->nglyphs]->index =
@@ -599,10 +657,16 @@ static futer_fontdata_hershey_t *hershey_load_file(char *path) {
     futer_font_hershey_newline = font->glyphs[font->nglyphs];
     font->nglyphs++;
 
-    calloc_and_check(font->glyphs[font->nglyphs], 1,
-                     sizeof(futer_font_hershey_glyph_t));
-    calloc_and_check(font->glyphs[font->nglyphs]->meta, 1,
-                     sizeof(futer_font_glyph_meta_t));
+    calloc_and_check(
+        font->glyphs[font->nglyphs],
+        1,
+        sizeof(futer_font_hershey_glyph_t)
+    );
+    calloc_and_check(
+        font->glyphs[font->nglyphs]->meta,
+        1,
+        sizeof(futer_font_glyph_meta_t)
+    );
     font->glyphs[font->nglyphs]->meta->type = FUTER_GLYPH_UNMAPPED;
     font->glyphs[font->nglyphs]->meta->desc = strdup("Unmapped");
     font->glyphs[font->nglyphs]->index =
@@ -613,8 +677,7 @@ static futer_fontdata_hershey_t *hershey_load_file(char *path) {
 
     fclose(fp);
 
-    if (line)
-        free(line);
+    if (line) free(line);
 
     return font;
 }
@@ -622,15 +685,12 @@ static futer_fontdata_hershey_t *hershey_load_file(char *path) {
 void futer_font_hershey_init(char *fontfile) {
     char *defaultfile = HERSHEY_DATA_DIR "occidental.hershey";
 
-    if (fontfile)
-        occidental = hershey_load_file(fontfile);
-    else
-        occidental = hershey_load_file(defaultfile);
+    if (fontfile) occidental = hershey_load_file(fontfile);
+    else occidental = hershey_load_file(defaultfile);
 
     hershey_create_classes(occidental);
 
-    if (!occidental)
-        exit(-1);
+    if (!occidental) exit(-1);
 }
 
 futer_fontdata_hershey_t *futer_fontdata_hershey_get(void) {

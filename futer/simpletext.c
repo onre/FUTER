@@ -47,7 +47,7 @@ futer_drawable_simpletext_t *futer_drawable_simpletext_create(
     char *str, int use_text_colours, futer_font_hershey_t *font
 ) {
     futer_drawable_simpletext_t *simpletextp;
-    futer_string *stringp;
+    futer_string_t *stringp;
 
     calloc_and_check(simpletextp, 1, sizeof(futer_text));
 
@@ -89,7 +89,9 @@ futer_drawable_simpletext_t *futer_drawable_simpletext_create(
     return simpletextp;
 }
 
-void futer_drawable_simpletext_set_string(void *p, futer_string *fsp) {
+void futer_drawable_simpletext_set_string(
+    void *p, futer_string_t *fsp
+) {
     futer_drawable_simpletext_t *simpletextp;
 
     _p_to_simpletextp;

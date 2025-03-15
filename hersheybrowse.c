@@ -27,7 +27,7 @@ void glyphname_cb(futer_drawable_t *fdp, futer_binding_t *bip) {
     else return;
 
     if (bip->now) {
-        futer_string *fsp;
+        futer_string_t *fsp;
         fontp = (futer_font_hershey_t *) bip->now;
         fsp   = futer_string_new(fontp->name);
         futer_text_set_string(ftp, fsp);
@@ -37,7 +37,7 @@ void glyphname_cb(futer_drawable_t *fdp, futer_binding_t *bip) {
 
 void em_cb(futer_drawable_t *fdp, futer_binding_t *bip) {
     futer_font_hershey_t *fontp;
-    futer_string *fsp;
+    futer_string_t *fsp;
     futer_text *ftp;
 
     if (fdp->futype == FUTYPE_TEXT) ftp = (futer_text *) fdp;
@@ -50,7 +50,7 @@ void em_cb(futer_drawable_t *fdp, futer_binding_t *bip) {
 }
 
 void extent_cb(futer_drawable_t *fdp, futer_binding_t *bip) {
-    futer_string *fsp;
+    futer_string_t *fsp;
     futer_text *ftp;
 
     if (fdp->futype == FUTYPE_TEXT) ftp = (futer_text *) fdp;
@@ -96,7 +96,7 @@ void previous_font(futer_generic *p, futer_event *e) {
 
 void render_glyphs() {
     uint16_t /* xoff,*/ yoff, xstep, ystep, x, y;
-    futer_polyfill *pfp;
+    futer_polyfill_t *pfp;
     int paletteindex;
     return;
 
@@ -194,9 +194,9 @@ void DONOTrender_glyphs() {
     for (int yi = 0; yi < Y_SQUARES; yi++) {
         for (int xi = 0; xi < X_SQUARES; xi++) {
             futer_font_hershey_glyph_t *glyfp;
-            futer_polyline **plp;
-            futer_primitives *label;
-            futer_string *labelstr;
+            futer_polyline_t **plp;
+            futer_primitives_t *label;
+            futer_string_t *labelstr;
             futer_extents *extents;
             int extra_yoff;
 

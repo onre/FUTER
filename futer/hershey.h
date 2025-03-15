@@ -170,7 +170,7 @@ typedef struct futer_fontdata_hershey {
 
 typedef struct futer_font_glyph_meta {
     /* futer bits and pieces */
-    futer_polyline **polylines;
+    futer_polyline_t **polylines;
     int npolylines;
     int apolylines;
     enum {

@@ -19,7 +19,7 @@ void info_cb(void *p, futer_binding_t *bip) {
      * kerningclub_state_t is the program state object's type. 
      */
     kerningclub_state_t *s;
-    futer_string *str;
+    futer_string_t *str;
 
     if (bip->now) {
         /**
@@ -56,7 +56,7 @@ void info_cb(void *p, futer_binding_t *bip) {
 void font_name_cb(void *p, futer_binding_t *bip) {
     futer_drawable_simpletext_t *simpletextp;
     kerningclub_state_t *s;
-    futer_string *str;
+    futer_string_t *str;
 
     if (bip->now) {
         FUCHECK(p, FUTYPE_SIMPLETEXT);
@@ -124,7 +124,7 @@ void previous_font_cb(void *p, futer_event_t *fep) {
 
 void render_cb(void *p, futer_event_t *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
-    futer_string *str;
+    futer_string_t *str;
     futer_extents *extents;
 
     s->lorem->font = s->font;
@@ -137,7 +137,7 @@ void render_cb(void *p, futer_event_t *fep) {
  */
 void old_render_cb(void *p, futer_event_t *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
-    futer_string *str;
+    futer_string_t *str;
     futer_extents *extents;
 
     futer_grid_clear(s->glyphgrid);

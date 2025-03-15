@@ -2,36 +2,39 @@
 #include "os.h"
 #include "fucros.h"
 
-futer_primitives *futer_primitives_new(size_t n) {
-    futer_primitives *ret;
+futer_primitives_t *futer_primitives_new(size_t n) {
+    futer_primitives_t *ret;
 
-    calloc_and_check(ret, 1, sizeof(futer_primitives));
+    calloc_and_check(ret, 1, sizeof(futer_primitives_t));
     OF_FUTYPE(ret, FUTYPE_PRIMITIVELIST);
 
-    calloc_and_check(ret->primitives, n, sizeof(futer_primitives *));
+    calloc_and_check(ret->primitives, n, sizeof(futer_primitives_t *));
     ret->aprimitives = n;
 
     return ret;
 }
 
-void futer_primitives_add(futer_primitives *fprip,
-                          futer_primitive *fp) {
+void futer_primitives_add(
+    futer_primitives_t *fprip, futer_primitive *fp
+) {
     FUCHECK(fprip, FUTYPE_PRIMITIVELIST);
     FUCHECK_PRIMITIVE(fp);
 
     if (fprip->nprimitives == fprip->aprimitives)
-        reallocarray_and_check(fprip->primitives,
-                               (fprip->aprimitives *= 2),
-                               sizeof(futer_primitives *));
+        reallocarray_and_check(
+            fprip->primitives,
+            (fprip->aprimitives *= 2),
+            sizeof(futer_primitives_t *)
+        );
 
     fprip->primitives[fprip->nprimitives] = fp;
     fprip->nprimitives++;
 }
 
-void futer_primitives_clear(futer_primitives *fprip) {
-    futer_polyline *plp;
-    futer_polyfill *pfp;
-    futer_polyrect *prp;
+void futer_primitives_clear(futer_primitives_t *fprip) {
+    futer_polyline_t *plp;
+    futer_polyfill_t *pfp;
+    futer_polyrect_t *prp;
 
     for (int i = 0; i < fprip->nprimitives; i++) {
         /**
@@ -40,21 +43,21 @@ void futer_primitives_clear(futer_primitives *fprip) {
         if (fprip->primitives[i]) {
             switch (fprip->primitives[i]->futype) {
             case FUTYPE_POLYLINE:
-                plp = (futer_polyline *) fprip->primitives[i];
+                plp = (futer_polyline_t *) fprip->primitives[i];
                 for (int pi = 0; pi < plp->npoints; pi++)
                     free(plp->points[pi]);
                 free(plp->points);
                 free(plp);
                 break;
             case FUTYPE_POLYFILL:
-                pfp = (futer_polyfill *) fprip->primitives[i];
+                pfp = (futer_polyfill_t *) fprip->primitives[i];
                 for (int pi = 0; pi < pfp->npoints; pi++)
                     free(pfp->points[pi]);
                 free(pfp->points);
                 free(pfp);
                 break;
             case FUTYPE_POLYRECT:
-                prp = (futer_polyrect *) fprip->primitives[i];
+                prp = (futer_polyrect_t *) fprip->primitives[i];
                 for (int pi = 0; pi < prp->nrects; pi++)
                     free(prp->rects[pi]);
                 free(prp->rects);
@@ -69,7 +72,7 @@ void futer_primitives_clear(futer_primitives *fprip) {
     fprip->nprimitives = 0;
 }
 
-void futer_primitives_destroy(futer_primitives *fprip) {
+void futer_primitives_destroy(futer_primitives_t *fprip) {
     FUCHECK(fprip, FUTYPE_PRIMITIVELIST);
 
     free(fprip->primitives);

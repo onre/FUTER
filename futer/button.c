@@ -49,7 +49,7 @@ static void futer_button_draw_state(void *p, int pressed) {
     );
 
     if (fbp->label) {
-        futer_primitives *labelp;
+        futer_primitives_t *labelp;
         xcb_gcontext_t *pen;
 
         labelp  = NULL;
@@ -190,7 +190,7 @@ void futer_button_set_position(void *p, futer_position_t *fpp) {
     fbp->position = fpp;
 }
 
-void futer_button_set_label(void *p, futer_string *title) {
+void futer_button_set_label(void *p, futer_string_t *title) {
     futer_button *fbp;
 
     _p_to_fbp;

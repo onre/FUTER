@@ -9,7 +9,7 @@
  * freed by whoever draws them.
  */
 void futer_drawinfo_add_primitives(
-    futer_drawinfo_t *fdip, futer_primitives *fprip
+    futer_drawinfo_t *fdip, futer_primitives_t *fprip
 ) {
     FUCHECK(fprip, FUTYPE_PRIMITIVELIST);
     for (int i = 0; i < fprip->nprimitives; i++)

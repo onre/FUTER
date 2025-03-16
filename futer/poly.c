@@ -14,7 +14,9 @@ futer_polyline_t *futer_polyline_new(size_t npoints) {
 
     OF_FUTYPE(ret, FUTYPE_POLYLINE);
 
-    ret->apoints = npoints;
+    ret->apoints    = npoints;
+    ret->rgb        = futer_gimme_rgb(FUTER_COLPURP_FG, NULL);
+    ret->line_width = 1;
 
     return ret;
 }
@@ -131,7 +133,9 @@ futer_polyfill_t *futer_polyfill_new(size_t npoints) {
 
     OF_FUTYPE(ret, FUTYPE_POLYFILL);
 
-    ret->apoints = npoints;
+    ret->apoints    = npoints;
+    ret->rgb        = futer_gimme_rgb(FUTER_COLPURP_FG, NULL);
+    ret->line_width = 1;
 
     return ret;
 }
@@ -174,7 +178,9 @@ futer_polyrect_t *futer_polyrect_new(size_t nrects) {
     calloc_and_check(ret->rects, nrects, sizeof(futer_rect_t *));
 
     OF_FUTYPE(ret, FUTYPE_POLYRECT);
-    ret->arects = nrects;
+    ret->arects     = nrects;
+    ret->rgb        = futer_gimme_rgb(FUTER_COLPURP_FG, NULL);
+    ret->line_width = 1;
 
     return ret;
 }
@@ -240,7 +246,9 @@ futer_polysegment_t *futer_polysegment_new(size_t nsegments) {
     );
 
     OF_FUTYPE(ret, FUTYPE_POLYSEGMENT);
-    ret->asegments = nsegments;
+    ret->asegments  = nsegments;
+    ret->rgb        = futer_gimme_rgb(FUTER_COLPURP_FG, NULL);
+    ret->line_width = 1;
 
     return ret;
 }

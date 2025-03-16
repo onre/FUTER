@@ -81,6 +81,8 @@ void futer_window_draw(void *p) {
         futer_drawinfo_t *dip =
             fwp->subs[i]->d.get_drawinfo(fwp->subs[i]);
 
+        if (!dip) continue;
+
         dip->position->x = fwp->subs[i]->position->eff_x;
         dip->position->y = fwp->subs[i]->position->eff_y;
 

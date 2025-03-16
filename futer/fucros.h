@@ -13,7 +13,7 @@
 #define D_ENDHMM     " )\n"
 #define D_ERR        "        :'( "
 #define D_EV         " -<>-<>-<>- "
-#define D_FONT       "     ...xyz "
+#define D_FONT       "      " D_PAPER D_I " abc " D_NO_I D_NC " "
 #define D_FUTER      "  F U T E R "
 #define D_GANGSTA    "      d:)   "
 #define D_GANGSTALOL "      dxD   "
@@ -86,6 +86,8 @@
 #define D_BG_CYAN          "\033[1;46m"
 #define D_BG_LTGRAY        "\033[0;47m"
 #define D_BG_WHITE         "\033[1;47m"
+
+#define D_PAPER            "\033[38;5;0;48;5;15m"
 
 #define D_NC               "\033[0;10m" /* "no colour" */
 

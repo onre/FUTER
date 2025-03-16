@@ -235,7 +235,7 @@ static futer_errorstate_t futer_draw_primitive(
         return FUTER_S_UNKNOWN_PRIMITIVE;
     };
 
-    return FUTER_S_NO_NEWS;
+    return FUTER_S_NO_ERROR;
 }
 
 void futer_draw_drawinfo_on_xcb_drawable(

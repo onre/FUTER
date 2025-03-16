@@ -113,6 +113,8 @@ futer_drawinfo_t *futer_button_get_drawinfo(void *p) {
 
     _p_to_fbp;
 
+    if (!fbp->pressed || !fbp->normal) fbp->d.recalc(fbp);
+
     if ((futer_drawable_t *) fbp == futer->pressed) return fbp->pressed;
     else return fbp->normal;
 }
@@ -184,9 +186,10 @@ futer_button *futer_button_create(futer_widget_config *confp) {
     calloc_and_check(fbp->label, 1, sizeof(futer_label));
     memcpy(fbp->label, futer_get_default_label(), sizeof(futer_label));
 
-    fbp->label->futid = futid_create();
+    fbp->label->futid   = futid_create();
 
-    fbp->d.click      = futer_button_default_action;
+    fbp->d.click        = futer_button_default_action;
+    fbp->d.get_drawinfo = futer_button_get_drawinfo;
 
     return fbp;
 }

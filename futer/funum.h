@@ -56,7 +56,7 @@ typedef enum futer_eventstate_t {
 } futer_eventstate_t;
 
 typedef enum futer_errorstate_t {
-    FUTER_S_NO_NEWS,
+    FUTER_S_NO_ERROR             = 0,
     FUTER_S_SIZE_MISSING         = 1,
     FUTER_S_STYLE_MISSING        = (1 << 1),
     FUTER_S_POSITION_MISSING     = (1 << 2),

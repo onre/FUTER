@@ -36,6 +36,7 @@ void futer_surface_clear_sub_rect(void *p, void *s) {
     _p_to_surfacep;
     _s_to_subp;
 
+#if 0
     surfacep->front->v->clear_area(
         surfacep->front,
         subp->position->eff_x,
@@ -43,6 +44,7 @@ void futer_surface_clear_sub_rect(void *p, void *s) {
         subp->size->width,
         subp->size->height
     );
+#endif
 }
 
 /* copy subdrawable s's either buf on surface p.

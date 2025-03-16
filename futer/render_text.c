@@ -171,7 +171,7 @@ futer_primitives_t *futer_render_text(
     {
         char *strp;
         strp = FUPRINT(text);
-        debugprintf(D_X "rendering: %s\n", strp);
+        debugprintf(D_FONT "rendering: %s\n", strp);
         free(strp);
     }
 #endif
@@ -179,20 +179,20 @@ futer_primitives_t *futer_render_text(
     for (int i = 0; i < text->len - 1; i++) {
         if (!glyfpp[i]) {
             debugprintf(
-                D_WTF "null glyph for %c (0x%02x)!\n",
+                D_FONT "null glyph for %c (0x%02x)!\n",
                 text->bytes[i],
                 text->bytes[i]
             );
         } else if (glyfpp[i] == futer_font_hershey_unmapped) {
             if (isprint(text->bytes[i]))
                 debugprintf(
-                    D_PLZ "unmapped character %c (%d)\n",
+                    D_FONT "unmapped character %c (%d)\n",
                     text->bytes[i],
                     text->bytes[i]
                 );
             else
                 debugprintf(
-                    D_PLZ "unmapped non-printable character (%d)\n",
+                    D_FONT "unmapped non-printable character (%d)\n",
                     text->bytes[i]
                 );
         } else if (glyfpp[i] == futer_font_hershey_newline) {
@@ -267,7 +267,7 @@ futer_primitives_t *futer_render_text_better(
     {
         char *strp;
         strp = FUPRINT(text);
-        debugprintf(D_X "rendering BETTER: %s\n", strp);
+        debugprintf(D_FONT "rendering BETTER: %s\n", strp);
         free(strp);
     }
 #endif
@@ -275,20 +275,20 @@ futer_primitives_t *futer_render_text_better(
     for (int i = 0; i < text->len - 1; i++) {
         if (!glyfpp[i]) {
             debugprintf(
-                D_WTF "null glyph for %c (0x%02x)!\n",
+                D_FONT "null glyph for %c (0x%02x)!\n",
                 text->bytes[i],
                 text->bytes[i]
             );
         } else if (glyfpp[i] == futer_font_hershey_unmapped) {
             if (isprint(text->bytes[i]))
                 debugprintf(
-                    D_PLZ "unmapped character %c (%d)\n",
+                    D_FONT "unmapped character %c (%d)\n",
                     text->bytes[i],
                     text->bytes[i]
                 );
             else
                 debugprintf(
-                    D_PLZ "unmapped non-printable character (%d)\n",
+                    D_FONT "unmapped non-printable character (%d)\n",
                     text->bytes[i]
                 );
         } else if (glyfpp[i] == futer_font_hershey_newline) {

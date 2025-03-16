@@ -22,7 +22,7 @@
 #define FUTER_DEBUG_PRINT_EVENTS
 #define FUTER_DEBUG_PRINT_XCB_EVENTS
 #undef FUTER_DEBUG_REACTIONS
-#undef FUTER_DEBUG_RENDER_TEXT
+#define FUTER_DEBUG_RENDER_TEXT
 
 /**
  * these change the way the program works.

@@ -24,17 +24,18 @@ static int futer_gfxbuf_check_state(futer_gfxbuf_t *gfxbufp) {
         return 0;
     case FUTER_GFXBUF_S_UNINITIALIZED:
         debugprintf(D_GFX "gfxbuf not initialized yet\n");
-        return 1;
+        break;
     case FUTER_GFXBUF_S_NULL_DRAWINFO:
         debugprintf(D_GFX "drawinfo == NULL\n");
-        return 1;
+        break;
     case FUTER_GFXBUF_S_DRAWINFO_ERROR:
         debugprintf(D_GFX "drawinfo has an active error state\n");
-        return 1;
+        break;
     default:
         debugprintf(D_GFX "unknown error state\n");
-        return 1;
+        break;
     }
+    return 1;
 }
 
 static void futer_gfxbuf_xcb_allocate(void) {
@@ -91,46 +92,10 @@ static futer_errorstate_t futer_gfxbuf_xcb_draw_primitive(
 
     switch (primitivep->futype) {
     case FUTYPE_COPYAREA:
-        copyareap = (futer_copyarea_t *) primitivep;
-#ifdef FUTER_DEBUG_COPYAREA
-        {
-            char *srcstr, *dststr;
-            dststr = FUPRINT(gfxbufp);
-            srcstr = FUPRINT(copyareap->src);
-
-            debugprintf(
-                D_PLZ
-                "copyarea: \n\t\t\t\t     %4dx%4d\n\t\t\t\tfrom %4d,%4d @ %s\n\t\t\t\t  to %4d,%4d @ %s\n",
-                copyareap->width,
-                copyareap->height,
-                copyareap->srcx,
-                copyareap->srcy,
-                srcstr,
-                copyareap->dstx,
-                copyareap->dsty,
-                dststr
-            );
-            free(srcstr);
-            free(dststr);
-        }
-#endif
-        if (copyareap->src)
-            xcb_copy_area(
-                _xcb_c,
-                copyareap->src->xcb->drawable,
-                gfxbufp->xcb->drawable,
-                *gfxbufp->xcb->copy_gc,
-                copyareap->srcx,
-                copyareap->srcy,
-                copyareap->dstx,
-                copyareap->dsty,
-                copyareap->width,
-                copyareap->height
-            );
-        else {
-            debugprintf(D_LOL "copyarea has no src\n");
-            return FUTER_S_COPYAREA_SRC_MISSING;
-        }
+        debugprintf(
+            D_GFX
+            "drawinfo copyarea not supported, manipulate bufs directly\n"
+        );
         INCDRAWSTAT(copyareas);
         break;
     case FUTYPE_POLYFILL:
@@ -242,7 +207,7 @@ static futer_errorstate_t futer_gfxbuf_xcb_draw_primitive(
 
     _check_draw_op(gfxbufp->owner, 0);
 
-    return FUTER_S_NO_NEWS;
+    return FUTER_S_NO_ERROR;
 }
 
 static futer_gfxbuf_t *futer_gfxbuf_xcb_copy_area(
@@ -439,7 +404,7 @@ static futer_gfxbuf_t *futer_gfxbuf_xcb_draw(
 
     FUCHECK(dip, FUTYPE_DRAWINFO);
 
-    if (dip->error) {
+    if (dip->error != FUTER_S_NO_ERROR) {
         gfxbufp->state = FUTER_GFXBUF_S_DRAWINFO_ERROR;
         return gfxbufp;
     }

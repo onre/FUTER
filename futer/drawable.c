@@ -450,6 +450,7 @@ void futer_drawable_draw(void *p) {
         free(fdpstr);
     }
 
+#if 0
     if (drawablep->_drawinfo->flags & FUTER_DRAWINFO_USE_BACKBUF)
         drawablep->back->v->draw(
             drawablep->back, drawablep->_drawinfo, NULL
@@ -458,6 +459,7 @@ void futer_drawable_draw(void *p) {
         drawablep->front->v->draw(
             drawablep->front, drawablep->_drawinfo, NULL
         );
+#endif
 }
 
 /* send event fep to drawable p and make p react

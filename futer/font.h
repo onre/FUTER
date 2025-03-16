@@ -37,16 +37,20 @@ uint16_t futer_font_get_index_max(void);
  */
 futer_extents *futer_extents_new(void);
 futer_extents *futer_render_text_get_real_extents(
-    futer_string_t *text, futer_font_hershey_t *font, uint16_t scale
+    futer_string_t *text, futer_font_hershey_t *font,
+    futer_scale_factor_t scale
 );
 futer_primitives_t *futer_render_text(
     futer_string_t *text, futer_font_hershey_t *font,
     xcb_gcontext_t *pen, uint16_t scale, int16_t x, int16_t y
 );
-futer_primitives_t *futer_render_text2(
-    futer_string_t *text, futer_font_hershey_t *font,
-    xcb_gcontext_t *pen, uint16_t scale, int16_t x, int16_t y
+
+futer_primitives_t *futer_render_text_better(
+    futer_string_t *text, futer_font_hershey_t *font, futer_rgb_t rgb,
+    futer_line_width_t line_width
 );
+
+
 
 futer_font_hershey_glyph_t **futer_render_text_utf8_to_glyphpp(
     futer_string_t *text, futer_font_hershey_t *font

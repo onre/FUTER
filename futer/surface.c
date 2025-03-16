@@ -11,6 +11,7 @@ const static futer_surface_vtable_t _futer_surface_global_vtable = {
     .draw_sub            = NULL,
     .update              = futer_surface_update,
     .provoke_recursively = futer_surface_provoke_recursively,
+    .recalc_recursively  = futer_surface_recalc_recursively,
 };
 
 void futer_surface_init(void *p) {
@@ -58,6 +59,7 @@ futer_surface_t *futer_surface_copy_sub(void *p, void *s) {
     _p_to_surfacep;
     _s_to_subp;
 
+#if 0
     surfacep->front->v->copy_area(
         surfacep->front,
         (subp->_drawinfo->flags & FUTER_DRAWINFO_USE_BACKBUF)
@@ -70,6 +72,7 @@ futer_surface_t *futer_surface_copy_sub(void *p, void *s) {
         subp->size->width,
         subp->size->height
     );
+#endif
 
     return surfacep;
 }
@@ -104,6 +107,12 @@ futer_surface_t *futer_surface_add_sub(void *p, void *s) {
     return surfacep;
 }
 
+void futer_surface_resized(void *p, futer_event_t *fep) {
+    futer_surface_t *surfacep;
+
+    _p_to_surfacep;
+}
+
 /* go through the surface's subdrawables, copy the redrawn ones upwards,
  * clear the flag and redraw self if any were found.
  */
@@ -122,7 +131,10 @@ futer_surface_t *futer_surface_update(void *p) {
         }
     }
 
-    if (found) surfacep->d.redraw(surfacep);
+    if (found) {
+        /* surfacep->d.redraw(surfacep);*/
+        surfacep->state->draw |= FUTER_S_MUST_REDRAW;
+    }
 
     return surfacep;
 }
@@ -144,7 +156,8 @@ futer_surface_t *futer_surface_relayout(void *p) {
 
 /* send a provocation to all subdrawables of surface p
  */
-futer_surface_t *futer_surface_provoke_recursively(void *p) {
+futer_surface_t *
+futer_surface_provoke_recursively(void *p, void *origin) {
     futer_surface_t *surfacep;
 
     _p_to_surfacep;
@@ -154,10 +167,34 @@ futer_surface_t *futer_surface_provoke_recursively(void *p) {
             & (FUTER_S_MUST_REDRAW | FUTER_S_MUST_RECALC
                | FUTER_S_MUST_UPDATE)) {
             if (surfacep->subs[i]->traits & FUTER_TRAIT_SURFACE) {
-                futer_surface_provoke_recursively(surfacep->subs[i]);
+                futer_surface_provoke_recursively(
+                    surfacep->subs[i], origin
+                );
             }
-            futer_drawable_provoke(surfacep->subs[i]);
+            futer_drawable_provoke(surfacep->subs[i], origin);
         }
+    }
+
+    return surfacep;
+}
+
+/* flag all subs for all operations and provoke.
+ */
+futer_surface_t *
+futer_surface_recalc_recursively(void *p, void *origin) {
+    futer_surface_t *surfacep;
+
+    _p_to_surfacep;
+
+    for (int i = 0; i < surfacep->nsubs; i++) {
+        surfacep->subs[i]->state->draw |= FUTER_S_MUST_REDRAW
+                                          | FUTER_S_MUST_RECALC
+                                          | FUTER_S_MUST_UPDATE;
+        if (surfacep->subs[i]->traits & FUTER_TRAIT_SURFACE) {
+            surfacep->subs[i]->state->draw |= FUTER_S_MUST_RELAYOUT;
+            futer_surface_recalc_recursively(surfacep->subs[i], origin);
+        }
+        futer_drawable_provoke(surfacep->subs[i], origin);
     }
 
     return surfacep;

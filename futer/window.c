@@ -33,8 +33,6 @@ void futer_window_recalc(void *p) {
     _p_to_surfacep;
     _p_to_windowp;
 
-    C();
-
     futer_drawinfo_clear_primitives(windowp->_drawinfo);
 
     for (int i = 0; i < surfacep->nsubs; i++) {
@@ -56,8 +54,6 @@ void futer_window_draw(void *p) {
 
     _p_to_fwp;
 
-    C();
-
     if (!(fwp->wstate & FUTER_W_MAPPED)) {
         debugprintf(D_X "won't draw window before it is mapped\n");
         return;
@@ -78,7 +74,18 @@ void futer_window_draw(void *p) {
      * where all the subdrawables already are.
      */
 
-    fwp->front->v->draw(fwp->front, fwp->_drawinfo);
+    fwp->front->v->clear(fwp->front)
+        ->v->draw(fwp->front, fwp->_drawinfo, NULL);
+
+    for (int i = 0; i < fwp->nsubs; i++) {
+        futer_drawinfo_t *dip =
+            fwp->subs[i]->d.get_drawinfo(fwp->subs[i]);
+
+        dip->position->x = fwp->subs[i]->position->eff_x;
+        dip->position->y = fwp->subs[i]->position->eff_y;
+
+        fwp->front->v->draw(fwp->front, dip, NULL);
+    }
 
     /**
      * note to self: draw to window, not to drawable.
@@ -112,8 +119,6 @@ void futer_window_draw_partial(
 
     _p_to_fwp;
 
-    C();
-
     if (!(fwp->wstate & FUTER_W_MAPPED)) {
         debugprintf(D_X "won't draw window before it is mapped\n");
         return;
@@ -134,100 +139,12 @@ void futer_window_draw_partial(
     );
 }
 
-void futer_window_refresh(void *p) {
-    C();
-
-    NOPE("window does not want to be refreshed");
-
-    return;
-}
-
 static inline int
 in_hitbox(futer_position_t *pp, futer_hitbox_t *fhbp) {
     return (pp->x > fhbp->position->eff_x
             && pp->x < fhbp->position->eff_x + fhbp->size->width)
            && (pp->y > fhbp->position->eff_y
                && pp->y < fhbp->position->eff_y + fhbp->size->height);
-}
-
-void futer_window_process_event(void *p, futer_event_t *fep) {
-    futer_drawable_t *prevp;
-    futer_window_t *fwp;
-    futer_event_t *nfep;
-    futer_rect_t *rectp;
-
-    _p_to_fwp;
-
-    switch (fep->type) {
-    case FUTER_E_EXPOSED:
-        rectp = (futer_rect_t *) fep->data;
-        futer_window_draw_partial(
-            fwp, rectp->x, rectp->y, rectp->width, rectp->height
-        );
-        /* futer_surface_provoke_recursively(fwp); */
-        break;
-    case FUTER_E_BUTTON_PRESS:
-        for (int i = 0; i < fwp->nhitboxes; i++) {
-            if (fwp->hitboxes[i]->owner->state->visibility
-                    == FUTER_V_VISIBLE
-                && in_hitbox(fep->position, fwp->hitboxes[i])) {
-
-                if (fep->code == 1)
-                    futer_set_focused(fwp->hitboxes[i]->owner);
-                if (fep->code < 4)
-                    futer_set_pressed(fwp->hitboxes[i]->owner);
-
-                nfep         = futer_event_copy(fep);
-                nfep->target = fwp->hitboxes[i]->owner;
-
-                futer_event_add(nfep, fwp);
-                break;
-            }
-        }
-        break;
-    case FUTER_E_BUTTON_RELEASE:
-        if (fep->code < 4) {
-            prevp = futer_unset_pressed();
-            if (prevp && prevp->d.process_event) {
-                nfep         = futer_event_copy(fep);
-                nfep->target = prevp;
-
-                futer_event_add(nfep, fwp);
-            }
-        }
-        break;
-    case FUTER_E_RESIZED:
-        FUCHECK(fep->data, FUTYPE_SIZE);
-        fwp->d.set_size(fwp, (futer_size_t *) fep->data);
-        futer_drawable_allocate_buffers(fwp);
-        fwp->state->draw |= FUTER_S_MUST_RELAYOUT;
-        break;
-    case FUTER_E_KEYUP:
-    case FUTER_E_KEYDOWN:
-        break;
-    case FUTER_E_MAPPED:
-        futer_window_map_callback(fwp, fep);
-        futer_surface_provoke_recursively(fwp);
-        fwp->state->draw |= FUTER_S_MUST_UPDATE | FUTER_S_MUST_REDRAW;
-        break;
-    case FUTER_E_REFRESH_REQUEST:
-    case FUTER_E_REDRAW_REQUEST:
-        debugprintf(D_WTF "<< legacy redraw/refresh event >>\n");
-        break;
-    case FUTER_E_PROVOCATION:
-        fwp->state->draw |= FUTER_S_MUST_UPDATE;
-        break;
-    default:
-        debugprintf(
-            D_MISC
-            "got an event but don't know what to do with it so I'll destroy it\n"
-        );
-        futer_event_destroy(fep);
-    }
-
-    fwp->d.react(fwp);
-
-    futer_flush();
 }
 
 void futer_window_resize(futer_window_t *fwp) {
@@ -300,6 +217,21 @@ futer_window_t *futer_window_map(futer_window_t *fwp) {
         futer_events_start();
 
     return fwp;
+}
+
+void futer_window_resized(void *p, futer_event_t *fep) {
+    futer_window_t *windowp;
+
+    _p_to_windowp;
+
+    futer_drawable_resized(p, fep);
+
+    windowp->window->width  = windowp->size->width;
+    windowp->window->height = windowp->size->height;
+    windowp->state->draw |= FUTER_S_MUST_RELAYOUT | FUTER_S_MUST_RECALC
+                            | FUTER_S_MUST_REDRAW;
+    windowp->s.recalc_recursively(windowp, futer_thread_self());
+    windowp->state->draw &= ~FUTER_S_RESIZED;
 }
 
 void futer_window_update_hitbox(futer_window_t *fwp, void *p) {
@@ -441,6 +373,8 @@ futer_window_create(futer_size_t *fszp, futer_position_t *fpp) {
     fwp->d.recalc        = futer_window_recalc;
     fwp->d.redraw        = futer_window_draw;
 
+    fwp->d.resized       = futer_window_resized;
+
     if (fszp) {
         FUCHECK(fszp, FUTYPE_SIZE);
         fwp->d.set_size((futer_drawable_t *) fwp, fszp);
@@ -471,4 +405,84 @@ futer_window_create(futer_size_t *fszp, futer_position_t *fpp) {
     futer_window_xcb_create(fwp);
 
     return fwp;
+}
+
+void futer_window_process_event(void *p, futer_event_t *fep) {
+    futer_drawable_t *prevp;
+    futer_window_t *fwp;
+    futer_event_t *nfep;
+    futer_rect_t *rectp;
+
+    _p_to_fwp;
+
+    switch (fep->type) {
+    case FUTER_E_EXPOSED:
+        rectp = (futer_rect_t *) fep->data;
+        futer_surface_recalc_recursively(fwp, fwp);
+        futer_window_draw_partial(
+            fwp, rectp->x, rectp->y, rectp->width, rectp->height
+        );
+        break;
+    case FUTER_E_BUTTON_PRESS:
+        for (int i = 0; i < fwp->nhitboxes; i++) {
+            if (fwp->hitboxes[i]->owner->state->visibility
+                    == FUTER_V_VISIBLE
+                && in_hitbox(fep->position, fwp->hitboxes[i])) {
+
+                if (fep->code == 1)
+                    futer_set_focused(fwp->hitboxes[i]->owner);
+                if (fep->code < 4)
+                    futer_set_pressed(fwp->hitboxes[i]->owner);
+
+                nfep         = futer_event_copy(fep);
+                nfep->target = fwp->hitboxes[i]->owner;
+
+                futer_event_add(nfep, fwp);
+                break;
+            }
+        }
+        break;
+    case FUTER_E_BUTTON_RELEASE:
+        if (fep->code < 4) {
+            prevp = futer_unset_pressed();
+            if (prevp && prevp->d.process_event) {
+                nfep         = futer_event_copy(fep);
+                nfep->target = prevp;
+
+                futer_event_add(nfep, fwp);
+            }
+        }
+        break;
+    case FUTER_E_RESIZED:
+        FUCHECK(fep->data, FUTYPE_SIZE);
+        fwp->d.set_size(fwp, (futer_size_t *) fep->data);
+        futer_drawable_allocate_buffers(fwp);
+        fwp->state->draw |= FUTER_S_MUST_RELAYOUT;
+        break;
+    case FUTER_E_KEYUP:
+    case FUTER_E_KEYDOWN:
+        break;
+    case FUTER_E_MAPPED:
+        futer_window_map_callback(fwp, fep);
+        futer_surface_recalc_recursively(fwp, futer_thread_self());
+        fwp->state->draw |= FUTER_S_MUST_UPDATE | FUTER_S_MUST_REDRAW;
+        break;
+    case FUTER_E_REFRESH_REQUEST:
+    case FUTER_E_REDRAW_REQUEST:
+        debugprintf(D_WTF "<< legacy redraw/refresh event >>\n");
+        break;
+    case FUTER_E_PROVOCATION:
+        fwp->state->draw |= FUTER_S_MUST_UPDATE;
+        break;
+    default:
+        debugprintf(
+            D_MISC
+            "got an event but don't know what to do with it so I'll destroy it\n"
+        );
+        futer_event_destroy(fep);
+    }
+
+    fwp->d.react(fwp);
+
+    futer_flush();
 }

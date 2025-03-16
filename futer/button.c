@@ -102,7 +102,19 @@ static void futer_button_draw_state(void *p, int pressed) {
         futer_primitives_destroy(labelp);
     }
 
-    fbp->scratchpad->v->draw(fbp->scratchpad, fbp->_drawinfo);
+    if (pressed) fbp->pressed = futer_drawinfo_copy(fbp->_drawinfo);
+    else fbp->normal = futer_drawinfo_copy(fbp->_drawinfo);
+
+    fbp->scratchpad->v->draw(fbp->scratchpad, fbp->_drawinfo, NULL);
+}
+
+futer_drawinfo_t *futer_button_get_drawinfo(void *p) {
+    futer_button *fbp;
+
+    _p_to_fbp;
+
+    if ((futer_drawable_t *) fbp == futer->pressed) return fbp->pressed;
+    else return fbp->normal;
 }
 
 void futer_button_recalc(void *p) {

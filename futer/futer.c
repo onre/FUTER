@@ -40,22 +40,6 @@ void futer_add_window(futer_window_t *fwp) {
     futer->screen->nwindows++;
 }
 
-void futer_recalc_all_windows(void) {
-    debugprintf(D_WTF "WHY\n");
-    for (int i = 0; i < futer->screen->nwindows; i++)
-        futer_window_recalc(
-            (futer_drawable_t *) futer->screen->windows[i]
-        );
-}
-
-void futer_draw_all_windows(void) {
-    debugprintf(D_WTF "WHY\n");
-    for (int i = 0; i < futer->screen->nwindows; i++)
-        futer_window_refresh(
-            (futer_drawable_t *) futer->screen->windows[i]
-        );
-}
-
 futer_screen *futer_get_screen(void) { return futer->screen; }
 
 void futer_deinit(void) { debugprintf(D_MISC "...see you?\n"); }
@@ -82,7 +66,7 @@ void futer_set_pressed(void *p) {
 
     futer->pressed = fdp;
     futer->pressed->state->draw |= FUTER_S_MUST_REDRAW;
-    futer_drawable_provoke(futer->pressed);
+    futer_drawable_provoke(futer->pressed, futer_thread_self());
 }
 
 void futer_set_focused(void *p) {
@@ -98,11 +82,11 @@ void futer_set_focused(void *p) {
 
     futer->focused = fdp;
     futer->focused->state->draw |= FUTER_S_MUST_REDRAW;
-    futer_drawable_provoke(futer->focused);
+    futer_drawable_provoke(futer->focused, futer_thread_self());
 
     if (!prevfocused) return;
     prevfocused->state->draw |= FUTER_S_MUST_REDRAW;
-    futer_drawable_provoke(prevfocused);
+    futer_drawable_provoke(prevfocused, futer_thread_self());
 }
 
 futer_drawable_t *futer_unset_pressed(void) {
@@ -115,7 +99,7 @@ futer_drawable_t *futer_unset_pressed(void) {
 
     FUCHECK_DRAWABLE(ppressed);
     ppressed->state->draw |= FUTER_S_MUST_REDRAW;
-    futer_drawable_provoke(ppressed);
+    futer_drawable_provoke(ppressed, futer_thread_self());
 
     return ppressed;
 }

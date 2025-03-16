@@ -86,20 +86,15 @@ typedef struct futer_gfxbuf_vtable {
     futer_gfxbuf_t *(*set_line_width)(
         futer_gfxbuf_t *gfxbufp, uint8_t weight
     );
-#if 0
-    /* one day we add the transmogrifiers */
-    futer_gfxbuf_t *(*draw)(
-        futer_gfxbuf_t *gfxbufp, futer_primitives *primitives,
-        futer_primitive_transmogrifier_chain_t *transmogrifiers
-    );
-#endif
     /* draw a drawinfo's contents on a graphics buffer
      * @param futer_gfxbuf_t *gfxbufp the buffer
      * @param futer_drawinfo *dip the drawinfo
+     * @param futer_transmogrifier_chain_t *chainp the transmogrifier chain to apply
      * @returns futer_gfxbuf_t *
      */
     futer_gfxbuf_t *(*draw)(
-        futer_gfxbuf_t *gfxbufp, futer_drawinfo_t *drawinfo
+        futer_gfxbuf_t *gfxbufp, futer_drawinfo_t *drawinfo,
+        futer_transmogrifier_chain_t *chainp
     );
     /* destroy a graphics buffer, freeing related resources
      * @param futer_gfxbuf_t *gfxbufp the buffer
@@ -120,6 +115,13 @@ typedef struct futer_gfxbuf_xcb {
     futer_gfxbuf_vtable_t *v;
 } futer_gfxbuf_xcb_t;
 
+typedef enum futer_gfxbuf_state {
+    FUTER_GFXBUF_S_UNINITIALIZED,
+    FUTER_GFXBUF_S_READY,
+    FUTER_GFXBUF_S_NULL_DRAWINFO,
+    FUTER_GFXBUF_S_DRAWINFO_ERROR,
+} futer_gfxbuf_state_t;
+
 typedef struct futer_gfxbuf {
     FU_TYPED;
 
@@ -132,6 +134,8 @@ typedef struct futer_gfxbuf {
     uint32_t height;
 
     futer_bpp_t depth;
+
+    futer_gfxbuf_state_t state;
 
     futer_gfxbuf_xcb_t *xcb;
 

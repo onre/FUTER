@@ -10,10 +10,10 @@
 const static futer_drawable_vtable_t _futer_drawable_global_vtable = {
     .set_size      = futer_drawable_set_size,
     .set_style     = futer_drawable_set_style,
+    .set_scale     = futer_drawable_set_scale,
     .set_position  = futer_drawable_set_position,
     .set_placement = futer_drawable_set_placement,
     .update        = futer_drawable_update,
-    .refresh       = futer_drawable_refresh,
     .recalc        = NULL,
     .redraw        = futer_drawable_draw,
     .react         = futer_drawable_react,
@@ -22,7 +22,9 @@ const static futer_drawable_vtable_t _futer_drawable_global_vtable = {
     .unclick       = NULL,
     .keydown       = NULL,
     .keyup         = NULL,
+    .resized       = futer_drawable_resized,
     .provoke       = futer_drawable_provoke,
+    .get_drawinfo  = futer_drawable_get_drawinfo,
 };
 
 void futer_drawable_init(void *p) {
@@ -32,7 +34,7 @@ void futer_drawable_init(void *p) {
 
     drawablep->style     = futer_get_default_style();
 
-    drawablep->_drawinfo = futer_drawinfo_new(0);
+    drawablep->_drawinfo = futer_drawinfo_new(FUTER_INITIAL_DRAWABLES);
     drawablep->_drawinfo->bg =
         (drawablep->traits & FUTER_TRAIT_DISPLAY_TEXT)
             ? futer_gimme_rgb(FUTER_COLPURP_TEXTBG, drawablep)
@@ -76,6 +78,9 @@ void futer_drawable_react(void *p) {
     FUPRINL(drawablep);
 #endif
 
+    if (drawablep->traits & FUTER_TRAIT_SURFACE)
+        surfacep->s.update(surfacep);
+
     if (drawablep->state->draw & FUTER_S_MUST_RELAYOUT
         && drawablep->traits & FUTER_TRAIT_SURFACE) {
         if (surfacep->s.relayout) {
@@ -85,7 +90,7 @@ void futer_drawable_react(void *p) {
             FUPRINL(drawablep);
 #endif
             surfacep->s.relayout(surfacep)->s.provoke_recursively(
-                surfacep
+                surfacep, futer_thread_self()
             );
             drawablep->state->draw &= ~FUTER_S_MUST_RELAYOUT;
             drawablep->state->draw |= FUTER_S_RESIZED;
@@ -117,7 +122,7 @@ void futer_drawable_react(void *p) {
                 FUTER_S_REDRAWN | FUTER_S_MUST_UPDATE;
 
             if (drawablep->surface != drawablep)
-                futer_drawable_provoke(drawablep->surface);
+                futer_drawable_provoke(drawablep->surface, drawablep);
         } else debugprintf(D_WTF "%s has no redraw()\n", drawablestr);
     }
     if (drawablep->state->draw & FUTER_S_MUST_UPDATE) {
@@ -128,9 +133,6 @@ void futer_drawable_react(void *p) {
             FUPRINL(drawablep);
 #endif
             drawablep->d.update(drawablep);
-            if (drawablep->traits & FUTER_TRAIT_SURFACE)
-                surfacep->s.update(surfacep);
-
             drawablep->state->draw &= ~FUTER_S_MUST_UPDATE;
         } else debugprintf(D_WTF "%s has no update()\n", drawablestr);
     }
@@ -147,21 +149,9 @@ void futer_drawable_update(void *p) {
     _p_to_drawablep;
     _p_to_surfacep;
 
-    C();
-}
-
-void futer_drawable_refresh(void *p) {
-    futer_drawable_t *fdp;
-
-    _p_to_fdp;
-
-    if (fdp->state->error) {
-        char *estr;
-        estr = FUPRINT(fdp);
-        debugprintf(D_WTF "%s in error state", estr);
-        free(estr);
-        return;
-    }
+    if (drawablep->state->draw & FUTER_S_REDRAWN
+        && drawablep->surface != drawablep)
+        drawablep->d.provoke(drawablep->surface, futer_thread_self());
 }
 
 void futer_drawable_set_position(void *p, futer_position_t *positionp) {
@@ -204,16 +194,49 @@ void futer_drawable_set_size(void *p, futer_size_t *sizep) {
 
     fdp->size = sizep;
 
-    if (fdp->size->width != owidth || fdp->size->height != oheight)
-        futer_drawable_resized(fdp);
+    fdp->state->draw |= FUTER_S_MUST_RESIZE;
 }
 
-void futer_drawable_resized(void *p) {
+void futer_drawable_set_scale(void *p, futer_scale_factor_t scale) {
+    futer_drawable_t *drawablep;
+    futer_scale_factor_t oldscale;
+
+    _p_to_drawablep;
+
+    FUCHECK_DRAWABLE(drawablep);
+
+    if (!scale) NOPE("0 is not an accepted scale");
+
+    oldscale         = drawablep->scale;
+    drawablep->scale = scale;
+
+    if (oldscale != scale) {
+        drawablep->state->draw |=
+            FUTER_S_MUST_RECALC | FUTER_S_MUST_REDRAW;
+        drawablep->d.provoke(drawablep, futer_thread_self());
+    }
+}
+
+void futer_drawable_set_font(
+    futer_drawable_t *fdp, futer_font_hershey_t *font
+) {
+    FUCHECK_DRAWABLE(fdp);
+    FUCHECK(fdp->style, FUTYPE_STYLE);
+
+    if (!font) NOPE("NULL font");
+
+    fdp->style->font = font;
+    futer_style_calculate_em16ths(fdp->style, fdp->scale);
+}
+
+void futer_drawable_resized(void *p, futer_event_t *fep) {
     futer_drawable_t *fdp;
 
     _p_to_fdp;
 
     futer_drawable_allocate_buffers(p);
+    if (fdp->traits & FUTER_TRAIT_SURFACE)
+        futer_surface_resized(p, fep);
 
     fdp->state->draw |= FUTER_S_RESIZED;
 }
@@ -231,8 +254,6 @@ void futer_drawable_resize_to(
     if (!fdp->size) fdp->size = futer_size_new(width, height);
     else if (width == fdp->size->width && height == fdp->size->height)
         changed = 0;
-
-    if (changed) futer_drawable_resized(fdp);
 }
 
 futer_gfxbuf_t *
@@ -358,7 +379,7 @@ void futer_drawable_check(void *p) {
 /* send a provocation to drawable p.
  * @param void *p the drawable
  */
-void futer_drawable_provoke(void *p) {
+void futer_drawable_provoke(void *p, void *origin) {
     futer_drawable_t *drawablep;
     futer_event_t *fep;
 
@@ -366,37 +387,7 @@ void futer_drawable_provoke(void *p) {
 
     fep         = futer_event_new(FUTER_E_PROVOCATION);
     fep->target = drawablep;
-    futer_event_add(fep, p);
-}
-
-void futer_drawable_request_refresh(void *p) {
-    futer_drawable_t *fdp;
-    futer_event_t *fep;
-
-    _p_to_fdp;
-
-    FYI("*** LEGACY ***\n");
-
-    fdp->state->draw |= FUTER_S_MUST_RECALC;
-
-    fep         = futer_event_new(FUTER_E_REFRESH_REQUEST);
-    fep->target = fdp->surface;
-    futer_event_add(fep, p);
-}
-
-void futer_drawable_request_redraw(void *p) {
-    futer_drawable_t *fdp;
-    futer_event_t *fep;
-
-    _p_to_fdp;
-
-    FYI("*** LEGACY ***\n");
-
-    fdp->state->draw |= FUTER_S_MUST_REDRAW;
-
-    fep         = futer_event_new(FUTER_E_REDRAW_REQUEST);
-    fep->target = fdp->surface;
-    futer_event_add(fep, p);
+    futer_event_add(fep, origin);
 }
 
 /* draw subdrawable s on surface p. */
@@ -414,25 +405,6 @@ void futer_drawable_draw_sub(void *p, void *s) {
 
     /* TODO: pester surface about redrawing itself? */
 }
-
-#if 0
-void futer_drawable_back_to_front(void *p) {
-    futer_drawable_t *fdp;
-
-    _p_to_fdp;
-
-    if (!fdp->frontbuf || !fdp->backbuf) {
-        char *fdpstr = FUPR(fdp);
-        debugprintf(D_WTF
-                    "%s called back_to_front but is missing either\n",
-                    fdpstr);
-        free(fdpstr);
-    }
-
-    futer_copy_area(fdp->frontbuf, fdp->backbuf, futer->zero_position,
-                    futer->zero_position, fdp->size, 0, 0);
-}
-#endif
 
 /* make the drawable draw its contents on front (or back) and set flags accordingly
  * @param void *p the drawable
@@ -455,7 +427,7 @@ void futer_drawable_draw(void *p) {
     }
 
     if (drawablep->_drawinfo->flags & FUTER_DRAWINFO_CLEAR) {
-        if (drawablep->traits & FUTER_DRAWINFO_USE_BACKBUF)
+        if (drawablep->_drawinfo->flags & FUTER_DRAWINFO_USE_BACKBUF)
             drawablep->back->v->clear(drawablep->back);
         else drawablep->front->v->clear(drawablep->front);
     }
@@ -478,32 +450,14 @@ void futer_drawable_draw(void *p) {
         free(fdpstr);
     }
 
-#if 0
-    futer_draw_one_on_xcb_drawable(
-        drawablep,
-        (drawablep->traits & FUTER_DRAWINFO_USE_BACKBUF)
-            ? drawablep->back
-            : drawablep->front,
-        futer->zero_position);
-#endif
     if (drawablep->_drawinfo->flags & FUTER_DRAWINFO_USE_BACKBUF)
-        drawablep->back->v->draw(drawablep->back, drawablep->_drawinfo);
+        drawablep->back->v->draw(
+            drawablep->back, drawablep->_drawinfo, NULL
+        );
     else
         drawablep->front->v->draw(
-            drawablep->front, drawablep->_drawinfo
+            drawablep->front, drawablep->_drawinfo, NULL
         );
-}
-
-void futer_drawable_set_font(
-    futer_drawable_t *fdp, futer_font_hershey_t *font
-) {
-    FUCHECK_DRAWABLE(fdp);
-    FUCHECK(fdp->style, FUTYPE_STYLE);
-
-    if (!font) NOPE("NULL font");
-
-    fdp->style->font = font;
-    futer_style_calculate_em16ths(fdp->style, fdp->scale);
 }
 
 /* send event fep to drawable p and make p react
@@ -534,7 +488,10 @@ void futer_drawable_process_event(void *p, futer_event_t *fep) {
         break;
     case FUTER_E_PROVOCATION:
         if (drawablep->traits & FUTER_TRAIT_SURFACE)
-            futer_surface_provoke_recursively(surfacep);
+            futer_surface_provoke_recursively(
+                surfacep, futer_thread_self()
+            );
+        drawablep->state->draw |= FUTER_S_MUST_UPDATE;
         break;
     default:
 #ifdef FUTER_DEBUG_EVENTS
@@ -553,6 +510,14 @@ void futer_drawable_process_event(void *p, futer_event_t *fep) {
     }
     drawablep->d.react(drawablep);
     futer_event_destroy(fep);
+}
+
+futer_drawinfo_t *futer_drawable_get_drawinfo(void *p) {
+    futer_drawable_t *drawablep;
+
+    _p_to_drawablep;
+
+    return drawablep->_drawinfo;
 }
 
 /* add a frame around subdrawable p on surface sp */
@@ -615,7 +580,7 @@ void futer_drawable_add_frame(void *sp, void *p) {
  * @returns futer_extents * the extents of the printed text
  */
 futer_extents *futer_drawable_print(
-    void *p, int16_t x, int16_t y, futer_scale_factor scale,
+    void *p, int16_t x, int16_t y, futer_scale_factor_t scale,
     futer_string_t *fsp
 ) {
     futer_drawable_t *fdp;
@@ -654,7 +619,7 @@ futer_extents *futer_drawable_print(
  * @returns futer_extents * the extents of the printed text
  */
 futer_extents *futer_drawable_asprintf(
-    void *p, int16_t x, int16_t y, futer_scale_factor scale,
+    void *p, int16_t x, int16_t y, futer_scale_factor_t scale,
     const char *fmt, ...
 ) {
     futer_extents *extentp;

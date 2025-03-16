@@ -42,6 +42,7 @@ typedef enum futer_drawstate_t {
     /* the drawable needs to be laid out prior to any buffer operations.
      */
     FUTER_S_MUST_RELAYOUT = (1 << 5),
+    FUTER_S_MUST_RESIZE   = (1 << 6),
 } futer_drawstate_t;
 
 typedef enum futer_eventstate_t {

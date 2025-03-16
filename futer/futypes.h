@@ -21,10 +21,12 @@ typedef xcb_gcontext_t futer_pen_t;
 typedef uint8_t futer_bpp_t;
 
 typedef uint32_t futer_rgb_t;
-typedef uint8_t futer_width_t;
+typedef uint8_t futer_line_width_t;
 
 typedef uint16_t futer_palette_index_t;
-typedef uint8_t futer_scale_factor;
+
+typedef uint16_t futer_scale_factor_t;
+typedef uint16_t futer_zoom_factor_t;
 
 typedef uint64_t futer_seconds;
 typedef uint64_t futer_millis;
@@ -81,6 +83,7 @@ typedef enum futer_type {
     FUTYPE_STATE,
     FUTYPE_STRING,
     FUTYPE_STYLE,
+    FUTYPE_TRANSMOGRIFIER_CHAIN,
     FUTYPE_TEXT,
     FUTYPE_THREAD,
     FUTYPE_WIDGET_CONFIG,
@@ -198,6 +201,7 @@ static const futer_type_str_t futer_type_str_map[] = {
     {FUTYPE_STATE, "State"},
     {FUTYPE_STRING, "String"},
     {FUTYPE_STYLE, "Style"},
+    {FUTYPE_TRANSMOGRIFIER_CHAIN, "TransmogrifierChain"},
     {FUTYPE_TEXT, "Text"},
     {FUTYPE_THREAD, "Thread"},
     {FUTYPE_WIDGET_CONFIG, "WidgetConfig"},
@@ -303,7 +307,7 @@ typedef struct futer_event futer_event_t;
     futer_gfxbuf_t *back;              \
     futer_drawinfo_t *_drawinfo;       \
     futer_drawable_traits_enum traits; \
-    futer_scale_factor scale;          \
+    futer_scale_factor_t scale;        \
     uint32_t eventmask;                \
     pthread_mutex_t mutex;             \
     pthread_cond_t condvar;            \
@@ -318,10 +322,11 @@ typedef struct futer_event futer_event_t;
 typedef struct futer_drawable_vtable {
     void (*set_size)(void *, futer_size_t *);
     void (*set_style)(void *, futer_style_t *);
+    void (*set_scale)(void *, futer_scale_factor_t);
     void (*set_position)(void *, futer_position_t *);
     void (*set_placement)(void *, futer_placement_t *);
+    futer_drawinfo_t *(*get_drawinfo)(void *);
     void (*update)(void *);
-    void (*refresh)(void *); /* LEGACY */
     void (*recalc)(void *);
     void (*redraw)(void *);
     void (*react)(void *);
@@ -330,7 +335,8 @@ typedef struct futer_drawable_vtable {
     void (*unclick)(void *, futer_event_t *e);
     void (*keydown)(void *, futer_event_t *e);
     void (*keyup)(void *, futer_event_t *e);
-    void (*provoke)(void *);
+    void (*resized)(void *, futer_event_t *e);
+    void (*provoke)(void *, void *origin);
 } futer_drawable_vtable_t;
 
 typedef struct futer_surface futer_surface_t;
@@ -340,7 +346,8 @@ typedef struct futer_surface_vtable {
     futer_surface_t *(*add_sub)(void *, void *);
     futer_surface_t *(*draw_sub)(void *, void *);
     futer_surface_t *(*update)(void *);
-    futer_surface_t *(*provoke_recursively)(void *);
+    futer_surface_t *(*provoke_recursively)(void *, void *origin);
+    futer_surface_t *(*recalc_recursively)(void *, void *origin);
 } futer_surface_vtable_t;
 
 typedef struct futer_drawable {
@@ -357,16 +364,16 @@ typedef struct futer_surface {
  */
 typedef struct futer_size {
     FU_TYPED;
-    uint16_t width;
-    uint16_t height;
-    uint16_t eff_width;
-    uint16_t eff_height;
+    uint32_t width;
+    uint32_t height;
+    uint32_t eff_width;
+    uint32_t eff_height;
 } futer_size_t;
 
 typedef struct futer_offset {
     FU_TYPED;
-    int16_t xoff;
-    int16_t yoff;
+    int32_t xoff;
+    int32_t yoff;
 } futer_offset_t;
 
 typedef struct futer_corner_position {
@@ -377,11 +384,11 @@ typedef struct futer_corner_position {
 
 typedef struct futer_position {
     FU_TYPED;
-    int16_t x;
-    int16_t y;
+    int32_t x;
+    int32_t y;
 
-    int16_t eff_x;
-    int16_t eff_y;
+    int32_t eff_x;
+    int32_t eff_y;
 } futer_position_t;
 
 typedef struct futer_placement {
@@ -406,11 +413,11 @@ typedef struct futer_placement {
  * rest are a mess
  */
 
-#define FU_PRIMITIVE          \
-    FU_TYPED;                 \
-    futer_pen_t *pen;         \
-    futer_rgb_t rgb;          \
-    futer_width_t line_width;
+#define FU_PRIMITIVE               \
+    FU_TYPED;                      \
+    futer_pen_t *pen;              \
+    futer_rgb_t rgb;               \
+    futer_line_width_t line_width;
 
 typedef struct futer_primitive {
     FU_PRIMITIVE;
@@ -444,8 +451,8 @@ typedef struct futer_points_primitive {
 } futer_points_primitive;
 
 typedef struct futer_point {
-    int16_t x;
-    int16_t y;
+    int32_t x;
+    int32_t y;
 } futer_point;
 
 
@@ -508,7 +515,7 @@ typedef struct futer_polyrect {
 } futer_polyrect_t;
 
 typedef struct futer_segment {
-    int16_t x1, y1, x2, y2;
+    int32_t x1, y1, x2, y2;
 } futer_segment_t;
 
 typedef struct futer_polysegment {
@@ -540,12 +547,14 @@ typedef struct futer_string {
 
 typedef struct futer_extents {
     FU_TYPED;
-    int16_t up;
-    int16_t down;
-    int16_t left;
-    int16_t right;
-    uint16_t width;
-    uint16_t height;
+    int32_t up;
+    int32_t down;
+    int32_t left;
+    int32_t right;
+    uint32_t width;
+    uint32_t height;
+    /* it is a certain sort of extent, too */
+    size_t nsegments;
 } futer_extents;
 
 

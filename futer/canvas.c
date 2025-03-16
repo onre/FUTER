@@ -75,7 +75,7 @@ void futer_canvas_draw(void *p) {
             canvasp->size->width,
             canvasp->size->height
         )
-        ->v->draw(canvasp->front, canvasp->_drawinfo);
+        ->v->draw(canvasp->front, canvasp->_drawinfo, NULL);
 }
 
 futer_canvas *
@@ -160,7 +160,7 @@ int futer_canvas_follower(void *p, void *s) {
         canvasp->state->draw |= FUTER_S_MUST_REDRAW;
         canvasp->canvas_x += canvasp->prev_x - pointer_x;
         canvasp->canvas_y += canvasp->prev_y - pointer_y;
-        futer_drawable_provoke(canvasp);
+        futer_drawable_provoke(canvasp, futer_thread_self());
     }
 
     canvasp->prev_x = pointer_x;

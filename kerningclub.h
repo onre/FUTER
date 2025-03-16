@@ -7,17 +7,13 @@
 
 #define INITIAL_ZOOM 4
 
-#if 0
-#define GRID_WIDTH  (1024 + 512)
-#define GRID_HEIGHT 1024
-#else
-#define GRID_WIDTH  8192
-#define GRID_HEIGHT 8192
-#endif
-#define GRID_SCALE   16
+#define GRID_WIDTH   8192
+#define GRID_HEIGHT  8192
+
+#define GRID_SCALE   64
 #define GRID_H_LINES (GRID_WIDTH / GRID_SCALE)
 #define GRID_V_LINES (GRID_HEIGHT / GRID_SCALE)
-#define GRID_SUBDIV  2
+#define GRID_SUBDIV  8
 
 #define _progstate   ((kerningclubstate_t *) futer->prog->state)
 

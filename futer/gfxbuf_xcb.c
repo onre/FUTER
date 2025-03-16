@@ -18,6 +18,25 @@ static int _max_xcb_points;
 static int _max_xcb_rectangles;
 static int _max_xcb_segments;
 
+static int futer_gfxbuf_check_state(futer_gfxbuf_t *gfxbufp) {
+    switch (gfxbufp->state) {
+    case FUTER_GFXBUF_S_READY:
+        return 0;
+    case FUTER_GFXBUF_S_UNINITIALIZED:
+        debugprintf(D_GFX "gfxbuf not initialized yet\n");
+        return 1;
+    case FUTER_GFXBUF_S_NULL_DRAWINFO:
+        debugprintf(D_GFX "drawinfo == NULL\n");
+        return 1;
+    case FUTER_GFXBUF_S_DRAWINFO_ERROR:
+        debugprintf(D_GFX "drawinfo has an active error state\n");
+        return 1;
+    default:
+        debugprintf(D_GFX "unknown error state\n");
+        return 1;
+    }
+}
+
 static void futer_gfxbuf_xcb_allocate(void) {
     _xcb_point_count     = FUTER_XCB_POINTS;
     _xcb_rectangle_count = FUTER_XCB_RECTANGLES;
@@ -36,8 +55,8 @@ static void futer_gfxbuf_xcb_allocate(void) {
 
 
 static futer_errorstate_t futer_gfxbuf_xcb_draw_primitive(
-    futer_gfxbuf_t *gfxbufp, futer_primitive *primitivep, int16_t x,
-    int16_t y
+    futer_gfxbuf_t *gfxbufp, futer_primitive *primitivep, int32_t x,
+    int32_t y
 ) {
 
     futer_polysegment_t *polysegmentp;
@@ -231,6 +250,8 @@ static futer_gfxbuf_t *futer_gfxbuf_xcb_copy_area(
     int32_t srcy, int32_t dstx, int32_t dsty, uint32_t width,
     uint32_t height
 ) {
+    if (futer_gfxbuf_check_state(gfxbufp)) return gfxbufp;
+
 #ifdef FUTER_DEBUG_COPYAREA
     {
         char *srcstr, *dststr;
@@ -274,18 +295,14 @@ static futer_gfxbuf_t *futer_gfxbuf_xcb_clear_area(
     uint32_t height
 ) {
     xcb_rectangle_t rect;
+    if (futer_gfxbuf_check_state(gfxbufp)) return gfxbufp;
 
 #ifdef FUTER_DEBUG_CLEAR
     {
         char *dstr;
         dstr = FUPRINT(gfxbufp);
         debugprintf(
-            D_X "clearing %s: %d, %d %dx%d\n",
-            dstr,
-            0,
-            0,
-            gfxbufp->width,
-            gfxbufp->height
+            D_X "clearing %s: %d, %d %dx%d\n", dstr, x, y, width, height
         );
         free(dstr);
     }
@@ -315,6 +332,7 @@ static futer_gfxbuf_t *futer_gfxbuf_xcb_clear_area(
 
 static futer_gfxbuf_t *futer_gfxbuf_xcb_clear(futer_gfxbuf_t *gfxbufp) {
     xcb_rectangle_t rect;
+    if (futer_gfxbuf_check_state(gfxbufp)) return gfxbufp;
 
 #ifdef FUTER_DEBUG_CLEAR
     {
@@ -360,26 +378,13 @@ static futer_gfxbuf_t *futer_gfxbuf_xcb_clear(futer_gfxbuf_t *gfxbufp) {
     return gfxbufp;
 };
 
-#if 0
-static futer_gfxbuf_t *futer_gfxbuf_xcb_set_draw_colour(
-    futer_gfxbuf_t *gfxbufp, futer_palette_entry_t *entryp
-) {
-    uint32_t values[1];
-    uint32_t mask;
-
-    mask      = XCB_GC_FOREGROUND;
-    values[0] = entryp->rgb;
-
-    xcb_change_gc(_xcb_c, gfxbufp->xcb->draw_gc, mask, values);
-    _check_draw_op(gfxbufp->owner, 0);
-    return gfxbufp;
-}
-#endif
 static futer_gfxbuf_t *futer_gfxbuf_xcb_set_draw_colour(
     futer_gfxbuf_t *gfxbufp, futer_rgb_t rgb
 ) {
     uint32_t values[1];
     uint32_t mask;
+
+    if (futer_gfxbuf_check_state(gfxbufp)) return gfxbufp;
 
     mask      = XCB_GC_FOREGROUND;
     values[0] = rgb;
@@ -395,6 +400,8 @@ static futer_gfxbuf_t *futer_gfxbuf_xcb_set_bg_colour(
     uint32_t values[1];
     uint32_t mask;
 
+    if (futer_gfxbuf_check_state(gfxbufp)) return gfxbufp;
+
     mask      = XCB_GC_FOREGROUND;
     values[0] = rgb;
 
@@ -409,6 +416,8 @@ static futer_gfxbuf_t *futer_gfxbuf_xcb_set_line_width(
     uint32_t values[1];
     uint32_t mask;
 
+    if (futer_gfxbuf_check_state(gfxbufp)) return gfxbufp;
+
     mask      = XCB_GC_LINE_WIDTH;
     values[0] = width;
 
@@ -417,16 +426,34 @@ static futer_gfxbuf_t *futer_gfxbuf_xcb_set_line_width(
     return gfxbufp;
 }
 
-static futer_gfxbuf_t *
-futer_gfxbuf_xcb_draw(futer_gfxbuf_t *gfxbufp, futer_drawinfo_t *dip) {
-    if (dip->error) NOPE("drawinfo in error state");
+static futer_gfxbuf_t *futer_gfxbuf_xcb_draw(
+    futer_gfxbuf_t *gfxbufp, futer_drawinfo_t *dip,
+    futer_transmogrifier_chain_t *chainp
+) {
+    if (futer_gfxbuf_check_state(gfxbufp)) return gfxbufp;
+
+    if (!dip) {
+        gfxbufp->state = FUTER_GFXBUF_S_NULL_DRAWINFO;
+        return gfxbufp;
+    }
+
+    FUCHECK(dip, FUTYPE_DRAWINFO);
+
+    if (dip->error) {
+        gfxbufp->state = FUTER_GFXBUF_S_DRAWINFO_ERROR;
+        return gfxbufp;
+    }
 
     if (!dip->position) dip->position = futer->zero_position;
 
+    if (chainp) chainp->f->run(chainp);
+
+#if 0
     if (dip->flags & FUTER_DRAWINFO_CLEAR) {
         gfxbufp->v->set_bg_colour(gfxbufp, dip->bg);
         gfxbufp->v->clear(gfxbufp);
     }
+#endif
 
     for (int i = 0; i < dip->primitives->nprimitives; i++)
         dip->error |= futer_gfxbuf_xcb_draw_primitive(

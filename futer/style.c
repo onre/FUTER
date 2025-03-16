@@ -18,22 +18,29 @@ futer_style_t *futer_style_new(futer_style_t *srcstyle) {
     return fsp;
 }
 
-void futer_style_calculate_em16ths(futer_style_t *fsp, uint8_t scale) {
+void futer_style_calculate_em16ths(
+    futer_style_t *fsp, futer_scale_factor_t scale
+) {
     FUCHECK(fsp, FUTYPE_STYLE);
 
     for (int i = 0; i < 256; i++) {
         int a, b;
 
-        a               = fsp->font->em * (i & 0xf) / EMNOMINATOR;
-        b               = fsp->font->em * (i >> 4);
+        a = fsp->font->em * (i & 0xf) / EMNOMINATOR;
+        b = fsp->font->em * (i >> 4);
 
-        fsp->em16ths[i] = (uint8_t) (a + b) * scale / FUTER_BASE_SCALE;
+        fsp->em16ths[i] =
+            (futer_scale_factor_t) (a + b) * scale / FUTER_BASE_SCALE;
     }
 
-#if 0
+#ifdef FUTER_DEBUG_EMS
     for (int i = 0; i <= 16; i++)
-        dprintf(D_LOL "scale 0x%02x:  %-2d/16th = %d px\n", scale, i,
-                fsp->em16ths[i]);
+        debugprintf(
+            D_LOL "scale 0x%02x:  %-2d/16th = %d px\n",
+            scale,
+            i,
+            fsp->em16ths[i]
+        );
 #endif
 }
 

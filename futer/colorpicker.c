@@ -209,7 +209,7 @@ void futer_colorpicker_recalc(void *p) {
             colorpickerp,
             0,
             colorpickerp->size->height - 16,
-            0x30,
+            _fraction(3, 4, colorpickerp->scale),
             "Index %d",
             colorpickerp->index
         );
@@ -217,7 +217,7 @@ void futer_colorpicker_recalc(void *p) {
             colorpickerp,
             colorpickerp->size->width / 2,
             colorpickerp->size->height - 16,
-            0x30,
+            _fraction(3, 4, colorpickerp->scale),
             "RGB 0x%06X",
             colorpickerp->current_color
         );
@@ -226,7 +226,7 @@ void futer_colorpicker_recalc(void *p) {
             colorpickerp,
             0,
             colorpickerp->size->height - 16,
-            0x30,
+            _fraction(3, 4, colorpickerp->scale),
             "no selection"
         );
     }

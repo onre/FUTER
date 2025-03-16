@@ -31,6 +31,57 @@ void futer_primitives_add(
     fprip->nprimitives++;
 }
 
+/* make a copy of the primitives collection and all the primitives in it
+ */
+futer_primitives_t *futer_primitives_copy(futer_primitives_t *src) {
+    futer_primitives_t *dst;
+
+    FUCHECK(src, FUTYPE_PRIMITIVELIST);
+
+    dst = futer_primitives_new(src->nprimitives);
+
+    for (int i = 0; i < src->nprimitives; i++)
+        switch (src->primitives[i]->futype) {
+        case FUTYPE_POLYLINE:
+            futer_primitives_add(
+                dst,
+                (futer_primitive *) futer_polyline_copy(
+                    (futer_polyline_t *) src->primitives[i]
+                )
+            );
+            break;
+        case FUTYPE_POLYFILL:
+            futer_primitives_add(
+                dst,
+                (futer_primitive *) futer_polyfill_copy(
+                    (futer_polyfill_t *) src->primitives[i]
+                )
+            );
+            break;
+        case FUTYPE_POLYRECT:
+            futer_primitives_add(
+                dst,
+                (futer_primitive *) futer_polyrect_copy(
+                    (futer_polyrect_t *) src->primitives[i]
+                )
+            );
+            break;
+        case FUTYPE_POLYSEGMENT:
+            futer_primitives_add(
+                dst,
+                (futer_primitive *) futer_polysegment_copy(
+                    (futer_polysegment_t *) src->primitives[i]
+                )
+            );
+            break;
+        default:
+            break;
+        }
+
+    return dst;
+}
+
+
 void futer_primitives_clear(futer_primitives_t *fprip) {
     futer_polyline_t *plp;
     futer_polyfill_t *pfp;

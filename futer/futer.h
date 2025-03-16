@@ -29,7 +29,7 @@
 
 #define FUTER_DRAWING_STATS                     1
 
-#define FUTER_BASE_SCALE                        0x40
+#define FUTER_BASE_SCALE                        0xff
 #define FUTER_BASE_FACTOR                       FUTER_BASE_SCALE
 #define FUTER_BASE_SCALE_FACTOR                 FUTER_BASE_FACTOR
 
@@ -148,6 +148,9 @@ typedef struct futer_button {
     futer_label *label;
 
     futer_gfxbuf_t *scratchpad;
+
+    futer_drawinfo_t *normal;
+    futer_drawinfo_t *pressed;
 } futer_button;
 
 typedef struct futer_canvas futer_canvas;
@@ -181,6 +184,7 @@ typedef enum futer_drawable_grid_options {
     FUTER_DRAWABLE_GRIDOPT_DRAW_SUBDIVISIONS = (1 << 1),
 } futer_drawable_grid_options_t;
 
+typedef struct futer_drawable_grid futer_drawable_grid_t;
 typedef struct futer_drawable_grid {
     FU_DRAWABLE;
 
@@ -192,9 +196,9 @@ typedef struct futer_drawable_grid {
 
     uint8_t subdivisions;
 
-    uint8_t zoom;
-    uint8_t initialzoom;
-    int8_t zoomstep;
+    uint16_t zoom;
+    uint16_t initial_zoom;
+    uint16_t zoomstep;
 
     /* current grid position */
     int32_t grid_x;
@@ -205,25 +209,23 @@ typedef struct futer_drawable_grid {
 
     futer_drawable_grid_options_t grid_options;
 
-    futer_pen_t *gridpen;
-    futer_pen_t *subdivpen;
-    futer_pen_t *highlightpen;
-
     futer_drawinfo_t *grid_drawinfo;
-    futer_drawinfo_t *drawpad_drawinfo;
+    futer_drawinfo_t *overlay_drawinfo;
 
-    /* futer_drawinfo_cache_t *gridcache; */
+    futer_gfxbuf_t *scratchpad;
 
-    xcb_drawable_t gridpad;
-    xcb_drawable_t gridpads[0x100];
-
-    xcb_drawable_t drawpad;
-    xcb_drawable_t drawpadmask;
-    xcb_gcontext_t drawpadcopypen;
+    futer_rgb_t grid_colour;
+    futer_rgb_t grid_subdiv_colour;
+    futer_rgb_t highlight_colour;
 
     void (*zoom_plus)(void *);
     void (*zoom_minus)(void *);
     void (*zoom_initial)(void *);
+
+    void (*clear_overlay)(futer_drawable_grid_t *gridp);
+    void (*draw_on_overlay)(
+        futer_drawable_grid_t *gridp, futer_primitives_t *primp
+    );
 } futer_drawable_grid_t;
 
 typedef struct futer_drawstuff {
@@ -497,23 +499,22 @@ typedef struct futer_t {
 
 extern futer_t *futer;
 
-/** return mod N fraction of an uint16_t value.
- * @param uint16_t numerator 
- * @param uint16_t denominator
- * @param uint16_t modulo optional
- * @param uint16_t val 
+/** return mod N fraction of an int32_t value.
+ * @param int32_t numerator 
+ * @param int32_t denominator
+ * @param int32_t modulo optional
+ * @param int32_t val 
  * @return the result.
  */
-static inline uint16_t futer_fraction(
-    uint16_t numerator, uint16_t denominator, uint16_t modulo,
-    uint16_t val
+static inline int32_t futer_frac_mod(
+    int32_t numerator, int32_t denominator, int32_t modulo, int32_t val
 ) {
     return (val * numerator) / denominator
            - (((val * numerator) / denominator) % (modulo ? modulo : 1)
            );
 }
 
-#define _ffrac(__n, __d, __v) futer_fraction(__n, __d, __v)
+#define _fraction(__n, __d, __v) (__v * __n / __d)
 
 
 /**
@@ -567,9 +568,6 @@ futer_position_t *futer_position_relative_to(void *p, void *p2);
 /* make futer aware of the window */
 void futer_add_window(futer_window_t *fwp);
 
-void futer_recalc_all_windows(void);
-void futer_draw_all_windows(void);
-
 futer_hitbox_t *futer_hitbox_new(
     futer_drawable_t *fdp, futer_size_t *fsp, futer_position_t *fpp,
     int16_t z
@@ -583,7 +581,9 @@ void futer_quit(int retval);
 
 futer_style_t *futer_style_new(futer_style_t *copy_from);
 void futer_style_copy_values(futer_style_t *dst, futer_style_t *src);
-void futer_style_calculate_em16ths(futer_style_t *dst, uint8_t scale);
+void futer_style_calculate_em16ths(
+    futer_style_t *dst, futer_scale_factor_t scale
+);
 void futer_drawable_set_font(
     futer_drawable_t *fdp, futer_font_hershey_t *font
 );
@@ -610,6 +610,7 @@ void futer_button_set_label(void *p, futer_string_t *title);
 void futer_button_set_position(void *p, futer_position_t *fpp);
 void futer_button_set_size(void *p, futer_size_t *fsp);
 void futer_button_recalc(void *p);
+futer_drawinfo_t *futer_button_get_drawinfo(void *p);
 
 /**
  * text.c 
@@ -640,6 +641,7 @@ futer_window_t *
 futer_window_set_title(futer_window_t *fwp, futer_string_t *title);
 void futer_window_clear(futer_window_t *fwp);
 void futer_window_resize(futer_window_t *fwp);
+void futer_window_resized(void *p, futer_event_t *fep);
 void futer_window_resize_to(
     futer_window_t *fwp, uint16_t width, uint16_t height
 );
@@ -671,6 +673,12 @@ futer_polyfill_t *futer_polyfill_new(size_t npoints);
 futer_polyrect_t *futer_polyrect_new(size_t nrects);
 futer_polysegment_t *futer_polysegment_new(size_t nsegments);
 
+futer_polyline_t *futer_polyline_copy(futer_polyline_t *src);
+futer_polyfill_t *futer_polyfill_copy(futer_polyfill_t *src);
+futer_polyrect_t *futer_polyrect_copy(futer_polyrect_t *src);
+futer_polysegment_t *futer_polysegment_copy(futer_polysegment_t *src);
+
+
 
 void futer_move_polylines(
     futer_polyline_t **plp, futer_offset_t *off, size_t n
@@ -688,6 +696,7 @@ void futer_polyfill_add_point(
 void futer_polylines_join(
     futer_polyline_t **dst, futer_polyline_t **src
 );
+
 futer_polyline_t **
 futer_polylines_copy(futer_polyline_t **src, size_t n);
 futer_rect_t *
@@ -726,6 +735,7 @@ void futer_primitives_add(
 );
 void futer_primitives_clear(futer_primitives_t *fprip);
 void futer_primitives_destroy(futer_primitives_t *fprip);
+futer_primitives_t *futer_primitives_copy(futer_primitives_t *src);
 
 /**
  * interval.c
@@ -769,16 +779,16 @@ futer_choice_new(uint64_t value, futer_string_t *string);
 void futer_drawable_init(void *p);
 void futer_drawable_draw(void *p);
 void futer_drawable_react(void *p);
-void futer_drawable_provoke(void *p);
-void futer_drawable_refresh(void *p);
+void futer_drawable_provoke(void *p, void *origin);
+futer_drawinfo_t *futer_drawable_get_drawinfo(void *p);
 void futer_drawable_set_position(void *p, futer_position_t *positionp);
 void futer_drawable_set_placement(
     void *p, futer_placement_t *placementp
 );
 void futer_drawable_set_size(void *p, futer_size_t *sizep);
 void futer_drawable_set_style(void *p, futer_style_t *stylep);
-void futer_drawable_set_pen(void *p, uint8_t index, futer_pen_t *pen);
-void futer_drawable_resized(void *p);
+void futer_drawable_set_scale(void *p, futer_scale_factor_t scale);
+void futer_drawable_resized(void *p, futer_event_t *fep);
 void futer_drawable_resize_to(void *p, uint16_t width, uint16_t height);
 void futer_drawable_check(void *p);
 void futer_drawable_request_refresh(void *p);
@@ -786,11 +796,11 @@ void futer_drawable_request_redraw(void *p);
 void futer_drawable_process_event(void *p, futer_event_t *fep);
 void futer_drawable_add_frame(void *sp, void *p);
 futer_extents *futer_drawable_print(
-    void *p, int16_t x, int16_t y, futer_scale_factor scale,
+    void *p, int16_t x, int16_t y, futer_scale_factor_t scale,
     futer_string_t *fsp
 );
 futer_extents *futer_drawable_asprintf(
-    void *p, int16_t x, int16_t y, futer_scale_factor scale,
+    void *p, int16_t x, int16_t y, futer_scale_factor_t scale,
     const char *fmt, ...
 );
 futer_gfxbuf_t *futer_drawable_create_scratchpad(
@@ -828,13 +838,10 @@ futer_drawable_grid_t *futer_drawable_grid_create(
 void futer_drawable_grid_draw(void *p);
 void futer_drawable_grid_recalc(void *p);
 
-void futer_drawable_grid_clear(futer_drawable_grid_t *gridp);
-void futer_drawable_grid_draw_on_grid(
-    futer_drawable_grid_t *gridp, futer_primitives_t *primp
-);
 void futer_drawable_grid_click(void *p, futer_event_t *fep);
 void futer_drawable_grid_keydown(void *p, futer_event_t *fep);
 void futer_drawable_grid_keyup(void *p, futer_event_t *fep);
+
 void futer_drawable_grid_zoom_plus(void *p);
 void futer_drawable_grid_zoom_minus(void *p);
 void futer_drawable_grid_zoom_initial(void *p);
@@ -900,12 +907,16 @@ void futer_drawable_simpletext_set_string(void *p, futer_string_t *fsp);
  * surface.c
  */
 void futer_surface_init(void *p);
+void futer_surface_resized(void *p, futer_event_t *fep);
 void futer_surface_clear_sub_rect(void *p, void *s);
 futer_surface_t *futer_surface_copy_sub(void *p, void *s);
 futer_surface_t *futer_surface_add_sub(void *p, void *s);
 futer_surface_t *futer_surface_update(void *p);
 futer_surface_t *futer_surface_relayout(void *p);
-futer_surface_t *futer_surface_provoke_recursively(void *p);
+futer_surface_t *
+futer_surface_provoke_recursively(void *p, void *origin);
+futer_surface_t *
+futer_surface_recalc_recursively(void *p, void *origin);
 
 /** colorscheme.c
  * 

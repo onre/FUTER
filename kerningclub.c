@@ -68,7 +68,7 @@ void font_name_cb(void *p, futer_binding_t *bip) {
         s->font_name->set_string(s->font_name, str);
         futer_string_destroy(str);
 
-        s->font_name->d.provoke(s->font_name);
+        s->font_name->d.provoke(s->font_name, futer->prog);
     }
 }
 
@@ -129,7 +129,7 @@ void render_cb(void *p, futer_event_t *fep) {
 
     s->lorem->font = s->font;
     s->lorem->state->draw |= FUTER_S_MUST_REDRAW;
-    s->lorem->d.provoke(s->lorem);
+    s->lorem->d.provoke(s->lorem, futer->prog);
 }
 
 /**
@@ -140,7 +140,7 @@ void old_render_cb(void *p, futer_event_t *fep) {
     futer_string_t *str;
     futer_extents *extents;
 
-    futer_drawable_grid_clear(s->glyphgrid);
+    s->glyphgrid->clear_overlay(s->glyphgrid);
 
 #if 0
     str = futer_string_new(
@@ -151,10 +151,6 @@ void old_render_cb(void *p, futer_event_t *fep) {
         futer_render_text_get_real_extents(str, s->font, s->scale);
 
     /**
-     * the draw_on_grid() function of the futer_drawable_grid drawable draws
-     * things on the virtual coordinate system, so that the results
-     * can be inspected with the grid providing scale reference.
-     *
      * futer_gimme_pen() gives out free pens - these are graphical
      * contexts that hold colour and line width information. they
      * might be expanded to include line ending and joining rules as
@@ -163,7 +159,7 @@ void old_render_cb(void *p, futer_event_t *fep) {
      * in the program global state object and can be adjusted by
      * buttons.
      */
-    futer_drawable_grid_draw_on_grid(
+    s->glyphgrid->draw_on_overlay(
         s->glyphgrid,
         futer_render_text(
             str,
@@ -180,7 +176,7 @@ void old_render_cb(void *p, futer_event_t *fep) {
     free(extents);
 #endif
     s->lorem->state->draw |= FUTER_S_MUST_REDRAW;
-    s->lorem->d.provoke(s->lorem);
+    s->lorem->d.provoke(s->lorem, futer->prog);
 }
 
 /**
@@ -244,7 +240,7 @@ void map_cb(void *p, futer_event_t *fep) {
      * send a NULL as we don't have anything to send.
      */
 
-    futer_binding_add(s->info, &s->glyphgrid->zoom, 1, info_cb, NULL);
+    futer_binding_add(s->info, &s->glyphgrid->zoom, 2, info_cb, NULL);
     futer_binding_add(s->info, &s->line_width, 1, info_cb, NULL);
     /**
      * another one for the font name.
@@ -308,7 +304,7 @@ int main(int argc, char **argv) {
      * [1] typographical unit meaning the width of capital M
      */
     buttonheight       = EMS(2, 0);
-    buttonwidth        = futer_fraction(1, 6, 16, mainwin->size->width);
+    buttonwidth        = futer_frac_mod(1, 6, 16, mainwin->size->width);
     buttonoffset       = EMS(0, 2);
 
     /**
@@ -651,11 +647,11 @@ int main(int argc, char **argv) {
 
     s->glyphcanvas = futer_canvas_create(
         futer_size_new(
-            futer_fraction(5, 6, 16, mainwin->size->width) - EMS(1, 0),
+            futer_frac_mod(5, 6, 16, mainwin->size->width) - EMS(1, 0),
             mainwin->size->height - EMS(6, 0)
         ),
         futer_position_new(
-            futer_fraction(1, 6, 16, mainwin->size->width) + EMS(1, 0),
+            futer_frac_mod(1, 6, 16, mainwin->size->width) + EMS(1, 0),
             EMS(2, 0)
         )
     );
@@ -694,7 +690,7 @@ int main(int argc, char **argv) {
         GRID_H_LINES,
         GRID_V_LINES,
         GRID_SUBDIV,
-        INITIAL_ZOOM,
+        FUTER_BASE_SCALE_FACTOR,
         FUTER_DRAWABLE_GRIDOPT_NONE
     );
     s->glyphgrid->d.set_size(s->glyphgrid, s->glyphcanvas->canvas_size);
@@ -718,14 +714,14 @@ int main(int argc, char **argv) {
      * ...it is all written now...
      */
 
-    /* s->glyphcanvas->s.add_sub(s->glyphcanvas, s->glyphgrid); */
+#if 0
+    s->glyphcanvas->s.add_sub(s->glyphcanvas, s->glyphgrid);
 
-    mainwin->s.add_sub(mainwin, s->glyphcanvas);
+
+#else
 
     s->lorem = futer_drawable_simpletext_create(FUTER_IPSUM, 1, NULL);
-    s->lorem->d.set_size(
-        s->lorem, futer_size_new(GRID_WIDTH, GRID_HEIGHT)
-    );
+    s->lorem->d.set_size(s->lorem, futer_size_new(2048, 2048));
     s->lorem->d.set_position(s->lorem, futer->zero_position);
     s->lorem->traits |= FUTER_TRAIT_WANT_FRAME;
     s->lorem->scale = 0xfd;
@@ -741,8 +737,9 @@ int main(int argc, char **argv) {
     );
 
     s->glyphcanvas->s.add_sub(s->glyphcanvas, s->lorem);
+#endif
 
-
+    mainwin->s.add_sub(mainwin, s->glyphcanvas);
 
     /**
      * a simple text drawable with empty contents, placed with

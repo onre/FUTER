@@ -130,7 +130,6 @@ void futer_handle_pending_xcb_events(void) {
             break;
         case XCB_MAP_NOTIFY:
             mapnotify = (xcb_map_notify_event_t *) e;
-
             futer_send_event_to_window_by_xcb_id(
                 mapnotify->window,
                 FUTER_S_ALL_GOOD,
@@ -140,13 +139,6 @@ void futer_handle_pending_xcb_events(void) {
 
             break;
         case XCB_REPARENT_NOTIFY:
-#if 0
-            reparentnotify = (xcb_reparent_notify_event_t *) e;
-
-            futer_send_event_to_window_by_xcb_id(
-                reparentnotify->window, FUTER_S_NEED_REDRAW,
-                FUTER_E_REFRESH_REQUEST);
-#endif
             break;
         case XCB_EXPOSE:
             expose = (xcb_expose_event_t *) e;
@@ -178,38 +170,16 @@ void futer_handle_pending_xcb_events(void) {
                     resreq->height
                 );
 
-                if (resreq->width != fwp->size->width
-                    || resreq->height != fwp->size->height) {
-                    futer_size_t *szp;
-
-                    szp = futer_size_new(resreq->width, resreq->height);
-
-                    futer_send_event_to_window_by_xcb_id(
-                        resreq->window,
-                        FUTER_S_MUST_RECALC,
-                        FUTER_E_RESIZED,
-                        szp
-                    );
-                } else {
-                    debugprintf(D_X "resize request to current size?\n"
-                    );
-                }
-            } else {
-                debugprintf(
-                    D_X "ResizeRequest event for unknown window %d\n",
-                    resreq->window
+                futer_send_event_to_window_by_xcb_id(
+                    resreq->window,
+                    FUTER_S_MUST_RELAYOUT | FUTER_S_MUST_RECALC
+                        | FUTER_S_MUST_REDRAW | FUTER_S_RESIZED,
+                    FUTER_E_RESIZED,
+                    futer_size_new(resreq->width, resreq->height)
                 );
             }
             break;
         case XCB_VISIBILITY_NOTIFY:
-#if 0
-            visnot = (xcb_visibility_notify_event_t *) e;
-
-            futer_send_event_to_window_by_xcb_id(
-                visnot->window, FUTER_S_NEED_RECALC,
-                FUTER_E_REFRESH_REQUEST);
-#endif
-
             break;
         case XCB_CONFIGURE_NOTIFY:
             cfgnotify = (xcb_configure_notify_event_t *) e;
@@ -219,21 +189,20 @@ void futer_handle_pending_xcb_events(void) {
             if (fwp) {
                 if (cfgnotify->width != fwp->size->width
                     || cfgnotify->height != fwp->size->height) {
-
                     futer_send_event_to_window_by_xcb_id(
                         cfgnotify->window,
-                        FUTER_S_MUST_RECALC,
+                        FUTER_S_MUST_RELAYOUT | FUTER_S_MUST_RECALC
+                            | FUTER_S_MUST_REDRAW | FUTER_S_RESIZED,
                         FUTER_E_RESIZED,
                         futer_size_new(
                             cfgnotify->width, cfgnotify->height
                         )
                     );
+                } else {
+                    debugprintf(
+                        D_X "configuration notify for current size?\n"
+                    );
                 }
-            } else {
-                debugprintf(
-                    D_X "ConfigureNotify event for unknown window %d\n",
-                    cfgnotify->window
-                );
             }
             break;
         case XCB_BUTTON_RELEASE:
@@ -257,10 +226,6 @@ void futer_handle_pending_xcb_events(void) {
                 fep->target = fwp;
 
                 futer_event_add(fep, futer_thread_self());
-            } else {
-                debugprintf(
-                    D_X "unknown window %d\n", releaseevent->event
-                );
             }
             break;
         case XCB_BUTTON_PRESS:
@@ -291,10 +256,6 @@ void futer_handle_pending_xcb_events(void) {
                 fep->target = fwp;
 
                 futer_event_add(fep, futer_thread_self());
-            } else {
-                debugprintf(
-                    D_X "unknown window %d\n", pressevent->event
-                );
             }
             break;
         case XCB_KEY_PRESS:

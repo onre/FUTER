@@ -37,5 +37,8 @@ futer_gfxbuf_t *futer_gfxbuf_new(
         NOPE("unsupported gfx buf type");
         break;
     }
+
+    gfxbufp->state = FUTER_GFXBUF_S_READY;
+
     return gfxbufp;
 }

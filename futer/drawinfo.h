@@ -12,6 +12,7 @@ void futer_drawinfo_add_primitives(
 void futer_drawinfo_stroy(futer_drawinfo_t *fdip);
 void futer_drawinfo_clear_primitives(futer_drawinfo_t *fdip);
 futer_drawinfo_t *futer_drawinfo_new(size_t n);
+futer_drawinfo_t *futer_drawinfo_copy(futer_drawinfo_t *srcdip);
 
 void futer_drawinfo_cache_add(
     futer_drawinfo_cache_t *cache, uint64_t key, futer_drawinfo_t *fdip

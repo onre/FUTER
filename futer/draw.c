@@ -60,7 +60,7 @@ void futer_draw_on_gfxbuf(
             continue;
         }
 
-        gfxbufp->v->draw(gfxbufp, fdpp[i]->_drawinfo);
+        gfxbufp->v->draw(gfxbufp, fdpp[i]->_drawinfo, NULL);
     }
 }
 
@@ -78,7 +78,7 @@ void futer_draw_one(void *p, futer_position_t *positionp) {
     if (drawablep->_drawinfo->flags & FUTER_DRAWINFO_CLEAR)
         bufp->v->clear(bufp);
 
-    bufp->v->draw(bufp, drawablep->_drawinfo);
+    bufp->v->draw(bufp, drawablep->_drawinfo, NULL);
 }
 
 /* add a border with dimensions to a drawinfo */

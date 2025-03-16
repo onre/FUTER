@@ -87,19 +87,35 @@ void futer_polylines_join(
     }
 }
 
-futer_polyline_t **
-futer_polylines_copy(futer_polyline_t **src, size_t n) {
-    futer_polyline_t **ret;
+futer_polyline_t *futer_polyline_copy(futer_polyline_t *src) {
+    futer_polyline_t *ret;
 
-    calloc_and_check(ret, n, sizeof(futer_polyline_t *));
+    ret = futer_polyline_new(src->npoints);
 
-    for (int i = 0; i < n; i++) {
-        ret[i] = futer_polyline_new(src[i]->npoints);
-        for (size_t j = 0; j < src[i]->npoints; j++)
-            futer_polyline_add_point(
-                ret[i], src[i]->points[j]->x, src[i]->points[j]->y
-            );
-    }
+    for (size_t j = 0; j < src->npoints; j++)
+        futer_polyline_add_point(
+            ret, src->points[j]->x, src->points[j]->y
+        );
+
+    ret->rgb        = src->rgb;
+    ret->line_width = src->line_width;
+
+    return ret;
+}
+
+futer_polyfill_t *futer_polyfill_copy(futer_polyfill_t *src) {
+    futer_polyfill_t *ret;
+
+    ret = futer_polyfill_new(src->npoints);
+
+    for (size_t j = 0; j < src->npoints; j++)
+        futer_polyfill_add_point(
+            ret, src->points[j]->x, src->points[j]->y
+        );
+
+    ret->rgb        = src->rgb;
+    ret->line_width = src->line_width;
+
     return ret;
 }
 
@@ -163,28 +179,25 @@ futer_polyrect_t *futer_polyrect_new(size_t nrects) {
     return ret;
 }
 
-void futer_scale_polylines(
-    futer_polyline_t **plp, uint8_t factor, size_t n
-) {
-    for (int pli = 0; pli < n; pli++) {
-        for (int i = 0; i < plp[pli]->npoints; i++) {
-            plp[pli]->points[i]->x *= factor / FUTER_BASE_FACTOR;
-            plp[pli]->points[i]->y *= factor / FUTER_BASE_FACTOR;
-        }
-    }
-}
+futer_polyrect_t *futer_polyrect_copy(futer_polyrect_t *srcp) {
+    futer_polyrect_t *polyrectp;
 
-void futer_move_polylines(
-    futer_polyline_t **plp, futer_offset_t *off, size_t n
-) {
-    for (int pli = 0; pli < n; pli++) {
-        for (int i = 0; i < plp[pli]->npoints; i++) {
-            plp[pli]->points[i]->x += off->xoff;
-            plp[pli]->points[i]->y += off->yoff;
-        }
-    }
-}
+    polyrectp = futer_polyrect_new(srcp->nrects);
 
+    for (int i = 0; i < srcp->nrects; i++)
+        futer_polyrect_add_new_rect(
+            polyrectp,
+            srcp->rects[i]->x,
+            srcp->rects[i]->y,
+            srcp->rects[i]->width,
+            srcp->rects[i]->height
+        );
+
+    polyrectp->rgb        = srcp->rgb;
+    polyrectp->line_width = srcp->line_width;
+
+    return polyrectp;
+}
 futer_segment_t *
 futer_segment_new(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2) {
     futer_segment_t *ret;
@@ -228,6 +241,71 @@ futer_polysegment_t *futer_polysegment_new(size_t nsegments) {
 
     OF_FUTYPE(ret, FUTYPE_POLYSEGMENT);
     ret->asegments = nsegments;
+
+    return ret;
+}
+
+futer_polysegment_t *futer_polysegment_copy(futer_polysegment_t *srcp) {
+    futer_polysegment_t *polysegmentp;
+
+    polysegmentp = futer_polysegment_new(srcp->nsegments);
+
+    for (int i = 0; i < srcp->nsegments; i++)
+        futer_polysegment_add_new_segment(
+            polysegmentp,
+            srcp->segments[i]->x1,
+            srcp->segments[i]->y1,
+            srcp->segments[i]->x2,
+            srcp->segments[i]->y2
+        );
+
+    polysegmentp->rgb        = srcp->rgb;
+    polysegmentp->line_width = srcp->line_width;
+
+    return polysegmentp;
+}
+
+/* sus af, don't use
+ */
+void futer_scale_polylines(
+    futer_polyline_t **plp, uint8_t factor, size_t n
+) {
+    for (int pli = 0; pli < n; pli++) {
+        for (int i = 0; i < plp[pli]->npoints; i++) {
+            plp[pli]->points[i]->x *= factor / FUTER_BASE_FACTOR;
+            plp[pli]->points[i]->y *= factor / FUTER_BASE_FACTOR;
+        }
+    }
+}
+
+/* sus af, don't use
+ */
+void futer_move_polylines(
+    futer_polyline_t **plp, futer_offset_t *off, size_t n
+) {
+    for (int pli = 0; pli < n; pli++) {
+        for (int i = 0; i < plp[pli]->npoints; i++) {
+            plp[pli]->points[i]->x += off->xoff;
+            plp[pli]->points[i]->y += off->yoff;
+        }
+    }
+}
+
+/* sus af, don't use
+ */
+futer_polyline_t **
+futer_polylines_copy(futer_polyline_t **src, size_t n) {
+    futer_polyline_t **ret;
+
+    calloc_and_check(ret, n, sizeof(futer_polyline_t *));
+
+    for (int i = 0; i < n; i++) {
+        ret[i] = futer_polyline_new(src[i]->npoints);
+        for (size_t j = 0; j < src[i]->npoints; j++)
+            futer_polyline_add_point(
+                ret[i], src[i]->points[j]->x, src[i]->points[j]->y
+            );
+    }
 
     return ret;
 }

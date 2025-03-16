@@ -4,6 +4,29 @@
 
 #include "drawinfo.h"
 
+futer_drawinfo_t *futer_drawinfo_copy(futer_drawinfo_t *srcdip) {
+    futer_drawinfo_t *dstdip;
+
+    FUCHECK(srcdip, FUTYPE_DRAWINFO);
+
+    dstdip                  = futer_drawinfo_new(0);
+
+    dstdip->size->width     = srcdip->size->width;
+    dstdip->size->height    = srcdip->size->height;
+
+    dstdip->position->x     = srcdip->position->x;
+    dstdip->position->y     = srcdip->position->y;
+    dstdip->position->eff_x = srcdip->position->eff_x;
+    dstdip->position->eff_y = srcdip->position->eff_y;
+
+    dstdip->primitives      = futer_primitives_copy(srcdip->primitives);
+
+    dstdip->bg              = srcdip->bg;
+    dstdip->flags           = srcdip->flags;
+
+    return dstdip;
+}
+
 /*
  * dumps primitives to given drawinfo and free fprip. primitives are
  * freed by whoever draws them.
@@ -32,9 +55,11 @@ futer_drawinfo_t *futer_drawinfo_new(size_t n) {
     calloc_and_check(ret, 1, sizeof(futer_drawinfo_t));
     ONE_OF_FUTYPE(ret, FUTYPE_DRAWINFO);
 
-    ret->primitives = futer_primitives_new(FUTER_INITIAL_DRAWABLES);
-    ret->size       = futer_size_new(0, 0);
-    ret->position   = futer_position_new(0, 0);
+    if (n) ret->primitives = futer_primitives_new(n);
+    else ret->primitives = NULL;
+
+    ret->size     = futer_size_new(0, 0);
+    ret->position = futer_position_new(0, 0);
 
     return ret;
 }

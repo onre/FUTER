@@ -50,7 +50,6 @@ static void futer_button_draw_state(void *p, int pressed) {
 
     if (fbp->label) {
         futer_primitives_t *labelp;
-        futer_transmogrifier_chain_t *chainp;
         futer_transmogrifier_args_t *argsp;
 
         labelp  = NULL;
@@ -92,27 +91,28 @@ static void futer_button_draw_state(void *p, int pressed) {
                                                     + off->yoff)
         );
 
-        chainp = futer_transmogrifier_chain_new(argsp);
+        fbp->d.xmog_add(fbp, argsp);
 
         labelp = futer_render_text_better(
             fbp->label->text,
             fbp->style->font,
             futer_gimme_rgb(FUTER_COLPURP_FG, fbp),
             1,
-            chainp
+            fbp->xmogp
         );
 
         if (!labelp) NOPE("got NULL for text");
 
         futer_drawinfo_add_primitives(fbp->_drawinfo, labelp);
 
+        fbp->d.xmog_del(fbp, argsp);
+
+        free(argsp);
         free(extents);
     }
 
     if (pressed) fbp->pressed = futer_drawinfo_copy(fbp->_drawinfo);
     else fbp->normal = futer_drawinfo_copy(fbp->_drawinfo);
-
-    fbp->scratchpad->v->draw(fbp->scratchpad, fbp->_drawinfo, NULL);
 }
 
 futer_drawinfo_t *futer_button_get_drawinfo(void *p) {
@@ -131,33 +131,10 @@ void futer_button_recalc(void *p) {
 
     _p_to_fbp;
 
-    if (fbp->scratchpad) fbp->scratchpad->v->destroy(fbp->scratchpad);
-
-    fbp->scratchpad = futer_drawable_create_scratchpad(
-        fbp, fbp->size->width, fbp->size->height * 2, _root_bpp_t
-    );
-
     futer_button_draw_state(fbp, 0);
     futer_button_draw_state(fbp, 1);
 
     fbp->_drawinfo->flags |= FUTER_DRAWINFO_CLEAR;
-}
-
-void futer_button_draw(void *p) {
-    futer_copyarea_t *cap;
-    futer_button *fbp;
-
-    _p_to_fbp;
-
-    futer_drawinfo_clear_primitives(fbp->_drawinfo);
-
-    cap = futer_copyarea_new(
-        0, 0, 0, 0, fbp->size->width, fbp->size->height, fbp->scratchpad
-    );
-    if ((futer_drawable_t *) fbp == futer->pressed)
-        cap->srcy += fbp->size->height;
-
-    futer_drawinfo_add_primitive(fbp->_drawinfo, cap);
 }
 
 static void futer_button_default_action(void *p, futer_event_t *e) {
@@ -185,7 +162,6 @@ futer_button *futer_button_create(futer_widget_config *confp) {
     futer_drawable_init(fbp);
 
     fbp->d.recalc        = futer_button_recalc;
-    fbp->d.redraw        = futer_button_draw;
     fbp->d.process_event = futer_drawable_process_event;
 
     fbp->eventmask = FUTER_E_BUTTON_PRESS | FUTER_E_BUTTON_RELEASE;

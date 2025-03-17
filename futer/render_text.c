@@ -121,7 +121,8 @@ futer_extents *futer_render_text_get_real_extents(
             if (glyfpp[i]->down > linedown) linedown = glyfpp[i]->down;
         }
 
-        ret->nsegments += glyfpp[i]->meta->segments->nsegments;
+        if (glyfpp[i]->meta->segments)
+            ret->nsegments += glyfpp[i]->meta->segments->nsegments;
 
         linepos++;
     }

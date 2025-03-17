@@ -17,6 +17,8 @@
         (futer_transmogrifier_arg_t) (0)  \
     )
 
+#define _xmogarg(__x) ((futer_transmogrifier_arg_t) (__x))
+
 typedef enum futer_transmogrifier_type {
     FUTER_TRANSMOGRIFIER_PRINT,
     FUTER_TRANSMOGRIFIER_OFFSET,

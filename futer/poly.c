@@ -353,13 +353,13 @@ void futer_polyfill_destroy(futer_polyfill_t *polyfillp) {
     free(polyfillp);
 }
 
-void futer_polyrect_destroy(futer_polyrect_t *polyrectanglep) {
-    FUCHECK(polyrectanglep, FUTYPE_POLYRECT);
+void futer_polyrect_destroy(futer_polyrect_t *polyrectp) {
+    FUCHECK(polyrectp, FUTYPE_POLYRECT);
 
-    for (int i = 0; i < polyrectanglep->nrects; i++)
-        free(polyrectanglep->rects[i]);
-    free(polyrectanglep->rects);
-    free(polyrectanglep);
+    for (int i = 0; i < polyrectp->nrects; i++)
+        free(polyrectp->rects[i]);
+    free(polyrectp->rects);
+    free(polyrectp);
 }
 
 void futer_polysegment_destroy(futer_polysegment_t *polysegmentp) {

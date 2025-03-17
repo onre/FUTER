@@ -808,11 +808,11 @@ void futer_drawable_request_redraw(void *p);
 void futer_drawable_process_event(void *p, futer_event_t *fep);
 void futer_drawable_add_frame(void *sp, void *p);
 futer_extents *futer_drawable_print(
-    void *p, int16_t x, int16_t y, futer_scale_factor_t scale,
+    void *p, int32_t x, int32_t y, futer_scale_factor_t scale,
     futer_string_t *fsp
 );
 futer_extents *futer_drawable_asprintf(
-    void *p, int16_t x, int16_t y, futer_scale_factor_t scale,
+    void *p, int32_t x, int32_t y, futer_scale_factor_t scale,
     const char *fmt, ...
 );
 futer_gfxbuf_t *futer_drawable_create_scratchpad(

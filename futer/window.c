@@ -431,10 +431,10 @@ void futer_window_process_event(void *p, futer_event_t *fep) {
                     == FUTER_V_VISIBLE
                 && in_hitbox(fep->position, fwp->hitboxes[i])) {
 
-                if (fep->code == 1)
+                if (fep->code == 1) {
                     futer_set_focused(fwp->hitboxes[i]->owner);
-                if (fep->code < 4)
                     futer_set_pressed(fwp->hitboxes[i]->owner);
+                }
 
                 nfep         = futer_event_copy(fep);
                 nfep->target = fwp->hitboxes[i]->owner;

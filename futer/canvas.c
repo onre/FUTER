@@ -63,6 +63,7 @@ void futer_canvas_draw(void *p) {
 
     _p_to_canvasp;
 
+#if 0
     canvasp->front->v->clear(canvasp->front)
         ->v
         ->copy_area(
@@ -76,6 +77,7 @@ void futer_canvas_draw(void *p) {
             canvasp->size->height
         )
         ->v->draw(canvasp->front, canvasp->_drawinfo, NULL);
+#endif
 }
 
 futer_canvas *

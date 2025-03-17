@@ -6,6 +6,13 @@
 #include "event.h"
 #include "xcb.h"
 #include "gfxbuf.h"
+#include "transmogrify.h"
+
+static void *
+futer_drawable_xmog_add(void *p, futer_transmogrifier_args_t *argsp);
+static void *
+futer_drawable_xmog_del(void *p, futer_transmogrifier_args_t *argsp);
+static void *futer_drawable_xmog_run(void *p);
 
 const static futer_drawable_vtable_t _futer_drawable_global_vtable = {
     .set_size      = futer_drawable_set_size,
@@ -25,7 +32,44 @@ const static futer_drawable_vtable_t _futer_drawable_global_vtable = {
     .resized       = futer_drawable_resized,
     .provoke       = futer_drawable_provoke,
     .get_drawinfo  = futer_drawable_get_drawinfo,
+    .xmog_add      = futer_drawable_xmog_add,
+    .xmog_del      = futer_drawable_xmog_del,
+    .xmog_run      = futer_drawable_xmog_run,
 };
+
+static void *
+futer_drawable_xmog_add(void *p, futer_transmogrifier_args_t *argsp) {
+    futer_drawable_t *drawablep;
+
+    if (!argsp) NOPE("xmog_add argsp == NULL");
+
+    _p_to_drawablep;
+
+    drawablep->xmogp->f->add(drawablep->xmogp, argsp);
+    return p;
+}
+
+static void *
+futer_drawable_xmog_del(void *p, futer_transmogrifier_args_t *argsp) {
+    futer_drawable_t *drawablep;
+
+    if (!argsp) NOPE("xmog_del argsp == NULL");
+
+    _p_to_drawablep;
+
+    drawablep->xmogp->f->del(drawablep->xmogp, argsp);
+    return p;
+}
+
+static void *futer_drawable_xmog_run(void *p) {
+    futer_drawable_t *drawablep;
+
+    _p_to_drawablep;
+
+    drawablep->xmogp->f->run(drawablep->xmogp);
+
+    return p;
+}
 
 void futer_drawable_init(void *p) {
     futer_drawable_t *drawablep;
@@ -39,6 +83,8 @@ void futer_drawable_init(void *p) {
         (drawablep->traits & FUTER_TRAIT_DISPLAY_TEXT)
             ? futer_gimme_rgb(FUTER_COLPURP_TEXTBG, drawablep)
             : futer_gimme_rgb(FUTER_COLPURP_BG, drawablep);
+
+    drawablep->xmogp = futer_transmogrifier_chain_new(NULL);
 
     memcpy(
         &drawablep->d,
@@ -418,6 +464,7 @@ void futer_drawable_draw(void *p) {
 
     if (drawablep->state->visibility != FUTER_V_VISIBLE) return;
 
+#if 0
     if (!drawablep->front
         || (!drawablep->back
             && (drawablep->traits & FUTER_TRAIT_WANT_BACKBUF))) {
@@ -431,6 +478,7 @@ void futer_drawable_draw(void *p) {
             drawablep->back->v->clear(drawablep->back);
         else drawablep->front->v->clear(drawablep->front);
     }
+#endif
 
     /**
      * here the drawable's draw function is called and it does whatever
@@ -582,9 +630,10 @@ void futer_drawable_add_frame(void *sp, void *p) {
  * @returns futer_extents * the extents of the printed text
  */
 futer_extents *futer_drawable_print(
-    void *p, int16_t x, int16_t y, futer_scale_factor_t scale,
+    void *p, int32_t x, int32_t y, futer_scale_factor_t scale,
     futer_string_t *fsp
 ) {
+    futer_transmogrifier_args_t *offset_argsp, *scale_argsp;
     futer_drawable_t *fdp;
     futer_extents *fexp;
 
@@ -592,21 +641,33 @@ futer_extents *futer_drawable_print(
 
     FUCHECK(fsp, FUTYPE_STRING);
 
+    offset_argsp = futer_transmogrifier_args_new(
+        FUTER_TRANSMOGRIFIER_OFFSET, _xmogarg(x), _xmogarg(y)
+    );
+    scale_argsp = futer_transmogrifier_args_new(
+        FUTER_TRANSMOGRIFIER_SCALE, _xmogarg(scale), _xmogarg(scale)
+    );
+
+    fdp->d.xmog_add(fdp, scale_argsp);
+    fdp->d.xmog_add(fdp, offset_argsp);
+
     fexp = futer_render_text_get_real_extents(
         fsp, fdp->style->font, scale
     );
 
     futer_drawinfo_add_primitives(
         fdp->_drawinfo,
-        futer_render_text(
+        futer_render_text_better(
             fsp,
             fdp->style->font,
-            &futer_gimme_pen(FUTER_COLPURP_FG, fdp)[1],
-            scale,
-            x,
-            y
+            futer_gimme_rgb(FUTER_COLPURP_FG, fdp),
+            1,
+            fdp->xmogp
         )
     );
+
+    fdp->d.xmog_del(fdp, offset_argsp);
+    fdp->d.xmog_del(fdp, scale_argsp);
 
     return fexp;
 }
@@ -621,7 +682,7 @@ futer_extents *futer_drawable_print(
  * @returns futer_extents * the extents of the printed text
  */
 futer_extents *futer_drawable_asprintf(
-    void *p, int16_t x, int16_t y, futer_scale_factor_t scale,
+    void *p, int32_t x, int32_t y, futer_scale_factor_t scale,
     const char *fmt, ...
 ) {
     futer_extents *extentp;

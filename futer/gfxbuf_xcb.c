@@ -64,17 +64,11 @@ static futer_errorstate_t futer_gfxbuf_xcb_draw_primitive(
     futer_polyfill_t *polyfillp;
     futer_polyline_t *polylinep;
     futer_polyrect_t *polyrectp;
-    futer_copyarea_t *copyareap;
     futer_pen_t *pen;
 
     if (!primitivep) {
         debugprintf(D_WTF "gap in primitive sequence\n");
         return FUTER_S_DRAWINFO_CORRUPTED;
-    }
-
-    if (!primitivep->pen && !primitivep->rgb) {
-        debugprintf(D_WTF "primitive missing the pen and rgb info\n");
-        return FUTER_S_DRAWINFO_PEN_MISSING;
     }
 
     if (!_xcb_segments || !_xcb_rectangles || !_xcb_points)

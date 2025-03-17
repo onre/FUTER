@@ -1,37 +1,11 @@
 #pragma once
 
 #include "os.h"
+#include "fuint.h"
 #include "funum.h"
+
 #include "queue.h"
 #include "fucros.h"
-
-/**
- * all the simple typedefs should go here.
- */
-
-typedef uint8_t futer_smallindex_t;
-typedef uint16_t futer_mediumindex_t;
-typedef uint32_t futer_largeindex_t;
-
-typedef uint16_t futer_tabindex_order_t;
-typedef uint32_t futid_t;
-
-typedef xcb_gcontext_t futer_pen_t;
-
-typedef uint8_t futer_bpp_t;
-
-typedef uint32_t futer_rgb_t;
-typedef uint8_t futer_line_width_t;
-
-typedef uint16_t futer_palette_index_t;
-
-typedef uint16_t futer_scale_factor_t;
-typedef uint16_t futer_zoom_factor_t;
-
-typedef uint64_t futer_seconds;
-typedef uint64_t futer_millis;
-typedef uint64_t futer_micros;
-typedef uint64_t futer_nanos;
 
 /**
  * an attempt to keep track of what is what.
@@ -287,6 +261,8 @@ typedef struct futer_style futer_style_t;
 typedef struct futer_surface_vtable futer_surface_vtable_t;
 typedef struct futer_window futer_window_t;
 
+typedef struct futer_transmogrifier_chain futer_transmogrifier_chain_t;
+typedef struct futer_transmogrifier_args futer_transmogrifier_args_t;
 
 /**
  * draw to xcb_drawable by default
@@ -297,25 +273,28 @@ typedef struct futer_window futer_window_t;
 
 typedef struct futer_event futer_event_t;
 
-#define FU_DRAWABLE                    \
-    FU_IDENTIFIABLE;                   \
-    futer_state_t *state;              \
-    futer_style_t *style;              \
-    futer_size_t *size;                \
-    futer_position_t *position;        \
-    futer_placement_t *placement;      \
-    futer_drawable_t *surface;         \
-    futer_gfxbuf_t *front;             \
-    futer_gfxbuf_t *back;              \
-    futer_drawinfo_t *_drawinfo;       \
-    futer_drawable_traits_enum traits; \
-    futer_scale_factor_t scale;        \
-    uint32_t eventmask;                \
-    pthread_mutex_t mutex;             \
-    pthread_cond_t condvar;            \
+#define FU_DRAWABLE                      \
+    FU_IDENTIFIABLE;                     \
+    futer_state_t *state;                \
+    futer_style_t *style;                \
+    futer_size_t *size;                  \
+    futer_transmogrifier_chain_t *xmogp; \
+    futer_position_t *position;          \
+    futer_placement_t *placement;        \
+    futer_drawable_t *surface;           \
+    futer_gfxbuf_t *front;               \
+    futer_gfxbuf_t *back;                \
+    futer_drawinfo_t *_drawinfo;         \
+    futer_drawable_traits_enum traits;   \
+    futer_scale_factor_t scale;          \
+    uint32_t eventmask;                  \
+    pthread_mutex_t mutex;               \
+    pthread_cond_t condvar;              \
     futer_drawable_vtable_t d;
 
 #define FU_SURFACE            \
+    int32_t origin_x;         \
+    int32_t origin_y;         \
     futer_drawable_t **subs;  \
     uint16_t nsubs;           \
     uint16_t asubs;           \
@@ -339,6 +318,9 @@ typedef struct futer_drawable_vtable {
     void (*keyup)(void *, futer_event_t *e);
     void (*resized)(void *, futer_event_t *e);
     void (*provoke)(void *, void *origin);
+    void *(*xmog_add)(void *, futer_transmogrifier_args_t *);
+    void *(*xmog_del)(void *, futer_transmogrifier_args_t *);
+    void *(*xmog_run)(void *);
 } futer_drawable_vtable_t;
 
 typedef struct futer_surface futer_surface_t;
@@ -730,6 +712,8 @@ typedef struct futer_drawinfo {
     futer_size_t *size;
 
     futer_rgb_t bg;
+
+    futer_extents *extents;
 } futer_drawinfo_t;
 
 typedef struct futer_color_scheme {

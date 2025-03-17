@@ -37,11 +37,13 @@ static futer_transmogrifier_chain_t *scale_transmogrifier(
     if (!scale_x.scale) NOPE("scale 0");
     if (!scale_y.scale) NOPE("scale 0");
 
+#ifdef FUTER_DEBUG_XMOG
     debugprintf(
         D_XMOG "scaling x to %d %, y to %d %\n",
         (FUTER_BASE_SCALE_FACTOR * 100) / scale_x.scale,
         (FUTER_BASE_SCALE_FACTOR * 100) / scale_y.scale
     );
+#endif
 
 #define XSCALE(__x)                               \
     __x = __x * (int32_t) FUTER_BASE_SCALE_FACTOR \
@@ -109,9 +111,11 @@ static futer_transmogrifier_chain_t *offset_transmogrifier(
     futer_copyarea_t *copyareap;
     futyped *primitivep;
 
+#ifdef FUTER_DEBUG_XMOG
     debugprintf(
         D_XMOG "offsetting %d %d\n", offset_x.offset, offset_y.offset
     );
+#endif
 
     for (int i = 0; i < chainp->input->nprimitives; i++) {
         primitivep = (futyped *) chainp->input->primitives[i];

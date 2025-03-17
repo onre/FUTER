@@ -80,7 +80,7 @@ void futer_drawable_grid_calculate_grid(futer_drawable_grid_t *gridp) {
     psgp->line_width = 1;
 
     for (int xi = 0; xi <= gridp->grid_x_lines; xi++)
-        futer_polysegment_add_new_segment(
+        futer_polysegment_add_segment(
             psgp,
             xlinestep * xi,
             0,
@@ -88,7 +88,7 @@ void futer_drawable_grid_calculate_grid(futer_drawable_grid_t *gridp) {
             height * gridp->ystep
         );
     for (int yi = 0; yi <= gridp->grid_y_lines; yi++)
-        futer_polysegment_add_new_segment(
+        futer_polysegment_add_segment(
             psgp,
             width * gridp->xstep,
             ylinestep * yi,
@@ -112,7 +112,7 @@ void futer_drawable_grid_calculate_grid(futer_drawable_grid_t *gridp) {
         psgp->rgb        = gridp->highlight_colour;
         psgp->line_width = 1;
 
-        futer_polysegment_add_new_segment(
+        futer_polysegment_add_segment(
             psgp,
             xlinestep * ((gridp->grid_x_lines / 2) + xcorr),
             0,
@@ -120,7 +120,7 @@ void futer_drawable_grid_calculate_grid(futer_drawable_grid_t *gridp) {
             height
         );
 
-        futer_polysegment_add_new_segment(
+        futer_polysegment_add_segment(
             psgp,
             0,
             ylinestep * ((gridp->grid_y_lines / 2) + ycorr),
@@ -168,7 +168,7 @@ void futer_drawable_grid_calculate_grid(futer_drawable_grid_t *gridp) {
 
             for (int si = 0; si < effxsubdivs; si++) {
                 for (int xi = 0; xi < gridp->grid_x_lines; xi++) {
-                    futer_polysegment_add_new_segment(
+                    futer_polysegment_add_segment(
                         psgp,
                         xi * xlinestep + si * xsubstep,
                         ylinestep * (gridp->grid_y_lines / 2 + ycorr)
@@ -181,7 +181,7 @@ void futer_drawable_grid_calculate_grid(futer_drawable_grid_t *gridp) {
             }
             for (int si = 0; si < effysubdivs; si++) {
                 for (int yi = 0; yi < gridp->grid_y_lines; yi++) {
-                    futer_polysegment_add_new_segment(
+                    futer_polysegment_add_segment(
                         psgp,
                         xlinestep * (gridp->grid_x_lines / 2 + xcorr)
                             + nit,
@@ -224,7 +224,8 @@ static void futer_drawable_grid_draw_grid(futer_drawable_grid_t *gridp
     else {
         dip    = futer_drawinfo_copy(gridp->grid_drawinfo);
 
-        chainp = futer_transmogrifier_chain_new(dip->primitives);
+        chainp = futer_transmogrifier_chain_new(NULL);
+        chainp->f->set_input(chainp, dip->primitives);
         chainp->MOGRIFY(scale, gridp->zoom, gridp->zoom)->DESTROY();
 
         gridp->back->v->draw(gridp->back, dip, NULL);

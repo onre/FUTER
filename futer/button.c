@@ -50,7 +50,8 @@ static void futer_button_draw_state(void *p, int pressed) {
 
     if (fbp->label) {
         futer_primitives_t *labelp;
-        xcb_gcontext_t *pen;
+        futer_transmogrifier_chain_t *chainp;
+        futer_transmogrifier_args_t *argsp;
 
         labelp  = NULL;
 
@@ -79,27 +80,33 @@ static void futer_button_draw_state(void *p, int pressed) {
         }
 #endif
 
-        if (fbp->scale < 0x40) pen = textpen;
-        else pen = smalltextpen;
-
-        labelp = futer_render_text(
-            fbp->label->text,
-            fbp->style->font,
-            pen,
-            fbp->scale,
-            (fbp->size->width / 2) - (extents->right / 2) + off->xoff,
-            (fbp->size->height / 2) + off->yoff
+        argsp = futer_transmogrifier_args_new(
+            FUTER_TRANSMOGRIFIER_OFFSET,
+            (futer_transmogrifier_arg_t) (int32_t) ((fbp->size->width
+                                                         / 2
+                                                     - extents->right
+                                                           / 2)
+                                                    + off->xoff),
+            (futer_transmogrifier_arg_t) (int32_t) (fbp->size->height
+                                                        / 2
+                                                    + off->yoff)
         );
 
-        if (!labelp) NOPE("got NULL for text polyline");
+        chainp = futer_transmogrifier_chain_new(argsp);
 
-        for (int i = 0; i < labelp->nprimitives; i++)
-            futer_drawinfo_add_primitive(
-                fbp->_drawinfo, labelp->primitives[i]
-            );
+        labelp = futer_render_text_better(
+            fbp->label->text,
+            fbp->style->font,
+            futer_gimme_rgb(FUTER_COLPURP_FG, fbp),
+            1,
+            chainp
+        );
+
+        if (!labelp) NOPE("got NULL for text");
+
+        futer_drawinfo_add_primitives(fbp->_drawinfo, labelp);
 
         free(extents);
-        futer_primitives_destroy(labelp);
     }
 
     if (pressed) fbp->pressed = futer_drawinfo_copy(fbp->_drawinfo);

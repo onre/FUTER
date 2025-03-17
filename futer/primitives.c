@@ -81,11 +81,21 @@ futer_primitives_t *futer_primitives_copy(futer_primitives_t *src) {
     return dst;
 }
 
+/* clear the primitive list but do not free the primitives */
+void futer_primitives_empty(futer_primitives_t *fprip) {
+    FUCHECK(fprip, FUTYPE_PRIMITIVELIST);
 
+    for (int i = 0; i < fprip->nprimitives; i++)
+        fprip->primitives[i] = NULL;
+}
+
+/* clear the primitive list and free the primitives */
 void futer_primitives_clear(futer_primitives_t *fprip) {
     futer_polyline_t *plp;
     futer_polyfill_t *pfp;
     futer_polyrect_t *prp;
+
+    FUCHECK(fprip, FUTYPE_PRIMITIVELIST);
 
     for (int i = 0; i < fprip->nprimitives; i++) {
         /**

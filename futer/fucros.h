@@ -37,6 +37,7 @@
 #define D_WOW              "_o/ \\o/ \\ö_ "
 #define D_WTF              "        o_0 "
 #define D_X                "         >< "
+#define D_XMOG             "      " D_LTGREEN "><mog " D_NO
 #define D_YAY              "\\o_ _o/ _ö/ "
 
 #define D_PAD              "                  "

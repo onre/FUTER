@@ -44,42 +44,6 @@ const unicode_hershey_map_t hershey_special_map[] = {
     {'&', 1272}, {'@', 1273},  {'$', 1274}, {0}
 };
 
-static void
-hershey_calc_polylines(futer_fontdata_hershey_glyph_t *glyfdata) {
-    futer_polyline_t **plp;
-    /* goddammit, mr. Campbell! */
-    calloc_and_check(
-        glyfdata->glyph->meta->polylines,
-        glyfdata->nsegs,
-        sizeof(futer_polyline_t *)
-    );
-
-    glyfdata->glyph->meta->apolylines = glyfdata->nsegs;
-
-    for (int i = 0; i < glyfdata->nsegs; i++)
-        glyfdata->glyph->meta->polylines[i] =
-            futer_polyline_new(glyfdata->seglens[i]);
-
-    plp = &glyfdata->glyph->meta->polylines[0];
-
-    glyfdata->glyph->meta->npolylines = 1;
-
-    for (int i = 0; i < glyfdata->nverts; i++) {
-        if ((*plp)->npoints == (*plp)->apoints) {
-            plp++;
-            glyfdata->glyph->meta->npolylines++;
-        }
-
-        futer_polyline_add_point(
-            *plp, glyfdata->verts[i]->x, glyfdata->verts[i]->y
-        );
-    }
-
-    if (glyfdata->glyph->meta->npolylines
-        > glyfdata->glyph->meta->apolylines)
-        NOPE("got more than asked for");
-}
-
 /**
  * all coords relative to ascii R. R itself = pen up.
  */
@@ -87,116 +51,85 @@ hershey_calc_polylines(futer_fontdata_hershey_glyph_t *glyfdata) {
 static futer_font_hershey_glyph_t *
 hershey_process_line(char *line, int len) {
     futer_font_hershey_glyph_t *glyfp;
-    futer_font_glyph_meta_t *glyfmeta;
-    futer_fontdata_hershey_glyph_t *glyfdata;
-    char *tptr, *lptr;
-    int16_t maxy, miny;
-    uint8_t *seglenp, nverts;
+    futer_font_glyph_meta_t *fontmetap;
+    char *temp_ptr, *line_ptr;
+    int32_t max_y, min_y, x, y, prev_x, prev_y, skip;
+    uint8_t n_vertices;
 
     if (len < 10) {
         debugprintf(D_FONT "ignoring line with less than 10 chars\n");
         return NULL;
     }
 
-    lptr = line;
+    line_ptr = line;
 
     calloc_and_check(glyfp, 1, sizeof(futer_font_hershey_glyph_t));
-    calloc_and_check(
-        glyfdata, 1, sizeof(futer_fontdata_hershey_glyph_t)
-    );
-    calloc_and_check(glyfmeta, 1, sizeof(futer_font_glyph_meta_t));
+    calloc_and_check(fontmetap, 1, sizeof(futer_font_glyph_meta_t));
 
-    glyfp->meta     = glyfmeta;
+    glyfp->meta = fontmetap;
 
-    glyfdata->glyph = glyfp;
+    calloc_and_check(temp_ptr, 1, 6);
 
-    calloc_and_check(tptr, 1, 6);
+    memcpy(temp_ptr, line_ptr, 5);
+    glyfp->index = atoi(temp_ptr);
 
-    memcpy(tptr, lptr, 5);
-    glyfp->index = atoi(tptr);
+    memset(temp_ptr, 0, 6);
+    line_ptr += 5;
 
-    memset(tptr, 0, 6);
-    lptr += 5;
+    memcpy(temp_ptr, line_ptr, 3);
+    n_vertices = atoi(temp_ptr) - 1;
+    line_ptr += 3;
 
-    memcpy(tptr, lptr, 3);
-    nverts = atoi(tptr) - 1;
-    lptr += 3;
+    free(temp_ptr);
 
-    free(tptr);
+    glyfp->left = *line_ptr - 'R';
+    line_ptr++;
 
-    glyfp->left = *lptr - 'R';
-    lptr++;
+    glyfp->right = *line_ptr - 'R';
+    line_ptr++;
 
-    glyfp->right = *lptr - 'R';
-    lptr++;
+    fontmetap->segments = futer_polysegment_new(1);
 
-    glyfdata->nsegs = 1;
+    temp_ptr            = line_ptr;
 
-    tptr            = lptr;
+    prev_x              = 0;
+    prev_y              = 0;
+    x                   = 0;
+    y                   = 0;
+    max_y               = 0;
+    min_y               = 0;
+    skip                = 1;
 
-    /* count segments and vertices */
-    for (int i = 0; i < nverts; i++) {
-        int16_t x, y;
+    /* turn hershey segments into a single futer polysegment */
+    for (int i = 0; i < n_vertices; i++) {
+        x = *temp_ptr - 'R';
+        temp_ptr++;
+        y = *temp_ptr - 'R';
+        temp_ptr++;
 
-        x = *tptr - 'R';
-        tptr++;
-        y = *tptr - 'R';
-        tptr++;
-
-        if (x == -50 && y == 0) glyfdata->nsegs++;
-        else glyfdata->nverts++;
-    }
-
-    /* now that we know how many segments we have, let's allocate
-     * some pointers to pointer lists...
-     */
-    calloc_and_check(
-        glyfdata->verts, glyfdata->nverts, sizeof(futer_point *)
-    );
-
-    /* ...and some more to store segment lengths to make polyline
-     * allocation easier.
-     */
-    calloc_and_check(
-        glyfdata->seglens, glyfdata->nsegs, sizeof(uint8_t)
-    );
-
-    seglenp = glyfdata->seglens;
-
-    /* ...and then we fill them. note the horrible loop variable trick
-     * to keep things in sync.
-     */
-    for (int i = 0; i < glyfdata->nverts; i++) {
-        int16_t x, y;
-
-        x = *lptr - 'R';
-        lptr++;
-        y = *lptr - 'R';
-        lptr++;
-
-        if (x == -50 && y == 0) {
-            seglenp++;
-            i--;
-        } else {
-            (*seglenp)++;
-            glyfdata->verts[i] = futer_point_new(x, y);
+        if (!(x == -50 && y == 0) && !skip) {
+            futer_polysegment_add_segment(
+                fontmetap->segments, prev_x, prev_y, x, y
+            );
+            if (y > max_y) max_y = y;
+            if (y < min_y) min_y = y;
+            prev_x = x;
+            prev_y = y;
+        } else if (x == -50 && y == 0) skip = 1;
+        else {
+            if (y > max_y) max_y = y;
+            if (y < min_y) min_y = y;
+            prev_x = x;
+            prev_y = y;
+            skip   = 0;
         }
     }
 
-    /* then we calculate extents.
-     */
-    maxy = miny = 0;
-
-    for (int i = 0; i < glyfdata->nverts; i++) {
-        if (glyfdata->verts[i]->y > maxy) maxy = glyfdata->verts[i]->y;
-        if (glyfdata->verts[i]->y < miny) miny = glyfdata->verts[i]->y;
-    }
-
     glyfp->extent_width  = glyfp->right - glyfp->left;
-    glyfp->extent_height = maxy - miny;
+    glyfp->extent_height = max_y - min_y;
 
-    glyfp->down          = maxy;
-    glyfp->up            = miny;
+    glyfp->down          = max_y;
+    glyfp->up            = min_y;
 
     /* if we can assign a nice description to the glyph, that's
      * exactly the thing we're going to do.
@@ -204,16 +137,6 @@ hershey_process_line(char *line, int len) {
     for (int i = 0; i < HERSHEY_INDEX_ITEMS; i++)
         if (hershey_index[i].index == glyfp->index)
             glyfp->meta->desc = strdup(hershey_index[i].desc);
-
-    /* fingers crossed.
-     */
-    hershey_calc_polylines(glyfdata);
-
-    for (int i = 0; i < glyfdata->nverts; i++)
-        free(glyfdata->verts[i]);
-    free(glyfdata->verts);
-    free(glyfdata->seglens);
-    free(glyfdata);
 
     return glyfp;
 }
@@ -278,10 +201,10 @@ futer_font_hershey_glyph_get_by_glyph_index(uint16_t index) {
     }
 }
 
-futer_polyline_t **
+futer_polysegment_t *
 futer_font_hershey_glyph_get_polylines_by_index(uint16_t index) {
     if (index < occidental->nglyphs)
-        return occidental->glyphs[index]->meta->polylines;
+        return occidental->glyphs[index]->meta->segments;
 
     eprintf(
         "index %d out of bounds for font file %s, which has %d entries.\n",

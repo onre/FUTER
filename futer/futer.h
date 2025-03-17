@@ -678,6 +678,39 @@ futer_polyfill_t *futer_polyfill_copy(futer_polyfill_t *src);
 futer_polyrect_t *futer_polyrect_copy(futer_polyrect_t *src);
 futer_polysegment_t *futer_polysegment_copy(futer_polysegment_t *src);
 
+void futer_polysegment_destroy(futer_polysegment_t *polysegmentp);
+void futer_polyrect_destroy(futer_polyrect_t *polyrectp);
+void futer_polyfill_destroy(futer_polyfill_t *polyfillp);
+void futer_polyline_destroy(futer_polyline_t *polylinep);
+
+void futer_polysegment_extend(
+    futer_polysegment_t *a, futer_polysegment_t *b
+);
+
+futer_rect_t *
+futer_rect_new(int32_t x, int32_t y, uint32_t width, uint32_t height);
+void futer_polyrect_add_new_rect(
+    futer_polyrect_t *prp, int32_t x, int32_t y, uint32_t width,
+    uint32_t height
+);
+
+futer_segment_t *
+futer_segment_new(int32_t x1, int32_t y1, int32_t x2, int32_t y2);
+void futer_polysegment_add_segment(
+    futer_polysegment_t *fpsgp, int32_t x1, int32_t y1, int32_t x2,
+    int32_t y2
+);
+
+void futer_polyline_add_point(
+    futer_polyline_t *plp, int32_t x, int32_t y
+);
+void futer_polyfill_add_point(
+    futer_polyfill_t *pfp, int32_t x, int32_t y
+);
+void futer_polylines_join(
+    futer_polyline_t **dst, futer_polyline_t **src
+);
+
 
 
 void futer_move_polylines(
@@ -687,30 +720,8 @@ void futer_scale_polylines(
     futer_polyline_t **plp, uint8_t factor, size_t n
 );
 
-void futer_polyline_add_point(
-    futer_polyline_t *plp, int16_t x, int16_t y
-);
-void futer_polyfill_add_point(
-    futer_polyfill_t *pfp, int16_t x, int16_t y
-);
-void futer_polylines_join(
-    futer_polyline_t **dst, futer_polyline_t **src
-);
-
 futer_polyline_t **
 futer_polylines_copy(futer_polyline_t **src, size_t n);
-futer_rect_t *
-futer_rect_new(int16_t x, int16_t y, uint16_t width, uint16_t height);
-void futer_polyrect_add_new_rect(
-    futer_polyrect_t *prp, int16_t x, int16_t y, uint16_t width,
-    uint16_t height
-);
-futer_segment_t *
-futer_segment_new(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2);
-void futer_polysegment_add_new_segment(
-    futer_polysegment_t *fpsgp, uint16_t x1, uint16_t y1, uint16_t x2,
-    uint16_t y2
-);
 /**
  * string.c
  */
@@ -734,6 +745,7 @@ void futer_primitives_add(
     futer_primitives_t *fprip, futer_primitive *fp
 );
 void futer_primitives_clear(futer_primitives_t *fprip);
+void futer_primitives_empty(futer_primitives_t *fprip);
 void futer_primitives_destroy(futer_primitives_t *fprip);
 futer_primitives_t *futer_primitives_copy(futer_primitives_t *src);
 

@@ -47,7 +47,7 @@ futer_primitives_t *futer_render_text(
 
 futer_primitives_t *futer_render_text_better(
     futer_string_t *text, futer_font_hershey_t *font, futer_rgb_t rgb,
-    futer_line_width_t line_width
+    futer_line_width_t line_width, futer_transmogrifier_chain_t *chainp
 );
 
 

@@ -121,7 +121,7 @@ futer_extents *futer_render_text_get_real_extents(
             if (glyfpp[i]->down > linedown) linedown = glyfpp[i]->down;
         }
 
-        ret->nsegments += glyfpp[i]->meta->npolylines;
+        ret->nsegments += glyfpp[i]->meta->segments->nsegments;
 
         linepos++;
     }
@@ -201,6 +201,7 @@ futer_primitives_t *futer_render_text(
         } else if (glyfpp[i] == futer_font_hershey_space) {
             xoff += LUT8(lut, font->em / 2);
         } else {
+#if 0
             xoff -= LUT8(lut, glyfpp[i]->left);
             for (int j = 0; j < glyfpp[i]->meta->npolylines; j++) {
                 for (int k = 1;
@@ -223,15 +224,16 @@ futer_primitives_t *futer_render_text(
                         glyfpp[i]->meta->polylines[j]->points[k - 1]->y
                     );
 
-                    futer_polysegment_add_new_segment(
+                    futer_polysegment_add_segment(
                         polysegp,
                         lx1 + x + xoff,
                         ly1 + y + yoff,
                         lx2 + x + xoff,
                         ly2 + y + yoff
                     );
-                }
-            }
+        }
+    }
+#endif
         }
         xoff += LUT8(lut, glyfpp[i]->right);
     }
@@ -244,23 +246,36 @@ futer_primitives_t *futer_render_text(
 
 futer_primitives_t *futer_render_text_better(
     futer_string_t *text, futer_font_hershey_t *font, futer_rgb_t rgb,
-    futer_line_width_t line_width
+    futer_line_width_t line_width, futer_transmogrifier_chain_t *chainp
 ) {
 
+    futer_transmogrifier_args_t *argsp;
     futer_font_hershey_glyph_t **glyfpp;
-    futer_primitives_t *ret;
-    futer_polysegment_t *polysegp;
-    int32_t xoff, yoff;
+    futer_primitives_t *ret, *glyphsegholderp;
+    futer_polysegment_t *polysegp, *glyphsegp;
+    int32_t *xoff, *yoff;
 
-    glyfpp        = futer_render_text_utf8_to_glyphpp(text, font);
+    argsp = futer_transmogrifier_args_new(
+        FUTER_TRANSMOGRIFIER_OFFSET,
+        (futer_transmogrifier_arg_t) 0,
+        (futer_transmogrifier_arg_t) 0
+    );
 
-    xoff          = 0;
-    yoff          = 0;
+    if (!chainp) chainp = futer_transmogrifier_chain_new(argsp);
+    else chainp->f->add(chainp, argsp);
 
-    ret           = futer_primitives_new(1);
+    glyfpp          = futer_render_text_utf8_to_glyphpp(text, font);
 
-    polysegp      = futer_polysegment_new(256);
-    polysegp->rgb = rgb;
+    xoff            = &argsp->arg1.offset;
+    yoff            = &argsp->arg2.offset;
+
+    ret             = futer_primitives_new(1);
+    glyphsegholderp = futer_primitives_new(1);
+
+    chainp->f->set_input(chainp, glyphsegholderp);
+
+    polysegp             = futer_polysegment_new(256);
+    polysegp->rgb        = rgb;
     polysegp->line_width = line_width;
 
 #ifdef FUTER_DEBUG_RENDER_TEXT
@@ -292,41 +307,42 @@ futer_primitives_t *futer_render_text_better(
                     text->bytes[i]
                 );
         } else if (glyfpp[i] == futer_font_hershey_newline) {
-            yoff += font->lineheight;
-            xoff = 0;
+            *yoff += font->lineheight;
+            *xoff = 0;
         } else if (glyfpp[i] == futer_font_hershey_space) {
-            xoff += font->em / 2;
+            *xoff += font->em / 2;
         } else {
-            xoff -= glyfpp[i]->left;
-            for (int j = 0; j < glyfpp[i]->meta->npolylines; j++) {
-                for (int k = 1;
-                     k < glyfpp[i]->meta->polylines[j]->npoints;
-                     k++) {
-                    int32_t lx1, ly1, lx2, ly2;
+            *xoff -= glyfpp[i]->left;
 
-                    lx1 = glyfpp[i]->meta->polylines[j]->points[k]->x;
+            glyphsegp = futer_polysegment_new(
+                glyfpp[i]->meta->segments->nsegments
+            );
 
-                    ly1 = glyfpp[i]->meta->polylines[j]->points[k]->y;
+            glyphsegholderp->primitives[0] =
+                (futer_primitive *) glyphsegp;
+            glyphsegholderp->nprimitives = 1;
 
-                    lx2 =
-                        glyfpp[i]->meta->polylines[j]->points[k - 1]->x;
-                    ly2 =
-                        glyfpp[i]->meta->polylines[j]->points[k - 1]->y;
+            for (int j = 0; j < glyfpp[i]->meta->segments->nsegments;
+                 j++)
+                futer_polysegment_add_segment(
+                    glyphsegp,
+                    glyfpp[i]->meta->segments->segments[j]->x1,
+                    glyfpp[i]->meta->segments->segments[j]->y1,
+                    glyfpp[i]->meta->segments->segments[j]->x2,
+                    glyfpp[i]->meta->segments->segments[j]->y2
+                );
 
-                    futer_polysegment_add_new_segment(
-                        polysegp,
-                        lx1 + xoff,
-                        ly1 + yoff,
-                        lx2 + xoff,
-                        ly2 + yoff
-                    );
-                }
-            }
+            chainp->f->run(chainp);
+            futer_polysegment_extend(polysegp, glyphsegp);
+            free(glyphsegp->segments[0]);
         }
-        xoff += glyfpp[i]->right;
+        *xoff += glyfpp[i]->right;
     }
     futer_primitives_add(ret, (futer_primitive *) polysegp);
 
+    chainp->f->del(chainp, argsp);
+
+    free(argsp);
     free(glyfpp);
 
     return ret;

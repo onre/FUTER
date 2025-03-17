@@ -8,8 +8,11 @@
 
 static futer_transmogrifier_chain_t *chain_add(
     futer_transmogrifier_chain_t *chainp,
-    futer_transmogrifier_type_t type, futer_transmogrifier_arg_t arg1,
-    futer_transmogrifier_arg_t arg2
+    futer_transmogrifier_args_t *argsp
+);
+static futer_transmogrifier_chain_t *chain_del(
+    futer_transmogrifier_chain_t *chainp,
+    futer_transmogrifier_args_t *argsp
 );
 static futer_transmogrifier_chain_t *chain_set_input(
     futer_transmogrifier_chain_t *chainp, futer_primitives_t *input
@@ -35,7 +38,7 @@ static futer_transmogrifier_chain_t *scale_transmogrifier(
     if (!scale_y.scale) NOPE("scale 0");
 
     debugprintf(
-        "scaling x to %d %, y to %d %\n",
+        D_XMOG "scaling x to %d %, y to %d %\n",
         (FUTER_BASE_SCALE_FACTOR * 100) / scale_x.scale,
         (FUTER_BASE_SCALE_FACTOR * 100) / scale_y.scale
     );
@@ -106,7 +109,9 @@ static futer_transmogrifier_chain_t *offset_transmogrifier(
     futer_copyarea_t *copyareap;
     futyped *primitivep;
 
-    debugprintf("offsetting %d %d\n", offset_x.offset, offset_y.offset);
+    debugprintf(
+        D_XMOG "offsetting %d %d\n", offset_x.offset, offset_y.offset
+    );
 
     for (int i = 0; i < chainp->input->nprimitives; i++) {
         primitivep = (futyped *) chainp->input->primitives[i];
@@ -309,7 +314,8 @@ static const futer_transmogrifier_chain_vtable_t
         .set_input = chain_set_input,
         .run       = chain_run,
         .destroy   = chain_destroy,
-        .add       = chain_add
+        .add       = chain_add,
+        .del       = chain_del
 };
 
 static futer_transmogrifier_chain_t *chain_set_input(
@@ -317,13 +323,34 @@ static futer_transmogrifier_chain_t *chain_set_input(
 ) {
     FUCHECK(chainp, FUTYPE_TRANSMOGRIFIER_CHAIN);
 
+    if (!input) {
+        debugprintf(D_XMOG "input set to NULL\n");
+    }
+
     chainp->input = input;
 
     return chainp;
 }
 
+futer_transmogrifier_args_t *futer_transmogrifier_args_new(
+    futer_transmogrifier_type_t type, futer_transmogrifier_arg_t arg1,
+    futer_transmogrifier_arg_t arg2
+) {
+    futer_transmogrifier_args_t *argsp;
+
+    calloc_and_check(argsp, 1, sizeof(futer_transmogrifier_args_t));
+
+    OF_FUTYPE(argsp, FUTYPE_TRANSMOGRIFIER_ARGS);
+
+    argsp->type = type;
+    argsp->arg1 = arg1;
+    argsp->arg2 = arg2;
+
+    return argsp;
+}
+
 futer_transmogrifier_chain_t *
-futer_transmogrifier_chain_new(futer_primitives_t *input) {
+futer_transmogrifier_chain_new(futer_transmogrifier_args_t *argsp) {
     futer_transmogrifier_chain_t *chainp;
 
     calloc_and_check(chainp, 1, sizeof(futer_transmogrifier_chain_t));
@@ -332,31 +359,40 @@ futer_transmogrifier_chain_new(futer_primitives_t *input) {
 
     TAILQ_INIT(&chainp->args_head);
 
-    chainp->f = &_global_transmogrifier_chain_vtable;
-
-    chainp->f->set_input(chainp, input);
+    chainp->f       = &_global_transmogrifier_chain_vtable;
 
     chainp->mogrify = &_global_transmogrifier_vtable;
+
+    if (argsp) {
+        FUCHECK(argsp, FUTYPE_TRANSMOGRIFIER_ARGS);
+        chainp->f->add(chainp, argsp);
+    }
 
     return chainp;
 }
 
 static futer_transmogrifier_chain_t *chain_add(
     futer_transmogrifier_chain_t *chainp,
-    futer_transmogrifier_type_t type, futer_transmogrifier_arg_t arg1,
-    futer_transmogrifier_arg_t arg2
+    futer_transmogrifier_args_t *argsp
 ) {
-    futer_transmogrifier_args_t *argsp;
 
     FUCHECK(chainp, FUTYPE_TRANSMOGRIFIER_CHAIN);
-
-    calloc_and_check(argsp, 1, sizeof(futer_transmogrifier_args_t));
-
-    argsp->type = type;
-    argsp->arg1 = arg1;
-    argsp->arg2 = arg2;
+    FUCHECK(argsp, FUTYPE_TRANSMOGRIFIER_ARGS);
 
     TAILQ_INSERT_TAIL(&chainp->args_head, argsp, args);
+
+    return chainp;
+}
+
+static futer_transmogrifier_chain_t *chain_del(
+    futer_transmogrifier_chain_t *chainp,
+    futer_transmogrifier_args_t *argsp
+) {
+
+    FUCHECK(chainp, FUTYPE_TRANSMOGRIFIER_CHAIN);
+    FUCHECK(argsp, FUTYPE_TRANSMOGRIFIER_ARGS);
+
+    TAILQ_REMOVE(&chainp->args_head, argsp, args);
 
     return chainp;
 }
@@ -380,6 +416,11 @@ chain_run(futer_transmogrifier_chain_t *chainp) {
     futer_transmogrifier_args_t *argsp;
 
     FUCHECK(chainp, FUTYPE_TRANSMOGRIFIER_CHAIN);
+
+    if (!chainp->input) {
+        debugprintf(D_XMOG "input == NULL\n");
+        return chainp;
+    }
 
     TAILQ_FOREACH(argsp, &chainp->args_head, args) {
         switch (argsp->type) {

@@ -22,7 +22,7 @@ futer_polyline_t *futer_polyline_new(size_t npoints) {
 }
 
 void futer_polyline_add_point(
-    futer_polyline_t *plp, int16_t x, int16_t y
+    futer_polyline_t *plp, int32_t x, int32_t y
 ) {
     FUCHECK(plp, FUTYPE_POLYLINE);
 
@@ -36,7 +36,7 @@ void futer_polyline_add_point(
 }
 
 void futer_polyfill_add_point(
-    futer_polyfill_t *pfp, int16_t x, int16_t y
+    futer_polyfill_t *pfp, int32_t x, int32_t y
 ) {
     FUCHECK(pfp, FUTYPE_POLYFILL);
 
@@ -141,7 +141,7 @@ futer_polyfill_t *futer_polyfill_new(size_t npoints) {
 }
 
 futer_rect_t *
-futer_rect_new(int16_t x, int16_t y, uint16_t width, uint16_t height) {
+futer_rect_new(int32_t x, int32_t y, uint32_t width, uint32_t height) {
     futer_rect_t *ret;
 
     calloc_and_check(ret, 1, sizeof(futer_rect_t));
@@ -155,8 +155,8 @@ futer_rect_new(int16_t x, int16_t y, uint16_t width, uint16_t height) {
 }
 
 void futer_polyrect_add_new_rect(
-    futer_polyrect_t *prp, int16_t x, int16_t y, uint16_t width,
-    uint16_t height
+    futer_polyrect_t *prp, int32_t x, int32_t y, uint32_t width,
+    uint32_t height
 ) {
     futer_rect_t *rect;
 
@@ -205,7 +205,7 @@ futer_polyrect_t *futer_polyrect_copy(futer_polyrect_t *srcp) {
     return polyrectp;
 }
 futer_segment_t *
-futer_segment_new(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2) {
+futer_segment_new(int32_t x1, int32_t y1, int32_t x2, int32_t y2) {
     futer_segment_t *ret;
 
     calloc_and_check(ret, 1, sizeof(futer_segment_t));
@@ -218,9 +218,9 @@ futer_segment_new(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2) {
     return ret;
 }
 
-void futer_polysegment_add_new_segment(
-    futer_polysegment_t *prp, uint16_t x1, uint16_t y1, uint16_t x2,
-    uint16_t y2
+void futer_polysegment_add_segment(
+    futer_polysegment_t *prp, int32_t x1, int32_t y1, int32_t x2,
+    int32_t y2
 ) {
     futer_segment_t *segment;
 
@@ -253,13 +253,30 @@ futer_polysegment_t *futer_polysegment_new(size_t nsegments) {
     return ret;
 }
 
+/* join polysegment b contents into polysegment a by deep copying them */
+void futer_polysegment_extend(
+    futer_polysegment_t *a, futer_polysegment_t *b
+) {
+    OF_FUTYPE(a, FUTYPE_POLYSEGMENT);
+    OF_FUTYPE(b, FUTYPE_POLYSEGMENT);
+
+    for (int i = 0; i < b->nsegments; i++)
+        futer_polysegment_add_segment(
+            a,
+            b->segments[i]->x1,
+            b->segments[i]->y1,
+            b->segments[i]->x2,
+            b->segments[i]->y2
+        );
+}
+
 futer_polysegment_t *futer_polysegment_copy(futer_polysegment_t *srcp) {
     futer_polysegment_t *polysegmentp;
 
     polysegmentp = futer_polysegment_new(srcp->nsegments);
 
     for (int i = 0; i < srcp->nsegments; i++)
-        futer_polysegment_add_new_segment(
+        futer_polysegment_add_segment(
             polysegmentp,
             srcp->segments[i]->x1,
             srcp->segments[i]->y1,
@@ -316,4 +333,40 @@ futer_polylines_copy(futer_polyline_t **src, size_t n) {
     }
 
     return ret;
+}
+
+void futer_polyline_destroy(futer_polyline_t *polylinep) {
+    FUCHECK(polylinep, FUTYPE_POLYLINE);
+
+    for (int i = 0; i < polylinep->npoints; i++)
+        free(polylinep->points[i]);
+    free(polylinep->points);
+    free(polylinep);
+}
+
+void futer_polyfill_destroy(futer_polyfill_t *polyfillp) {
+    FUCHECK(polyfillp, FUTYPE_POLYFILL);
+
+    for (int i = 0; i < polyfillp->npoints; i++)
+        free(polyfillp->points[i]);
+    free(polyfillp->points);
+    free(polyfillp);
+}
+
+void futer_polyrect_destroy(futer_polyrect_t *polyrectanglep) {
+    FUCHECK(polyrectanglep, FUTYPE_POLYRECT);
+
+    for (int i = 0; i < polyrectanglep->nrects; i++)
+        free(polyrectanglep->rects[i]);
+    free(polyrectanglep->rects);
+    free(polyrectanglep);
+}
+
+void futer_polysegment_destroy(futer_polysegment_t *polysegmentp) {
+    FUCHECK(polysegmentp, FUTYPE_POLYSEGMENT);
+
+    for (int i = 0; i < polysegmentp->nsegments; i++)
+        free(polysegmentp->segments[i]);
+    free(polysegmentp->segments);
+    free(polysegmentp);
 }

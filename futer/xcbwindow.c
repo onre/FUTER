@@ -41,9 +41,7 @@ futer_window_t *futer_window_xcb_create(futer_window_t *fwp) {
         fwp->screen->xcb_screen->root_visual, mask, values);
 #endif
 
-    fwp->wstate |= FUTER_W_XCB_CREATED;
 
-    futer_drawable_allocate_buffers(fwp);
 
     futer_flush(); /* in create_window() */
 

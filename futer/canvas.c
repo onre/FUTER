@@ -59,11 +59,11 @@ void futer_canvas_recalc(void *p) {
 }
 
 void futer_canvas_draw(void *p) {
+#if 0
     futer_canvas *canvasp;
 
     _p_to_canvasp;
 
-#if 0
     canvasp->front->v->clear(canvasp->front)
         ->v
         ->copy_area(

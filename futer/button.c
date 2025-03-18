@@ -9,8 +9,6 @@
 static void futer_button_draw_state(void *p, int pressed) {
     futer_button *fbp;
 
-    futer_pen_t *smalltextpen, *textpen;
-
     futer_extents *extents;
 
     static futer_offset_t *off;
@@ -20,9 +18,6 @@ static void futer_button_draw_state(void *p, int pressed) {
     if (fbp->state->error) NOPE("button in error state");
 
     if (!off) off = futer_offset_new(0, 0);
-
-    textpen      = &futer_gimme_pen(FUTER_COLPURP_FG, fbp)[1];
-    smalltextpen = &futer_gimme_pen(FUTER_COLPURP_FG, fbp)[0];
 
     futer_primitives_clear(fbp->_drawinfo->primitives);
 

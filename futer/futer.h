@@ -631,7 +631,6 @@ futer_window_create(futer_size_t *fszp, futer_position_t *fpp);
 futer_window_t *futer_window_create_proportional(
     uint16_t width, uint16_t height, uint8_t size
 );
-futer_window_t *futer_window_xcb_create(futer_window_t *fwp);
 futer_window_t *futer_window_map(futer_window_t *fwp);
 futer_window_t *futer_window_unmap(futer_window_t *fwp);
 futer_window_t *

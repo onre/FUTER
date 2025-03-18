@@ -17,27 +17,6 @@ void futer_drawstuff_recalc(void *p) {
       futer_primitives_clear(drawstuffp->_drawinfo->primitives);
     */
 
-    debugprintf(D_ANGSTA);
-    for (int i = 0; i < drawstuffp->_drawinfo->primitives->nprimitives;
-         i++) {
-        if (!drawstuffp->_drawinfo->primitives->primitives[i]->pen) {
-            drawstuffp->_drawinfo->primitives->primitives[i]->pen =
-                &futer_gimme_pen(FUTER_COLPURP_FG, drawstuffp)[1];
-            debugprintf(".");
-        } else if (!*drawstuffp->_drawinfo->primitives->primitives[i]
-                         ->pen) {
-            *drawstuffp->_drawinfo->primitives->primitives[i]->pen =
-                futer_gimme_pen(FUTER_COLPURP_FG, drawstuffp)[1];
-            debugprintf(
-                D_HMM
-                "never mind the soap, just don't drop the pen" D_ENDHMM
-            );
-        }
-    }
-
-    debugprintf(" ...and it's over\n" D_GANGSTA "no, really, I'm fine\n"
-    );
-
     drawstuffp->_drawinfo->flags |= FUTER_DRAWINFO_CLEAR;
 }
 

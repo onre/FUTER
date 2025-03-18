@@ -110,9 +110,9 @@ futer_color_scheme_copy(futer_color_scheme_t *srcschemep) {
 
 xcb_gcontext_t *
 futer_gimme_pen(futer_color_purpose_enum purpose, void *p) {
+#if 0
     futer_drawable_t *fdp;
 
-#if 0
     if (p) {
         FUCHECK_DRAWABLE(p);
         _p_to_fdp;

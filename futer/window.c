@@ -200,20 +200,11 @@ futer_window_t *futer_window_map(futer_window_t *fwp) {
         NOPE("need more config");
     }
 
-#if 0
-    if (!(fwp->wstate & FUTER_W_XCB_CREATED))
-        futer_window_xcb_create(fwp);
-#endif
+    if (!fwp->window) NOPE("window has no window");
 
-    if (!fwp->window)
-        fwp->window = futer_gfxbuf_new(
-            fwp,
-            fwp->size->width,
-            fwp->size->height,
-            _root_bpp_t,
-            FUTER_GFXBUF_XCB,
-            FUTER_GFXBUF_PURPOSE_WINDOW
-        );
+    fwp->wstate |= FUTER_W_XCB_CREATED;
+
+    futer_flush();
 
     if (futer->event_system_state != FUTER_EVSYS_READY)
         futer_events_start();
@@ -359,54 +350,65 @@ futer_window_t *futer_window_create_proportional(
 
 futer_window_t *
 futer_window_create(futer_size_t *fszp, futer_position_t *fpp) {
-    futer_window_t *fwp;
+    futer_window_t *windowp;
 
-    calloc_and_check(fwp, 1, sizeof(futer_window_t));
+    calloc_and_check(windowp, 1, sizeof(futer_window_t));
 
-    ONE_OF_FUTYPE(fwp, FUTYPE_WINDOW);
+    ONE_OF_FUTYPE(windowp, FUTYPE_WINDOW);
 
-    fwp->screen = futer->screen;
+    windowp->screen = futer->screen;
 
-    futer_drawable_init(fwp);
+    futer_drawable_init(windowp);
 
-    futer_surface_init(fwp);
+    futer_surface_init(windowp);
 
-    fwp->d.process_event = futer_window_process_event;
-    fwp->d.recalc        = futer_window_recalc;
-    fwp->d.redraw        = futer_window_draw;
+    windowp->d.process_event = futer_window_process_event;
+    windowp->d.recalc        = futer_window_recalc;
+    windowp->d.redraw        = futer_window_draw;
 
-    fwp->d.resized       = futer_window_resized;
+    windowp->d.resized       = futer_window_resized;
 
     if (fszp) {
         FUCHECK(fszp, FUTYPE_SIZE);
-        fwp->d.set_size((futer_drawable_t *) fwp, fszp);
+        windowp->d.set_size((futer_drawable_t *) windowp, fszp);
     }
 
     if (fpp) {
         FUCHECK(fpp, FUTYPE_POSITION);
-        fwp->d.set_position((futer_drawable_t *) fwp, fpp);
+        windowp->d.set_position((futer_drawable_t *) windowp, fpp);
     }
 
-    fwp->style       = futer->style;
+    windowp->style   = futer->style;
 
-    fwp->surface     = (futer_drawable_t *) fwp;
+    windowp->surface = (futer_drawable_t *) windowp;
 
-    /* set states so that a full cycle through the stages is guaranteed.
+    futer_drawable_allocate_buffers(windowp);
+
+    windowp->window = futer_gfxbuf_new(
+        windowp,
+        windowp->size->width,
+        windowp->size->height,
+        _root_bpp_t,
+        FUTER_GFXBUF_XCB,
+        FUTER_GFXBUF_PURPOSE_WINDOW
+    );
+
+    /* set states so that a full cycle through all the reaction stages
+     * is guaranteed once we can actually draw on something.
      */
-    fwp->wstate      = FUTER_W_INITIALIZED | FUTER_W_NEVER_MAPPED;
+    windowp->wstate = FUTER_W_INITIALIZED | FUTER_W_XCB_CREATED
+                      | FUTER_W_NEVER_MAPPED;
 
-    fwp->state->draw = FUTER_S_MUST_RELAYOUT | FUTER_S_MUST_RECALC
-                       | FUTER_S_MUST_REDRAW;
+    windowp->state->draw = FUTER_S_MUST_RELAYOUT | FUTER_S_MUST_RECALC
+                           | FUTER_S_MUST_REDRAW;
 
-    /* a window is a surface. we also want a backbuf.
+    /* a window is a surface.
      */
-    fwp->traits = FUTER_TRAIT_SURFACE | FUTER_TRAIT_WANT_BACKBUF;
+    windowp->traits = FUTER_TRAIT_SURFACE;
 
-    futer_add_window(fwp);
+    futer_add_window(windowp);
 
-    futer_window_xcb_create(fwp);
-
-    return fwp;
+    return windowp;
 }
 
 void futer_window_process_event(void *p, futer_event_t *fep) {

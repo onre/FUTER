@@ -19,7 +19,9 @@ const static char *_ma1n_name          = FUTER_THREAD_NAME_MA1N;
 const static char *_xc8master_name     = FUTER_THREAD_NAME_XC8MASTER;
 const static char *_even7runner_name   = FUTER_THREAD_NAME_EVEN7RUNNER;
 const static char *_1nterval_name      = FUTER_THREAD_NAME_1NTERVAL;
+#if 0
 const static char *_other_name         = FUTER_THREAD_NAME_OTHER;
+#endif
 
 static void futer_thread_me_ptr_set(void);
 static void futer_thread_me_ptr_key_alloc(void);

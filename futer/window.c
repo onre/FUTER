@@ -150,13 +150,13 @@ in_hitbox(futer_position_t *pp, futer_hitbox_t *fhbp) {
 }
 
 void futer_window_resize(futer_window_t *fwp) {
+#if 0
     uint32_t values[2];
     FUCHECK(fwp, FUTYPE_WINDOW);
 
     values[0] = fwp->size->width;
     values[1] = fwp->size->height;
 
-#if 0
     xcb_configure_window(
         futer->screen->xcb_conn,
         fwp->xcb_window,

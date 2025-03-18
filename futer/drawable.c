@@ -190,10 +190,8 @@ out:
 
 void futer_drawable_update(void *p) {
     futer_drawable_t *drawablep;
-    futer_surface_t *surfacep;
 
     _p_to_drawablep;
-    _p_to_surfacep;
 
     if (drawablep->state->draw & FUTER_S_REDRAWN
         && drawablep->surface != drawablep)
@@ -223,7 +221,7 @@ void futer_drawable_set_placement(
 }
 
 void futer_drawable_set_size(void *p, futer_size_t *sizep) {
-    uint16_t owidth, oheight;
+    uint32_t owidth, oheight;
     futer_drawable_t *fdp;
 
     _p_to_fdp;
@@ -240,7 +238,8 @@ void futer_drawable_set_size(void *p, futer_size_t *sizep) {
 
     fdp->size = sizep;
 
-    fdp->state->draw |= FUTER_S_MUST_RESIZE;
+    if (owidth != fdp->size->width || oheight != fdp->size->height)
+        fdp->state->draw |= FUTER_S_MUST_RESIZE;
 }
 
 void futer_drawable_set_scale(void *p, futer_scale_factor_t scale) {
@@ -287,8 +286,9 @@ void futer_drawable_resized(void *p, futer_event_t *fep) {
     fdp->state->draw |= FUTER_S_RESIZED;
 }
 
+#if 0 /* UNUSED */
 void futer_drawable_resize_to(
-    void *p, uint16_t width, uint16_t height
+    void *p, uint32_t width, uint32_t height
 ) {
     futer_drawable_t *fdp;
     int changed;
@@ -301,6 +301,7 @@ void futer_drawable_resize_to(
     else if (width == fdp->size->width && height == fdp->size->height)
         changed = 0;
 }
+#endif
 
 futer_gfxbuf_t *
 futer_drawable_create_mask(void *p, uint16_t width, uint16_t height) {

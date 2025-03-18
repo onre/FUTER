@@ -250,10 +250,7 @@ static futer_transmogrifier_chain_t *random_transmogrifier(
 ) {
     futer_polysegment_t *polysegp;
     futer_polyline_t *polylinep;
-    futer_polyfill_t *polyfillp;
     futer_polyrect_t *polyrectp;
-    futer_copyarea_t *copyareap;
-    futer_primitives_t *tmp;
     futyped *primitivep;
 
     srandom(time(NULL));

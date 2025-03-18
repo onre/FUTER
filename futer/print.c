@@ -22,8 +22,10 @@ static const futer_gfxbuf_purpose_str_t _gfxbuf_purpose_map[] = {
     {FUTER_GFXBUF_PURPOSE_WINDOW, "window"},
 };
 
+#if 0
 static const int _gfxbuf_purpose_cnt =
     sizeof _gfxbuf_purpose_map / sizeof(futer_gfxbuf_purpose_str_t);
+#endif
 
 void debugprintf_n(char *fmt, ...) {
     char *vastr, *outstr, *outstrp, *timestr;

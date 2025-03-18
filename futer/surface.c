@@ -30,13 +30,13 @@ void futer_surface_init(void *p) {
  * background pen.
  */
 void futer_surface_clear_sub_rect(void *p, void *s) {
+#if 0
     futer_surface_t *surfacep;
     futer_drawable_t *subp;
 
     _p_to_surfacep;
     _s_to_subp;
 
-#if 0
     surfacep->front->v->clear_area(
         surfacep->front,
         subp->position->eff_x,

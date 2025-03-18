@@ -56,12 +56,15 @@ void futer_surface_clear_sub_rect(void *p, void *s) {
  */
 futer_surface_t *futer_surface_copy_sub(void *p, void *s) {
     futer_surface_t *surfacep;
-    futer_drawable_t *subp;
 
     _p_to_surfacep;
+
+#if 0    
+    futer_drawable_t *subp;
+
     _s_to_subp;
 
-#if 0
+
     surfacep->front->v->copy_area(
         surfacep->front,
         (subp->_drawinfo->flags & FUTER_DRAWINFO_USE_BACKBUF)
@@ -110,9 +113,11 @@ futer_surface_t *futer_surface_add_sub(void *p, void *s) {
 }
 
 void futer_surface_resized(void *p, futer_event_t *fep) {
+#if 0
     futer_surface_t *surfacep;
 
     _p_to_surfacep;
+#endif
 }
 
 /* go through the surface's subdrawables, copy the redrawn ones upwards,

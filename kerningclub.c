@@ -14,7 +14,6 @@
  * textbox. see the map_cb() function for how it is set up.
  */
 void info_cb(void *p, futer_binding_t *bip) {
-    futer_drawable_simpletext_t *simpletextp;
     /**
      * kerningclub_state_t is the program state object's type. 
      */
@@ -28,9 +27,8 @@ void info_cb(void *p, futer_binding_t *bip) {
 	 * else.
 	 */
         FUCHECK(p, FUTYPE_SIMPLETEXT);
-        simpletextp = (futer_drawable_simpletext_t *) p;
 
-        s           = (kerningclub_state_t *) futer->prog->state;
+        s   = (kerningclub_state_t *) futer->prog->state;
 
         /**
 	 * manual memory allocation handling leads to solutions like
@@ -40,7 +38,7 @@ void info_cb(void *p, futer_binding_t *bip) {
 	 * outside their malloc()s.
 	 */
 
-        str         = futer_string_new_asprintf(
+        str = futer_string_new_asprintf(
             "Zoom %d\nLine weight %d\n",
             s->glyphgrid->zoom,
             s->line_width
@@ -54,17 +52,15 @@ void info_cb(void *p, futer_binding_t *bip) {
  * another one, updating the font name.
  */
 void font_name_cb(void *p, futer_binding_t *bip) {
-    futer_drawable_simpletext_t *simpletextp;
     kerningclub_state_t *s;
     futer_string_t *str;
 
     if (bip->now) {
         FUCHECK(p, FUTYPE_SIMPLETEXT);
-        simpletextp = (futer_drawable_simpletext_t *) p;
 
-        s           = (kerningclub_state_t *) futer->prog->state;
+        s   = (kerningclub_state_t *) futer->prog->state;
 
-        str         = futer_string_new(s->font->name);
+        str = futer_string_new(s->font->name);
         s->font_name->set_string(s->font_name, str);
         futer_string_destroy(str);
 
@@ -124,10 +120,8 @@ void previous_font_cb(void *p, futer_event_t *fep) {
 
 void render_cb(void *p, futer_event_t *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
-    futer_string_t *str;
-    futer_extents *extents;
 
-    s->lorem->font = s->font;
+    s->lorem->font         = s->font;
     s->lorem->state->draw |= FUTER_S_MUST_REDRAW;
     s->lorem->d.provoke(s->lorem, futer->prog);
 }
@@ -137,12 +131,12 @@ void render_cb(void *p, futer_event_t *fep) {
  */
 void old_render_cb(void *p, futer_event_t *fep) {
     kerningclub_state_t *s = (kerningclub_state_t *) futer->prog->state;
+#if 0
     futer_string_t *str;
     futer_extents *extents;
 
     s->glyphgrid->clear_overlay(s->glyphgrid);
 
-#if 0
     str = futer_string_new(
         "ABCDEFGHIJKLMNOPQRSTUVWXYZ\nabcdefghijklmnopqrstuvwxyz\n1234567890\n\nThe quick brown fox jumps\n over the lazy dog.\n\nAll work and no play\nmakes Jack a dull boy.\n\nLorem ipsum dolor sit amet,\nconsectetur adipisci elit,\nsed eiusmod tempor incidunt ut\nlabore et dolore magna aliqua."
     );

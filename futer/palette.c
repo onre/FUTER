@@ -25,8 +25,8 @@ static void futer_palette_populate(futer_palette_t *palettep) {
     fp   = fopen(FUTER_DIR "/data/colors.txt", "r");
 
     if (!fp) {
-        eprintf(
-            "-- can't open the ANSI X3.64 RGB palette colour list: ");
+        eprintf("-- can't open the ANSI X3.64 RGB palette colour list: "
+        );
         perror(FUTER_DIR "/data/ansi-colours.txt");
         futer_quit(1);
     }
@@ -53,8 +53,9 @@ static void futer_palette_populate(futer_palette_t *palettep) {
     for (int r = 0; r < 6; r++)
         for (int g = 0; g < 6; g++)
             for (int b = 0; b < 6; b++) {
-                calloc_and_check(entryp, 1,
-                                 sizeof(futer_palette_entry_t));
+                calloc_and_check(
+                    entryp, 1, sizeof(futer_palette_entry_t)
+                );
                 entryp->rgb =
                     (rsteps[r] << 16) + (gsteps[g] << 8) + bsteps[b];
                 entryp->index = 16 + r * 36 + g * 6 + b;
@@ -74,8 +75,11 @@ futer_palette_t *futer_palette_init(void) {
     futer_palette_t *palettep;
 
     calloc_and_check(palettep, 1, sizeof(futer_palette_t));
-    calloc_and_check(palettep->entries, FUTER_PALETTE_COLOURS,
-                     sizeof(futer_palette_entry_t *));
+    calloc_and_check(
+        palettep->entries,
+        FUTER_PALETTE_COLOURS,
+        sizeof(futer_palette_entry_t *)
+    );
 
     ONE_OF_FUTYPE(palettep, FUTYPE_PALETTE);
 
@@ -89,15 +93,15 @@ futer_palette_check_gcs(futer_palette_entry_t *entryp) {
     uint32_t mask;
     uint32_t values[2];
 
-    if (!entryp)
-        return NULL;
+    if (!entryp) return NULL;
 
     mask = XCB_GC_FOREGROUND | XCB_GC_LINE_WIDTH;
 
     if (!entryp->gc[0]) {
 #ifdef FUTER_DEBUG_PALETTE
-        debugprintf(D_HMM "creating pens for colour %08x\n",
-                    entryp->rgb);
+        debugprintf(
+            D_HMM "creating pens for colour %08x\n", entryp->rgb
+        );
 #endif
         for (int i = 0; i < FUTER_LINE_WEIGHTS; i++) {
             entryp->gc[i] = futer_get_xcb_id(entryp, FUTER_XI_PEN_GC);
@@ -105,20 +109,23 @@ futer_palette_check_gcs(futer_palette_entry_t *entryp) {
             values[0]     = entryp->rgb;
             values[1]     = i;
 
-            xcb_create_gc(futer->screen->xcb_conn, entryp->gc[i],
-                          futer->screen->xcb_screen->root, mask,
-                          values);
+            xcb_create_gc(
+                futer->screen->xcb_conn,
+                entryp->gc[i],
+                futer->screen->xcb_screen->root,
+                mask,
+                values
+            );
         }
     }
 
     return entryp;
 }
 
-futer_palette_entry_t *
-futer_palette_get_entry_by_index(const futer_palette_t *palette,
-                                 futer_palette_index_t paletteindex) {
-    if (paletteindex >= FUTER_PALETTE_COLOURS)
-        return NULL;
+futer_palette_entry_t *futer_palette_get_entry_by_index(
+    const futer_palette_t *palette, futer_palette_index_t paletteindex
+) {
+    if (paletteindex >= FUTER_PALETTE_COLOURS) return NULL;
 
     return futer_palette_check_gcs(palette->entries[paletteindex]);
 }
@@ -126,13 +133,12 @@ futer_palette_get_entry_by_index(const futer_palette_t *palette,
 xcb_gcontext_t *
 futer_gimme_palette_pen(futer_palette_index_t paletteindex) {
     futer_palette_entry_t *entryp;
-    futer_drawable_t *fdp;
 
-    entryp = futer_palette_get_entry_by_index(futer->screen->palette,
-                                              paletteindex);
+    entryp = futer_palette_get_entry_by_index(
+        futer->screen->palette, paletteindex
+    );
 
-    if (!entryp)
-        return NULL;
+    if (!entryp) return NULL;
 
     return futer_palette_check_gcs(entryp)->gc;
 }
@@ -140,11 +146,11 @@ futer_gimme_palette_pen(futer_palette_index_t paletteindex) {
 uint32_t futer_gimme_palette_rgb(futer_palette_index_t paletteindex) {
     futer_palette_entry_t *entryp;
 
-    entryp = futer_palette_get_entry_by_index(futer->screen->palette,
-                                              paletteindex);
+    entryp = futer_palette_get_entry_by_index(
+        futer->screen->palette, paletteindex
+    );
 
-    if (!entryp)
-        return 0;
+    if (!entryp) return 0;
 
     return futer_palette_check_gcs(entryp)->rgb;
 }

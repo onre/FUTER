@@ -18,10 +18,11 @@ static void futer_interval_state_apply(void);
 static TAILQ_HEAD(futer_interval_action_head, futer_interval_action)
     futer_interval_actions;
 
+#if 0
 static struct futer_interval_action_head *futer_interval_action_headp;
+#endif
 
 void *futer_interval_thread_run(void *arg) {
-    futer_lifecycle_phase_enum lcp;
     futer_thread_t *me;
     int sig;
     int err;

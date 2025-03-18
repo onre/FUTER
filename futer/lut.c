@@ -5,16 +5,18 @@
 
 static futer_uint8_lut_state *uint8scalingluts[0x100];
 static futer_int16_lut_state **int16luts;
-static futer_int32_lut_state **int32luts;
-static uint16_t nint16luts, aint16luts, nint32luts, aint32luts;
+/* static futer_int32_lut_state **int32luts;*/
+static uint16_t nint16luts, aint16luts /* , nint32luts, aint32luts */;
 
 static void *add_int16_lut(futer_int16_lut_state *lut) {
     int t;
 
     if (nint16luts == aint16luts)
-        reallocarray_and_check(int16luts,
-                               (aint16luts += FUTER_INITIAL_ANYTHING),
-                               sizeof(futer_int16_lut_state *));
+        reallocarray_and_check(
+            int16luts,
+            (aint16luts += FUTER_INITIAL_ANYTHING),
+            sizeof(futer_int16_lut_state *)
+        );
 
     int16luts[nint16luts] = lut;
 
@@ -23,6 +25,7 @@ static void *add_int16_lut(futer_int16_lut_state *lut) {
     return int16luts[t];
 }
 
+#if 0
 static void *add_int32_lut(futer_int32_lut_state *lut) {
     int t;
 
@@ -37,12 +40,17 @@ static void *add_int32_lut(futer_int32_lut_state *lut) {
     nint32luts++;
     return int32luts[t];
 }
+#endif
 
-void *futer_lut_manager(uint8_t width, uint8_t factor,
-                        futer_lut_type_enum type) {
+void *futer_lut_manager(
+    uint8_t width, uint8_t factor, futer_lut_type_enum type
+) {
     if (!int16luts) {
-        calloc_and_check(int16luts, FUTER_INITIAL_ANYTHING,
-                         sizeof(futer_int16_lut_state *));
+        calloc_and_check(
+            int16luts,
+            FUTER_INITIAL_ANYTHING,
+            sizeof(futer_int16_lut_state *)
+        );
         aint16luts = FUTER_INITIAL_ANYTHING;
         nint16luts = 0;
     }
@@ -57,10 +65,10 @@ void *futer_lut_manager(uint8_t width, uint8_t factor,
                 dprintf(
                     D_HMM
                     "uint8_t LUT for factor %hhu initialized" D_ENDHMM,
-                    factor);
+                    factor
+                );
 #endif
-            } else
-                INCSTAT(cached_luts);
+            } else INCSTAT(cached_luts);
 
             return uint8scalingluts[factor];
         } else if (width == 2) {
@@ -72,9 +80,11 @@ void *futer_lut_manager(uint8_t width, uint8_t factor,
             }
             INCSTAT(luts);
 #ifdef FUTER_DEBUG_LUT
-            dprintf(D_HMM
-                    "int16_t LUT for factor %hhu initialized" D_ENDHMM,
-                    factor);
+            dprintf(
+                D_HMM
+                "int16_t LUT for factor %hhu initialized" D_ENDHMM,
+                factor
+            );
 #endif
             return add_int16_lut(futer_int16_lut_init(factor));
         } else if (width == 4) {
@@ -106,11 +116,13 @@ futer_uint8_lut_state *futer_uint8_lut_init(uint8_t factor) {
 
 void futer_uint8_lut_print(futer_uint8_lut_state *state) {
     int n;
-    if (!state)
-        return;
+    if (!state) return;
 
-    debugprintf(D_HMM "uint8 lut, factor %u (0x%02x)" D_ENDHMM,
-                state->factor, state->factor);
+    debugprintf(
+        D_HMM "uint8 lut, factor %u (0x%02x)" D_ENDHMM,
+        state->factor,
+        state->factor
+    );
     n = 0;
     debugprintf(D_HMM);
     for (uint8_t i = 0; i < 0xFF; i++) {
@@ -118,8 +130,7 @@ void futer_uint8_lut_print(futer_uint8_lut_state *state) {
         if (n == 3) {
             debugprintf(D_ENDHMM D_HMM);
             n = 0;
-        } else
-            n++;
+        } else n++;
     }
     debugprintf("\n");
 }

@@ -293,8 +293,6 @@ typedef struct futer_event futer_event_t;
     futer_drawable_vtable_t d;
 
 #define FU_SURFACE            \
-    int32_t origin_x;         \
-    int32_t origin_y;         \
     futer_drawable_t **subs;  \
     uint16_t nsubs;           \
     uint16_t asubs;           \

@@ -46,6 +46,10 @@ FUTER_DATA_DIR		:= futer/data
 FUTER_DEMO_DIR		:= futer/demos
 FUTER_DEMO_CFLAGS	:= -I.
 
+FUTER_DEMO_SRCS		:= $(wildcard $(FUTER_DEMO_DIR)/*.c)
+FUTER_DEMO_OBJS		:= $(FUTER_DEMO_SRCS:.c=.o)
+FUTER_DEMOS		:= $(FUTER_DEMO_SRCS:.c=)
+
 FUTILITY_DIR		:= futer/util
 
 LIBFUTER_SONAME		:= libfuter.so.0
@@ -88,8 +92,7 @@ OTHER_TARGETS		:= uhaster hersheytest hersheybrowse
 
 .PHONY:		uvers.h clean wc compile_commands.json
 
-all:		kerningclub FUTER $(U_EXEC) futer/demos/colorpicker
-
+all:		kerningclub FUTER $(U_EXEC) $(FUTER_DEMOS)
 # u could
 
 $(U_EXEC):	$(U_OBJS)
@@ -121,6 +124,7 @@ futer/xcb.o:		futer/rgbpalette.h
 futer/hershey.o:	$(HERSHEY_HEADERS)
 futer/print.o:		futer/print.c
 			$(CC) $(CFLAGS) -D_FUTER_FUTYPE_MAPS=1 -c -o $@ $<
+
 futer/colorpicker.o:	futer/colorpicker.c
 			$(CC) $(CFLAGS) -D_FUTER_PIXEL_MACROS=1 -c -o $@ $<
 
@@ -132,6 +136,10 @@ futer/rgbpalette.h:	$(COLORS_TO_H)
 
 $(FUTER_DEMO_DIR)/colorpicker:		$(FUTER_DEMO_DIR)/colorpicker.o libfuter.a
 		$(CC) $(FUTER_DEMO_DIR)/colorpicker.o libfuter.a \
+		$(XCB_LDFLAGS) $(TARGET_LDFLAGS) $(LDFLAGS) -o $@
+
+$(FUTER_DEMO_DIR)/text:		$(FUTER_DEMO_DIR)/text.o libfuter.a
+		$(CC) $(FUTER_DEMO_DIR)/text.o libfuter.a \
 		$(XCB_LDFLAGS) $(TARGET_LDFLAGS) $(LDFLAGS) -o $@
 
 #gcc -shared -Wl,-soname,your_soname \
@@ -151,19 +159,19 @@ kerningclub:	libfuter.a kerningclub.o
 		$(XCB_LDFLAGS) $(TARGET_LDFLAGS) $(LDFLAGS) \
 		-o $@
 
-test:		libfuter.a test.o $(HEADERS)
-		$(CC) test.o libfuter.a $(XCB_LDFLAGS) $(LDFLAGS) -o $@
+# test:		libfuter.a test.o $(HEADERS)
+# 		$(CC) test.o libfuter.a $(XCB_LDFLAGS) $(LDFLAGS) -o $@
 
-futertest:	libfuter.a futertest.o $(HEADERS)
-		$(CC) futertest.o libfuter.a $(XCB_LDFLAGS) $(LDFLAGS) -o $@
+# futertest:	libfuter.a futertest.o $(HEADERS)
+# 		$(CC) futertest.o libfuter.a $(XCB_LDFLAGS) $(LDFLAGS) -o $@
 
-hersheytest:	$(HERSHEY_OBJS) hersheytest.o
-		$(CC) $(HERSHEY_OBJS) hersheytest.o \
-		$(XCB_LDFLAGS) $(LDFLAGS) -o $@
+# hersheytest:	$(HERSHEY_OBJS) hersheytest.o
+# 		$(CC) $(HERSHEY_OBJS) hersheytest.o \
+# 		$(XCB_LDFLAGS) $(LDFLAGS) -o $@
 
-hersheyinfo:	$(HERSHEY_OBJS) hersheyinfo.o
-		$(CC) $(HERSHEY_OBJS) hersheyinfo.o \
-		$(LDFLAGS) -o $@
+# hersheyinfo:	$(HERSHEY_OBJS) hersheyinfo.o
+# 		$(CC) $(HERSHEY_OBJS) hersheyinfo.o \
+# 		$(LDFLAGS) -o $@
 
 # utilities for generating headers
 
@@ -209,7 +217,6 @@ clean:
 	$(OTHER_TARGETS) $(TARGET_EXEC) \
 	$(ITH_OBJS)		$(CTH_OBJS)		$(UMTH_OBJS) \
 	$(ITH)			$(CTH)			$(UMTH) \
-	$(COLORS_TO_H)		$(COLORS_TO_H_OBJS)	hersheybrowse \
+	$(COLORS_TO_H)		$(COLORS_TO_H_OBJS)	\
 	$(HERSHEY_CLASS_H)	$(HERSHEY_INDEX_H)	$(HERSHEY_UCMAP_H) \
-	$(FUTER_DEMO_DIR)/colorpicker	$(FUTER_DEMO_DIR)/colorpicker.o \
-	kerningclub
+	$(FUTER_DEMOS)		$(FUTER_DEMO_OBJS)	kerningclub

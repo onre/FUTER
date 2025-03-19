@@ -477,6 +477,7 @@ typedef struct futer_t {
     } drawstats;
 
     sigset_t sigset;
+    int retval;
 } futer_t;
 
 #define INCSTAT(__stat)                            \
@@ -577,6 +578,7 @@ void futer_set_pressed(void *p);
 void futer_set_focused(void *p);
 futer_drawable_t *futer_unset_pressed(void);
 
+void futer_print_stats(void);
 void futer_quit(int retval);
 
 futer_style_t *futer_style_new(futer_style_t *copy_from);

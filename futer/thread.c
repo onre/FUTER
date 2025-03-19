@@ -90,6 +90,12 @@ futer_thread_t *futer_thread_get(pthread_t thread_id) {
     return NULL;
 }
 
+futer_thread_t *futer_systhread_get(futer_thread_type_enum which) {
+    for (int i = 0; i < futer->nthreads; i++)
+        if (futer->threads[i]->type == which) return futer->threads[i];
+    return NULL;
+}
+
 futer_thread_t *futer_thread_self(void) {
     return pthread_getspecific(_me_ptr);
 }

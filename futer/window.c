@@ -86,6 +86,26 @@ void futer_window_draw(void *p) {
         dip->position->x = fwp->subs[i]->position->eff_x;
         dip->position->y = fwp->subs[i]->position->eff_y;
 
+        if (fwp->subs[i]->traits & FUTER_TRAIT_DISPLAY_TEXT)
+            fwp->front->v->set_bg_colour(
+                fwp->front,
+                futer_gimme_rgb(FUTER_COLPURP_TEXTBG, fwp->subs[i])
+            );
+        else
+            fwp->front->v->set_bg_colour(
+                fwp->front,
+                futer_gimme_rgb(FUTER_COLPURP_TEXTBG, fwp->subs[i])
+            );
+
+        if (dip->flags & FUTER_DRAWINFO_CLEAR)
+            fwp->front->v->clear_area(
+                fwp->front,
+                dip->position->x,
+                dip->position->y,
+                fwp->subs[i]->size->width,
+                fwp->subs[i]->size->height
+            );
+
         fwp->front->v->draw(fwp->front, dip, NULL);
     }
 

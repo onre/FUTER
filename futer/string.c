@@ -16,15 +16,19 @@ void futer_string_destroy(futer_string_t *fsp) {
 void futer_string_analyze(futer_string_t *fsp) {
     FUCHECK(fsp, FUTYPE_STRING);
 
-    if (!fsp->awhitespace)
+    if (!fsp->awhitespace) {
         calloc_and_check(
             fsp->whitespace, FUTER_STRING_INITIAL_N, sizeof(char *)
         );
+        fsp->awhitespace = FUTER_STRING_INITIAL_N;
+    }
 
-    if (!fsp->anewlines)
+    if (!fsp->anewlines) {
         calloc_and_check(
             fsp->newlines, FUTER_STRING_INITIAL_N, sizeof(char *)
         );
+        fsp->anewlines = FUTER_STRING_INITIAL_N;
+    }
 
     for (int i = 0; i < fsp->len; i++) {
         switch (fsp->bytes[i]) {
@@ -34,6 +38,8 @@ void futer_string_analyze(futer_string_t *fsp) {
                     fsp->newlines, (fsp->anewlines *= 2), sizeof(char *)
                 );
             fsp->newlines[fsp->nnewlines] = &fsp->bytes[i];
+            fsp->nnewlines++;
+            break;
         case '\t':
         case ' ':
         case '\r':
@@ -44,6 +50,7 @@ void futer_string_analyze(futer_string_t *fsp) {
                     sizeof(char *)
                 );
             fsp->whitespace[fsp->nwhitespace] = &fsp->bytes[i];
+            fsp->nwhitespace++;
             break;
         default:
             break;

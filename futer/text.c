@@ -24,12 +24,13 @@ void futer_text_recalc(void *p) {
     futer_text *ftp;
     futer_extents *subextents, *prevextents;
     futer_copyarea_t *cap;
-    futer_primitives_t *renderedp;
+    futer_primitives_t *renderedp, *textp;
     uint16_t pixmapw, pixmaph;
     int16_t x, y, lineheight;
 
     _p_to_ftp;
 
+#if 0
     prevextents = futer_extents_new();
     memcpy(prevextents, ftp->extents, sizeof(futer_extents));
 
@@ -63,7 +64,7 @@ void futer_text_recalc(void *p) {
         }
     }
 
-#if 0
+
     if (ftp->nsubstrings > 1) {
         subextents = futer_render_text_get_real_extents(
             ftp->substrings[ftp->nsubstrings - 1], ftp->style->font,
@@ -177,6 +178,7 @@ void futer_text_recalc(void *p) {
 #endif
 #endif
 
+#if 0
     if (1 || memcmp(prevextents, ftp->extents, sizeof(futer_extents))) {
         if (ftp->front) ftp->front->v->destroy(ftp->front);
 
@@ -203,11 +205,10 @@ void futer_text_recalc(void *p) {
         ftp->front->v->clear(ftp->front);
     }
 
-#if 0
+
     futer_draw_one_on_xcb_drawable(
         (futer_drawable_t *) ftp, ftp->front, futer->zero_position
     );
-#endif
 
     futer_primitives_clear(ftp->_drawinfo->primitives);
 
@@ -218,6 +219,21 @@ void futer_text_recalc(void *p) {
     futer_primitives_add(
         ftp->_drawinfo->primitives, (futer_primitive *) cap
     );
+#endif
+
+    futer_primitives_clear(ftp->_drawinfo->primitives);
+
+    textp = futer_render_text_better(
+        ftp->string,
+        ftp->style->font,
+        futer_gimme_rgb(FUTER_COLPURP_TEXTFG, ftp),
+        1,
+        ftp->xmogp
+    );
+
+    futer_drawinfo_add_primitives(ftp->_drawinfo, textp);
+
+    /*    futer_primitives_empty(textp); */
 
     ftp->_drawinfo->flags =
         FUTER_DRAWINFO_CLEAR | FUTER_DRAWINFO_NO_BACK_BUFFER;
@@ -237,18 +253,15 @@ futer_text *futer_text_create(char *str) {
 
     futer_drawable_init(ftp);
 
-    ftp->d.recalc = futer_text_recalc;
+    ftp->d.recalc      = futer_text_recalc;
 
-    futer_text_alloc_substrings(ftp);
+    ftp->_drawinfo->bg = futer_gimme_rgb(FUTER_COLPURP_TEXTBG, ftp);
 
-    calloc_and_check(ftp->lbreaks, 1, sizeof(char *));
-    ftp->albreaks   = 1;
+    ftp->extents       = futer_extents_new();
 
-    ftp->extents    = futer_extents_new();
-
-    ftp->set_align  = futer_text_set_align;
-    ftp->set_valign = futer_text_set_valign;
-    ftp->set_string = futer_text_set_string;
+    ftp->set_align     = futer_text_set_align;
+    ftp->set_valign    = futer_text_set_valign;
+    ftp->set_string    = futer_text_set_string;
 
     if (str) {
         fsp = futer_string_new(str);
@@ -296,9 +309,7 @@ void futer_text_set_string(void *p, futer_string_t *fsp) {
 
     FUCHECK(fsp, FUTYPE_STRING);
 
-    if (ftp->string) futer_string_destroy(ftp->string);
-
-    ftp->string = futer_string_copy(fsp);
+    ftp->string = fsp;
 
     ftp->state->draw |= FUTER_S_MUST_UPDATE;
 }

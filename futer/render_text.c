@@ -335,7 +335,6 @@ futer_primitives_t *futer_render_text_better(
 
             chainp->f->run(chainp);
             futer_polysegment_extend(polysegp, glyphsegp);
-            free(glyphsegp->segments[0]);
         }
         *xoff += glyfpp[i]->right;
     }

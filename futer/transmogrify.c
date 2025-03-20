@@ -45,12 +45,8 @@ static futer_transmogrifier_chain_t *scale_transmogrifier(
     );
 #endif
 
-#define XSCALE(__x)                               \
-    __x = __x * (int32_t) FUTER_BASE_SCALE_FACTOR \
-          / (int32_t) scale_x.scale
-#define YSCALE(__y)                               \
-    __y = __y * (int32_t) FUTER_BASE_SCALE_FACTOR \
-          / (int32_t) scale_y.scale
+#define XSCALE(__x) __x = __x * FUTER_BASE_SCALE_FACTOR / scale_x.scale
+#define YSCALE(__y) __y = __y * FUTER_BASE_SCALE_FACTOR / scale_y.scale
 
     for (int i = 0; i < chainp->input->nprimitives; i++) {
         primitivep = (futyped *) chainp->input->primitives[i];
@@ -389,11 +385,16 @@ static futer_transmogrifier_chain_t *chain_del(
     futer_transmogrifier_chain_t *chainp,
     futer_transmogrifier_args_t *argsp
 ) {
+    if (!argsp)
+        argsp = TAILQ_LAST(
+            &chainp->args_head, futer_transmogrifier_args_head
+        );
 
     FUCHECK(chainp, FUTYPE_TRANSMOGRIFIER_CHAIN);
-    FUCHECK(argsp, FUTYPE_TRANSMOGRIFIER_ARGS);
-
-    TAILQ_REMOVE(&chainp->args_head, argsp, args);
+    if (argsp) {
+        FUCHECK(argsp, FUTYPE_TRANSMOGRIFIER_ARGS);
+        TAILQ_REMOVE(&chainp->args_head, argsp, args);
+    }
 
     return chainp;
 }

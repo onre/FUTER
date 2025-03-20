@@ -38,14 +38,6 @@ int main(int argc, char **argv) {
     textp->d.set_position(textp, positionp);
     textp->d.set_placement(textp, placementp);
 
-    argsp = futer_transmogrifier_args_new(
-        FUTER_TRANSMOGRIFIER_SCALE,
-        (futer_transmogrifier_arg_t) (int32_t) 0x40,
-        (futer_transmogrifier_arg_t) (int32_t) 0x40
-    );
-
-    textp->d.xmog_add(textp, argsp);
-
     mainwin->s.add_sub(mainwin, textp);
 
     futer_window_set_title(mainwin, futer_string_new("Text demo"));

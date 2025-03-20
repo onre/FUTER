@@ -102,7 +102,6 @@ static void futer_button_draw_state(void *p, int pressed) {
 
         fbp->d.xmog_del(fbp, argsp);
 
-        free(argsp);
         free(extents);
     }
 

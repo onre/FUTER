@@ -46,14 +46,15 @@ futer_drawable_xmog_add(void *p, futer_transmogrifier_args_t *argsp) {
     _p_to_drawablep;
 
     drawablep->xmogp->f->add(drawablep->xmogp, argsp);
+    drawablep->xmogp->f->set_input(
+        drawablep->xmogp, drawablep->_drawinfo->primitives
+    );
     return p;
 }
 
 static void *
 futer_drawable_xmog_del(void *p, futer_transmogrifier_args_t *argsp) {
     futer_drawable_t *drawablep;
-
-    if (!argsp) NOPE("xmog_del argsp == NULL");
 
     _p_to_drawablep;
 
@@ -465,22 +466,6 @@ void futer_drawable_draw(void *p) {
 
     if (drawablep->state->visibility != FUTER_V_VISIBLE) return;
 
-#if 0
-    if (!drawablep->front
-        || (!drawablep->back
-            && (drawablep->traits & FUTER_TRAIT_WANT_BACKBUF))) {
-        debugprintf(D_PLZ "late buffer alloc for ");
-        FUPRINL(drawablep);
-        futer_drawable_allocate_buffers(drawablep);
-    }
-
-    if (drawablep->_drawinfo->flags & FUTER_DRAWINFO_CLEAR) {
-        if (drawablep->_drawinfo->flags & FUTER_DRAWINFO_USE_BACKBUF)
-            drawablep->back->v->clear(drawablep->back);
-        else drawablep->front->v->clear(drawablep->front);
-    }
-#endif
-
     /**
      * here the drawable's draw function is called and it does whatever
      * is necessary. first we check for a terrible footgun.
@@ -498,17 +483,6 @@ void futer_drawable_draw(void *p) {
         debugprintf(D_PRINT "can't draw %s, no drawinfo\n", fdpstr);
         free(fdpstr);
     }
-
-#if 0
-    if (drawablep->_drawinfo->flags & FUTER_DRAWINFO_USE_BACKBUF)
-        drawablep->back->v->draw(
-            drawablep->back, drawablep->_drawinfo, NULL
-        );
-    else
-        drawablep->front->v->draw(
-            drawablep->front, drawablep->_drawinfo, NULL
-        );
-#endif
 }
 
 /* send event fep to drawable p and make p react

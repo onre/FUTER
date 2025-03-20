@@ -106,7 +106,7 @@ void futer_window_draw(void *p) {
                 fwp->subs[i]->size->height
             );
 
-        fwp->front->v->draw(fwp->front, dip, NULL);
+        fwp->front->v->draw(fwp->front, dip, fwp->subs[i]->xmogp);
     }
 
     /**

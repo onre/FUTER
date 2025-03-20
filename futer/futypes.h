@@ -799,7 +799,6 @@ typedef struct futer_choices {
 } futer_choices_t;
 
 
-
 inline static int __IS_FU_DRAWABLE(futyped *p) {
     const futer_type drawables[] = FUTYPE_DRAWABLES;
     const futer_type *ftp;

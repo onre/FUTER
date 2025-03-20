@@ -233,6 +233,17 @@ void futer_text_recalc(void *p) {
 
     futer_drawinfo_add_primitives(ftp->_drawinfo, textp);
 
+    ftp->d.xmog_add(
+        ftp,
+        futer_transmogrifier_args_new(
+            FUTER_TRANSMOGRIFIER_SCALE,
+            (futer_transmogrifier_arg_t) (int32_t) 0x40,
+            (futer_transmogrifier_arg_t) (int32_t) 0x100
+        )
+    );
+    ftp->d.xmog_run(ftp);
+    ftp->d.xmog_del(ftp, NULL);
+
     /*    futer_primitives_empty(textp); */
 
     ftp->_drawinfo->flags =

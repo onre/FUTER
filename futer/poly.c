@@ -22,17 +22,19 @@ futer_polyline_t *futer_polyline_new(size_t npoints) {
 }
 
 void futer_polyline_add_point(
-    futer_polyline_t *plp, int32_t x, int32_t y
+    futer_polyline_t *polylinep, int32_t x, int32_t y
 ) {
-    FUCHECK(plp, FUTYPE_POLYLINE);
+    FUCHECK(polylinep, FUTYPE_POLYLINE);
 
-    if (plp->npoints == plp->apoints)
+    if (polylinep->npoints == polylinep->apoints)
         reallocarray_and_check(
-            plp->points, (plp->apoints *= 2), sizeof(futer_point *)
+            polylinep->points,
+            (polylinep->apoints *= 2),
+            sizeof(futer_point *)
         );
 
-    plp->points[plp->npoints] = futer_point_new(x, y);
-    plp->npoints++;
+    polylinep->points[polylinep->npoints] = futer_point_new(x, y);
+    polylinep->npoints++;
 }
 
 void futer_polyfill_add_point(
@@ -155,20 +157,22 @@ futer_rect_new(int32_t x, int32_t y, uint32_t width, uint32_t height) {
 }
 
 void futer_polyrect_add_new_rect(
-    futer_polyrect_t *prp, int32_t x, int32_t y, uint32_t width,
+    futer_polyrect_t *polyrectp, int32_t x, int32_t y, uint32_t width,
     uint32_t height
 ) {
     futer_rect_t *rect;
 
     rect = futer_rect_new(x, y, width, height);
 
-    if (prp->nrects == prp->arects)
+    if (polyrectp->nrects == polyrectp->arects)
         reallocarray_and_check(
-            prp->rects, (prp->arects *= 2), sizeof(futer_rect_t *)
+            polyrectp->rects,
+            (polyrectp->arects *= 2),
+            sizeof(futer_rect_t *)
         );
 
-    prp->rects[prp->nrects] = rect;
-    prp->nrects++;
+    polyrectp->rects[polyrectp->nrects] = rect;
+    polyrectp->nrects++;
 }
 
 futer_polyrect_t *futer_polyrect_new(size_t nrects) {
@@ -219,22 +223,42 @@ futer_segment_new(int32_t x1, int32_t y1, int32_t x2, int32_t y2) {
 }
 
 void futer_polysegment_add_segment(
-    futer_polysegment_t *prp, int32_t x1, int32_t y1, int32_t x2,
-    int32_t y2
+    futer_polysegment_t *polysegmentp, int32_t x1, int32_t y1,
+    int32_t x2, int32_t y2
 ) {
     futer_segment_t *segment;
 
     segment = futer_segment_new(x1, y1, x2, y2);
 
-    if (prp->nsegments == prp->asegments)
+    if (polysegmentp->nsegments == polysegmentp->asegments)
         reallocarray_and_check(
-            prp->segments,
-            (prp->asegments *= 2),
+            polysegmentp->segments,
+            (polysegmentp->asegments *= 2),
             sizeof(futer_segment_t *)
         );
 
-    prp->segments[prp->nsegments] = segment;
-    prp->nsegments++;
+    polysegmentp->segments[polysegmentp->nsegments] = segment;
+    polysegmentp->nsegments++;
+}
+
+void futer_polysegment_add_segment_at_index(
+    futer_polysegment_t *polysegmentp, size_t index, int32_t x1,
+    int32_t y1, int32_t x2, int32_t y2
+) {
+    futer_segment_t *segment;
+
+    segment = futer_segment_new(x1, y1, x2, y2);
+
+    if (index >= polysegmentp->asegments)
+        reallocarray_and_check(
+            polysegmentp->segments,
+            (polysegmentp->asegments += index),
+            sizeof(futer_segment_t *)
+        );
+
+    polysegmentp->segments[index] = segment;
+    if (index > polysegmentp->nsegments)
+        polysegmentp->nsegments = index;
 }
 
 futer_polysegment_t *futer_polysegment_new(size_t nsegments) {
@@ -253,7 +277,11 @@ futer_polysegment_t *futer_polysegment_new(size_t nsegments) {
     return ret;
 }
 
-/* join polysegment b contents into polysegment a by deep copying them */
+/**
+ * join polysegment b contents into polysegment a by deep copying them
+ * @param futer_polysegment_t *a the destination
+ * @param futer_polysegment_t *b the source
+ */
 void futer_polysegment_extend(
     futer_polysegment_t *a, futer_polysegment_t *b
 ) {
@@ -293,12 +321,12 @@ futer_polysegment_t *futer_polysegment_copy(futer_polysegment_t *srcp) {
 /* sus af, don't use
  */
 void futer_scale_polylines(
-    futer_polyline_t **plp, uint8_t factor, size_t n
+    futer_polyline_t **polylinepp, uint8_t factor, size_t n
 ) {
     for (int pli = 0; pli < n; pli++) {
-        for (int i = 0; i < plp[pli]->npoints; i++) {
-            plp[pli]->points[i]->x *= factor / FUTER_BASE_FACTOR;
-            plp[pli]->points[i]->y *= factor / FUTER_BASE_FACTOR;
+        for (int i = 0; i < polylinepp[pli]->npoints; i++) {
+            polylinepp[pli]->points[i]->x *= factor / FUTER_BASE_FACTOR;
+            polylinepp[pli]->points[i]->y *= factor / FUTER_BASE_FACTOR;
         }
     }
 }
@@ -306,12 +334,12 @@ void futer_scale_polylines(
 /* sus af, don't use
  */
 void futer_move_polylines(
-    futer_polyline_t **plp, futer_offset_t *off, size_t n
+    futer_polyline_t **polylinepp, futer_offset_t *off, size_t n
 ) {
     for (int pli = 0; pli < n; pli++) {
-        for (int i = 0; i < plp[pli]->npoints; i++) {
-            plp[pli]->points[i]->x += off->xoff;
-            plp[pli]->points[i]->y += off->yoff;
+        for (int i = 0; i < polylinepp[pli]->npoints; i++) {
+            polylinepp[pli]->points[i]->x += off->xoff;
+            polylinepp[pli]->points[i]->y += off->yoff;
         }
     }
 }
@@ -362,11 +390,40 @@ void futer_polyrect_destroy(futer_polyrect_t *polyrectp) {
     free(polyrectp);
 }
 
-void futer_polysegment_destroy(futer_polysegment_t *polysegmentp) {
+/**
+ * clears the segment list, not freeing the segments.
+ */
+void futer_polysegment_clear(futer_polysegment_t *polysegmentp) {
+    FUCHECK(polysegmentp, FUTYPE_POLYSEGMENT);
+
+    memset(
+        polysegmentp->segments,
+        0,
+        polysegmentp->asegments * sizeof(futer_segment_t *)
+    );
+
+    polysegmentp->nsegments = 0;
+}
+
+/**
+ * frees the segments of the polysegment and sets nsegments to zero.
+ */
+void futer_polysegment_destroy_segments(
+    futer_polysegment_t *polysegmentp
+) {
     FUCHECK(polysegmentp, FUTYPE_POLYSEGMENT);
 
     for (int i = 0; i < polysegmentp->nsegments; i++)
         free(polysegmentp->segments[i]);
+    polysegmentp->nsegments = 0;
+}
+
+/**
+ * destroys the polysegment and the pointer list, not touching the segments.
+ */
+void futer_polysegment_destroy(futer_polysegment_t *polysegmentp) {
+    FUCHECK(polysegmentp, FUTYPE_POLYSEGMENT);
+
     free(polysegmentp->segments);
     free(polysegmentp);
 }

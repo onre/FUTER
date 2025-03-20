@@ -10,8 +10,6 @@
 #include "smallstamps.h"
 #include "funum.h"
 #include "futypes.h"
-#include "futypemacros.h"
-#include "fugeo.h"
 #include "hershey.h"
 #include "thread.h"
 
@@ -20,10 +18,12 @@
 #define FUTER_DEFAULT_FONT_INDEX                16
 #define FUTER_INITIAL_CHILDREN                  16
 #define FUTER_INITIAL_BINDINGS                  16
+#define FUTER_INITIAL_DRAWABLES                 16
+#define FUTER_STRING_INITIAL_N                  8
 #define FUTER_INITIAL_WINDOWS                   8
 #define FUTER_INITIAL_CHOICES                   8
 #define FUTER_INITIAL_ANYTHING                  8
-#define FUTER_STRING_MAX                        1024
+#define FUTER_STRING_MAX                        (1024 * 1024)
 
 #define FUTER_PALETTE_COLOURS                   256
 
@@ -62,33 +62,16 @@
 #define FUTER_THREAD_NAME_OTHER                 "other"
 
 #ifdef DEBUG
-#define FUTER_THREAD_START_TIMEOUT 120   /* seconds */
+#define FUTER_THREAD_START_TIMEOUT 120 /* seconds */
 #else
-#define FUTER_THREAD_START_TIMEOUT 1     /* seconds */
+#define FUTER_THREAD_START_TIMEOUT 1   /* seconds */
 #endif
 
-#define FUTER_EGA_BLACK         0x0      /* 0x0 */
-#define FUTER_EGA_BLUE          0xaa     /* 0x1 */
-#define FUTER_EGA_GREEN         0xaa00   /* 0x2 */
-#define FUTER_EGA_CYAN          0xaaaa   /* 0x3 */
-#define FUTER_EGA_RED           0xaa0000 /* 0x4 */
-#define FUTER_EGA_PURPLE        0xaa00aa /* 0x5 */
-#define FUTER_EGA_BROWN         0xaa5500 /* 0x7 */
-#define FUTER_EGA_LTGRAY        0xaaaaaa /* 0x6 */
-#define FUTER_EGA_GRAY          0x555555 /* 0x8 */
-#define FUTER_EGA_LTBLUE        0x5555ff /* 0x9 */
-#define FUTER_EGA_LTGREEN       0x55ff55 /* 0xa */
-#define FUTER_EGA_LTCYAN        0x55ffff /* 0xb */
-#define FUTER_EGA_PINK          0xff5555 /* 0xc */
-#define FUTER_EGA_MAGENTA       0xff55ff /* 0xd */
-#define FUTER_EGA_YELLOW        0xffff55 /* 0xe */
-#define FUTER_EGA_WHITE         0xffffff /* 0xf */
+#define FUTER_IS_WHITESPACE(n)                        \
+    (n == ' ' || n == '\r' || n == '\t' || n == '\n')
 
-#define FUTER_PIXEL_ERROR       0xffffdeaf
 
-#define FUTER_INITIAL_DRAWABLES 16
-
-#define EMNOMINATOR             16
+#define EMNOMINATOR 16
 
 #define EM16THS(_integer, _fraction)            \
     ((_integer & 0xf) << 4) + (_fraction & 0xf)
@@ -618,7 +601,7 @@ futer_drawinfo_t *futer_button_get_drawinfo(void *p);
  * text.c 
  */
 futer_text *futer_text_create(char *str);
-void futer_text_set_string(void *p, futer_string_t *fsp);
+void futer_text_set_string(void *p, futer_string_t *stringp);
 void futer_text_add_lbreak(void *p, char *brk);
 void futer_text_recalc(void *p);
 void futer_text_set_align(void *p, futer_align_enum align);
@@ -676,7 +659,11 @@ futer_polyfill_t *futer_polyfill_copy(futer_polyfill_t *src);
 futer_polyrect_t *futer_polyrect_copy(futer_polyrect_t *src);
 futer_polysegment_t *futer_polysegment_copy(futer_polysegment_t *src);
 
+void futer_polysegment_destroy_segments(
+    futer_polysegment_t *polysegmentp
+);
 void futer_polysegment_destroy(futer_polysegment_t *polysegmentp);
+void futer_polysegment_clear(futer_polysegment_t *polysegmentp);
 void futer_polyrect_destroy(futer_polyrect_t *polyrectp);
 void futer_polyfill_destroy(futer_polyfill_t *polyfillp);
 void futer_polyline_destroy(futer_polyline_t *polylinep);
@@ -688,23 +675,22 @@ void futer_polysegment_extend(
 futer_rect_t *
 futer_rect_new(int32_t x, int32_t y, uint32_t width, uint32_t height);
 void futer_polyrect_add_new_rect(
-    futer_polyrect_t *prp, int32_t x, int32_t y, uint32_t width,
+    futer_polyrect_t *, int32_t x, int32_t y, uint32_t width,
     uint32_t height
 );
 
 futer_segment_t *
 futer_segment_new(int32_t x1, int32_t y1, int32_t x2, int32_t y2);
 void futer_polysegment_add_segment(
-    futer_polysegment_t *fpsgp, int32_t x1, int32_t y1, int32_t x2,
+    futer_polysegment_t *, int32_t x1, int32_t y1, int32_t x2,
     int32_t y2
 );
-
-void futer_polyline_add_point(
-    futer_polyline_t *plp, int32_t x, int32_t y
+void futer_polysegment_add_segment_at_index(
+    futer_polysegment_t *polysegmentp, size_t index, int32_t x1,
+    int32_t y1, int32_t x2, int32_t y2
 );
-void futer_polyfill_add_point(
-    futer_polyfill_t *pfp, int32_t x, int32_t y
-);
+void futer_polyline_add_point(futer_polyline_t *, int32_t x, int32_t y);
+void futer_polyfill_add_point(futer_polyfill_t *, int32_t x, int32_t y);
 void futer_polylines_join(
     futer_polyline_t **dst, futer_polyline_t **src
 );
@@ -720,19 +706,39 @@ void futer_scale_polylines(
 
 futer_polyline_t **
 futer_polylines_copy(futer_polyline_t **src, size_t n);
+
 /**
  * string.c
  */
 
 futer_string_t *futer_string_new(char *);
 futer_string_t *futer_string_copy(futer_string_t *);
-futer_string_t *
-futer_string_substring(futer_string_t *, uint16_t, uint16_t);
+futer_string_t *futer_string_substring(
+    futer_string_t *, futer_string_index_t, futer_string_index_t
+);
 futer_string_t *
 futer_string_substring_p(futer_string_t *, char *, char *);
 void futer_string_destroy(futer_string_t *);
 void futer_string_analyze(futer_string_t *);
 futer_string_t *futer_string_new_asprintf(const char *fmt, ...);
+futer_string_index_t futer_string_word(
+    futer_string_t *stringp, futer_string_word_index_t wi
+);
+futer_string_index_t futer_string_prev_word(
+    futer_string_t *stringp, futer_string_index_t where, char *wherep
+);
+futer_string_index_t futer_string_prev_word_boundary(
+    futer_string_t *stringp, futer_string_index_t where, char *wherep
+);
+futer_string_index_t futer_string_next_word(
+    futer_string_t *stringp, futer_string_index_t where, char *wherep
+);
+futer_string_index_t futer_string_next_word_boundary(
+    futer_string_t *stringp, futer_string_index_t where, char *wherep
+);
+futer_string_index_t futer_string_current_word_beginning(
+    futer_string_t *stringp, futer_string_index_t where, char *wherep
+);
 
 /**
  * primitives.c
@@ -746,7 +752,6 @@ void futer_primitives_clear(futer_primitives_t *fprip);
 void futer_primitives_empty(futer_primitives_t *fprip);
 void futer_primitives_destroy(futer_primitives_t *fprip);
 futer_primitives_t *futer_primitives_copy(futer_primitives_t *src);
-
 /**
  * interval.c
  */

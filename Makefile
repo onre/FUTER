@@ -44,11 +44,17 @@ FUTER_OBJS		:= $(FUTER_SRCS:.c=.o)
 
 FUTER_DATA_DIR		:= futer/data
 FUTER_DEMO_DIR		:= futer/demos
-FUTER_DEMO_CFLAGS	:= -I.
+FUTER_TEST_DIR		:= futer/tests
 
+FUTER_DEMO_CFLAGS	:= -I. -Ifuter
 FUTER_DEMO_SRCS		:= $(wildcard $(FUTER_DEMO_DIR)/*.c)
 FUTER_DEMO_OBJS		:= $(FUTER_DEMO_SRCS:.c=.o)
 FUTER_DEMOS		:= $(FUTER_DEMO_SRCS:.c=)
+
+FUTER_TEST_SRCS		:= $(wildcard $(FUTER_TEST_DIR)/*.c)
+FUTER_TEST_OBJS		:= $(FUTER_TEST_SRCS:.c=.o)
+FUTER_TEST_CFLAGS	:= -I. -Ifuter
+FUTER_TESTS		:= $(FUTER_TEST_SRCS:.c=)
 
 FUTILITY_DIR		:= futer/util
 
@@ -142,6 +148,13 @@ $(FUTER_DEMO_DIR)/text:		$(FUTER_DEMO_DIR)/text.o libfuter.a
 		$(CC) $(FUTER_DEMO_DIR)/text.o libfuter.a \
 		$(XCB_LDFLAGS) $(TARGET_LDFLAGS) $(LDFLAGS) -o $@
 
+$(FUTER_TEST_DIR)/%.o:	$(FUTER_TEST_DIR)/$*.c $(FUTER_SRCS)
+	$(CC) $(CFLAGS) $(FUTER_TEST_CFLAGS) -c -o $@ $(FUTER_TEST_DIR)/$*.c
+
+$(FUTER_TEST_DIR)/test_string:	$(FUTER_TEST_DIR)/test_string.o libfuter.a
+	$(CC) $(FUTER_TEST_DIR)/test_string.o libfuter.a \
+	$(XCB_LDFLAGS) $(TARGET_LDFLAGS) $(LDFLAGS) -o $@
+
 #gcc -shared -Wl,-soname,your_soname \
 #    -o library_name file_list library_list
 libfuter.so:	$(FUTER_OBJS) $(FUTER_HEADERS)
@@ -217,6 +230,7 @@ clean:
 	$(OTHER_TARGETS) $(TARGET_EXEC) \
 	$(ITH_OBJS)		$(CTH_OBJS)		$(UMTH_OBJS) \
 	$(ITH)			$(CTH)			$(UMTH) \
-	$(COLORS_TO_H)		$(COLORS_TO_H_OBJS)	\
+	$(COLORS_TO_H)		$(COLORS_TO_H_OBJS)	$(FUTER_TEST_DIR)/*.o \
 	$(HERSHEY_CLASS_H)	$(HERSHEY_INDEX_H)	$(HERSHEY_UCMAP_H) \
-	$(FUTER_DEMOS)		$(FUTER_DEMO_OBJS)	kerningclub
+	$(FUTER_DEMOS)		$(FUTER_DEMO_OBJS)	kerningclub \
+	$(FUTER_TEST_DIR)/test_string

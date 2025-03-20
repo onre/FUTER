@@ -1,3 +1,4 @@
+#include "os.h"
 #include "futer.h"
 #include "hershey.h"
 #include "font.h"

@@ -211,29 +211,29 @@ futer_primitives_t *futer_render_text(
                     int16_t lx1, ly1, lx2, ly2;
 
                     lx1 = LUT8(
-                        lut, glyfpp[i]->meta->polylines[j]->points[k]->x
-                    );
+			       lut, glyfpp[i]->meta->polylines[j]->points[k]->x
+			       );
                     ly1 = LUT8(
-                        lut, glyfpp[i]->meta->polylines[j]->points[k]->y
-                    );
+			       lut, glyfpp[i]->meta->polylines[j]->points[k]->y
+			       );
                     lx2 = LUT8(
-                        lut,
-                        glyfpp[i]->meta->polylines[j]->points[k - 1]->x
-                    );
+			       lut,
+			       glyfpp[i]->meta->polylines[j]->points[k - 1]->x
+			       );
                     ly2 = LUT8(
-                        lut,
-                        glyfpp[i]->meta->polylines[j]->points[k - 1]->y
-                    );
+			       lut,
+			       glyfpp[i]->meta->polylines[j]->points[k - 1]->y
+			       );
 
                     futer_polysegment_add_segment(
-                        polysegp,
-                        lx1 + x + xoff,
-                        ly1 + y + yoff,
-                        lx2 + x + xoff,
-                        ly2 + y + yoff
-                    );
-        }
-    }
+						  polysegp,
+						  lx1 + x + xoff,
+						  ly1 + y + yoff,
+						  lx2 + x + xoff,
+						  ly2 + y + yoff
+						  );
+		}
+	    }
 #endif
         }
         xoff += LUT8(lut, glyfpp[i]->right);
@@ -344,6 +344,125 @@ futer_primitives_t *futer_render_text_better(
 
     free(argsp);
     free(glyfpp);
+
+    return ret;
+}
+
+static void word_segments_to_text_segments(
+    futer_polysegment_t *textpsp, futer_polysegment_t *wordpsp
+) {
+    futer_polysegment_extend(textpsp, wordpsp);
+    futer_polysegment_clear(wordpsp);
+}
+
+static void new_line(
+    futer_xy_t *xoff, futer_xy_t *yoff, futer_font_hershey_t *font
+) {
+    *yoff += font->lineheight;
+    *xoff = 0;
+}
+
+/**
+ * render text with predefined extents.
+ *
+ * @param futer_string_t *text the text to render
+ * @param futer_font_hershey_t *font the font to use
+ * @param futer_rgb_t rgb the rgb value to assign to resulting graphics primitives
+ * @param futer_line_width_t line_width the line width to use
+ * @param futer_extents_t *extentp pointer to the extents
+ * @returns futer_primitives_t * the resulting graphics primitives
+ */
+futer_primitives_t *futer_render_text_to_extents(
+    futer_string_t *text, futer_font_hershey_t *font, futer_rgb_t rgb,
+    futer_line_width_t line_width, futer_extents *extentp
+) {
+    futer_font_hershey_glyph_t **glyphp;
+    futer_string_index_t curchar;
+    futer_primitives_t *ret;
+    futer_polysegment_t *textpsp, *wordpsp;
+    futer_xy_t xoff, yoff;
+
+    glyphp              = futer_render_text_utf8_to_glyphpp(text, font);
+
+    ret                 = futer_primitives_new(1);
+
+    xoff                = 0;
+    yoff                = 0;
+    curchar             = 0;
+
+    textpsp             = futer_polysegment_new(256);
+    textpsp->rgb        = rgb;
+    textpsp->line_width = line_width;
+
+    wordpsp             = futer_polysegment_new(1);
+
+#ifdef FUTER_DEBUG_RENDER_TEXT
+    {
+        char *strp;
+        strp = FUPRINT(text);
+        debugprintf(D_FONT "rendering to extents: %s\n", strp);
+        free(strp);
+    }
+#endif
+
+    while (1) {
+        if (!glyphp[curchar]) {
+            debugprintf(
+                D_FONT "null glyph for %c (0x%02x)!\n",
+                text->bytes[curchar],
+                text->bytes[curchar]
+            );
+        } else if (glyphp[curchar] == futer_font_hershey_unmapped) {
+            if (isprint(text->bytes[curchar]))
+                debugprintf(
+                    D_FONT "unmapped character %c (%d)\n",
+                    text->bytes[curchar],
+                    text->bytes[curchar]
+                );
+            else
+                debugprintf(
+                    D_FONT "unmapped non-printable character (%d)\n",
+                    text->bytes[curchar]
+                );
+        } else if (glyphp[curchar] == futer_font_hershey_newline) {
+            new_line(&xoff, &yoff, font);
+
+            if (wordpsp->nsegments)
+                word_segments_to_text_segments(textpsp, wordpsp);
+        } else if (glyphp[curchar] == futer_font_hershey_space) {
+            xoff += font->em / 2;
+            if (wordpsp->nsegments)
+                word_segments_to_text_segments(textpsp, wordpsp);
+        } else {
+            xoff -= glyphp[curchar]->left;
+
+            for (int j = 0;
+                 j < glyphp[curchar]->meta->segments->nsegments;
+                 j++)
+                futer_polysegment_add_segment(
+                    wordpsp,
+                    glyphp[curchar]->meta->segments->segments[j]->x1,
+                    glyphp[curchar]->meta->segments->segments[j]->y1,
+                    glyphp[curchar]->meta->segments->segments[j]->x2,
+                    glyphp[curchar]->meta->segments->segments[j]->y2
+                );
+        }
+        xoff += glyphp[curchar]->right;
+
+        if (xoff > extentp->width) {
+            new_line(&xoff, &yoff, font);
+            curchar = futer_string_current_word_beginning(
+                text, curchar, NULL
+            );
+        } else {
+            curchar++;
+        }
+        if (curchar == text->len) break;
+    }
+
+    futer_primitives_add(ret, (futer_primitive *) textpsp);
+
+    free(glyphp);
 
     return ret;
 }

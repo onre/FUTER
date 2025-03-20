@@ -90,6 +90,9 @@
 
 #define D_PAPER            "\033[38;5;0;48;5;15m"
 
+#define D_PURPLE_BLACK     "\033[0;45;30m"
+#define D_TURQUOISE_BLACK  "\033[0;30;46m"
+
 #define D_NC               "\033[0;10m" /* "no colour" */
 
 

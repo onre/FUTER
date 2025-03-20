@@ -1,12 +1,7 @@
 #include "futer.h"
-#include "hershey.h"
 #include "font.h"
 #include "fucros.h"
-#include "os.h"
 #include "drawinfo.h"
-#include "event.h"
-#include "xcb.h"
-#include "gfxbuf.h"
 
 static void futer_text_alloc_substrings(futer_text *ftp) {
     if (ftp->nsubstrings)
